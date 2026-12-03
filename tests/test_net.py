@@ -124,6 +124,29 @@ class TestInputAndFx(unittest.TestCase):
         self.assertNotIn("obj", out[0])          # non rappresentabile: saltato
 
 
+    def test_aa_fx_resent_and_deduplicated(self):
+        """Gli eventi dell'attacco base arrivano in più copie (canale che perde):
+        il client ne tiene UNA; gli altri effetti passano come prima."""
+        from net import client as C
+        from net.snapshot import fx_must_arrive
+        self.assertTrue(fx_must_arrive({"eid": 3, "anim": "Attack", "aa": True}))
+        self.assertTrue(fx_must_arrive({"kind": "aa_hit", "hit": 4, "src": 3}))
+        self.assertTrue(fx_must_arrive({"kind": "miss", "src": 3, "c": (1, 1)}))
+        self.assertFalse(fx_must_arrive({"kind": "miss", "c": (1, 1)}))   # Turbosabbia ecc.
+        self.assertFalse(fx_must_arrive({"eid": 3, "anim": "Shoot", "move": "ember"}))
+        from net.transport import LoopbackTransport
+        _a, b = LoopbackTransport.pair()
+        c = C.ClientSession(b, "x")
+        c.phase = C.MATCH
+        hit = {"kind": "aa_hit", "hit": 4, "src": 3, "rid": 77}
+        other = {"kind": "projectile", "a": (1.0, 1.0)}
+        for _ in range(3):                         # originale + 2 copie
+            for pkt in P.enc_fx(1, [hit, other]):
+                c._handle(P.CH_STATE, pkt, 0.0)
+        self.assertEqual([e.get("kind") for e in c.fx_queue].count("aa_hit"), 1)
+        self.assertEqual([e.get("kind") for e in c.fx_queue].count("projectile"), 3)
+        self.assertEqual(c.fx_dups, 2)
+
 class TestSignaling(unittest.TestCase):
     def test_compact_code_under_1kb(self):
         code = ManualSignaling.encode(SignalMessage(OFFER, 3, 0xDEADBEEF, SDP))

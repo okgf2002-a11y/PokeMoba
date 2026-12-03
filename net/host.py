@@ -128,6 +128,8 @@ class HostSession:
         self.rejected_total = 0
         self._cmds: queue.Queue = queue.Queue()
         self._fx: list = []
+        self._fx_again: list = []     # [copie rimaste, evento] dell'attacco base (FX_RESEND)
+        self._fx_rid = 0
         self._running = False
         self._thread = None
         self._defs = {}
@@ -849,13 +851,25 @@ class HostSession:
         return None
 
     def _send_snapshots(self, now):
-        from .snapshot import capture_global, capture_hud, capture_me, capture_team, fx_visible
+        from .snapshot import (FX_RESEND, capture_global, capture_hud, capture_me,
+                               capture_team, fx_must_arrive, fx_visible)
         from .visual import capture_visual
         tick = self.sim.tick_count
         glob = capture_global(self.match)
         teams = {}
         fx = self._fx
         self._fx = []
+        # Attacco base: id e copie negli snapshot successivi (il canale perde pacchetti).
+        again = [e for _n, e in self._fx_again]
+        for item in self._fx_again:
+            item[0] -= 1
+        self._fx_again = [it for it in self._fx_again if it[0] > 0]
+        for e in fx:
+            if fx_must_arrive(e):
+                self._fx_rid = (self._fx_rid + 1) & 0x3FFFFFFF
+                e["rid"] = self._fx_rid
+                self._fx_again.append([FX_RESEND, e])
+        fx = fx + again
         for s in self.slots:
             if not (s.joined and s.loaded and s.transport is not None):
                 continue
