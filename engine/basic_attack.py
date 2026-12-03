@@ -3,7 +3,8 @@
 Ciclo a tre fasi, non un semplice cooldown:
   1. CARICAMENTO (windup): l'animazione parte ma il colpo non è uscito. Un ordine
      di movimento o una mossa lo annullano senza consumare il ciclo.
-  2. RILASCIO: corpo a corpo = danno istantaneo (con TOLLERANZA di portata);
+  2. RILASCIO: corpo a corpo = danno istantaneo (colpo GARANTITO: chi si
+     allontana camminando non lo schiva, solo chi fugge oltre RELEASE_LEASH);
      a distanza = parte un PROIETTILE A RICERCA che vola verso il bersaglio.
   3. RECUPERO: il resto del ciclo; ci si può già muovere (kiting) ma non
      riattaccare finché il ciclo non è finito.
@@ -29,8 +30,12 @@ AS_CAP = 2.5                 # tetto degli attacchi al secondo
 MELEE_REACH = 2.2            # portata base sotto cui l'attacco è corpo a corpo
 WINDUP_AS_SCALE = 0.85       # quanto il caricamento segue l'accorciarsi del ciclo (1 = uguale)
 WINDUP_MIN = 0.06            # s: caricamento minimo (anche ad altissima vel. d'attacco)
-MELEE_TOLERANCE = 0.3        # tile: margine al rilascio contro chi esce di poco
-RANGED_TOLERANCE = 0.5       # tile: margine al rilascio per chi tira da lontano
+# Colpo GARANTITO una volta partito (stile LoL): la portata si controlla
+# all'INIZIO del caricamento; al rilascio basta che il bersaglio non sia fuggito
+# oltre questo guinzaglio. Camminare via non lo schiva (in un caricamento max
+# ~0,5 s si fanno al massimo ~2,5 tile anche velocissimi); un balzo/teletrasporto
+# lungo sì: allora il colpo va a vuoto in modo VISIBILE e il ciclo si restituisce.
+RELEASE_LEASH = 3.0          # tile oltre la portata (bordo a bordo)
 MELEE_MINION_MULT = 1.10     # piccolo bonus del corpo a corpo contro i minion (farm)
 ACQUIRE_EXTRA = 1.0          # tile: raggio d'acquisizione da fermo = portata + questo
 AMOVE_EXTRA = 1.5            # tile: raggio d'acquisizione dell'attacco-movimento
@@ -178,9 +183,13 @@ class BasicAttackMixin:
     def _aa_release(self, u, tgt) -> None:
         """Fine del caricamento: colpo (corpo a corpo) o proiettile (distanza)."""
         melee = is_melee(u)
-        slack = MELEE_TOLERANCE if melee else RANGED_TOLERANCE
-        if u.pos.dist(tgt.pos) > self._aa_reach(u, tgt) + slack:
-            return   # uscito dalla portata (oltre la tolleranza): il colpo va a vuoto
+        if u.pos.dist(tgt.pos) > self._aa_reach(u, tgt) + RELEASE_LEASH:
+            # Fuggito lontano (balzo, teletrasporto): a vuoto, ma si vede e il
+            # ciclo non si spreca (si può riattaccare subito).
+            u.attack_timer = 0.0
+            self.fx_events.append({"kind": "miss", "c": (tgt.pos.x, tgt.pos.y),
+                                   "mtype": "Normal", "fx": "miss"})
+            return
         self._face(u, tgt)
         if u.blind_until > self.time:
             # Turbosabbia: l'attacco base va a vuoto.
