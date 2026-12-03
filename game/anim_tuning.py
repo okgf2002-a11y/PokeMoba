@@ -153,6 +153,8 @@ def trigger_anim(animator, e) -> None:
     if play is None or not hasattr(animator, "anim_set"):
         return
     if e.get("aa") and e.get("wu") is not None:
+        if e.get("pred"):
+            return        # già avviata dalla previsione online (game/aa_predict)
         # Attacco base: animazione completa sincronizzata col motore (aa_sync).
         animator.play_aa(float(e["wu"]), float(e.get("cy", 1.0)),
                          "Attack" if e.get("melee", True) else "Shoot")

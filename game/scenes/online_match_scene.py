@@ -21,9 +21,11 @@ import pygame
 import config
 from engine.vec import Vec2
 from net import client as C
+from net import protocol as P
 from net.prediction import Predictor
 
 from .. import anim_tuning, arch_fx, hatt_fx, hud, mag_fx, match_ui, moth_fx, sfx, swine_fx
+from ..aa_predict import AAPredict
 from ..fx import FXSystem
 from ..hud_passives import PassiveCtx, draw_passive
 from ..online_world import MovementModel, OnlineWorld
@@ -54,6 +56,7 @@ class OnlineMatchScene(NetMatchScene):
         self._sfx = sfx.Watcher()
         self.fx.pos_of = self._unit_pos   # proiettili dell attacco base che seguono il bersaglio
         self.fx.me = self.your_id         # "+oro" dell'ultimo colpo: solo il proprio
+        self.aa_pred = AAPredict()        # caricamento del proprio attacco base, subito
         # Regolazioni visive dell'editor delle animazioni (partenza proiettili).
         self._fx_tuner = anim_tuning.FxTuner(config.TILE_SIZE)
         self.show_debug = True
@@ -71,6 +74,34 @@ class OnlineMatchScene(NetMatchScene):
     def _on_command(self, seq, kind, f):
         target = (f["x"], f["y"]) if "x" in f else None
         self.predictor.command(seq, kind, target)
+        self._predict_aa(kind, f.get("target_id"))
+
+    def _predict_aa(self, kind, target_id):
+        """Clic su un nemico: caricamento e suono dell'attacco base partono subito
+        se l'host lo farà partire (game/aa_predict); un altro ordine lo annulla."""
+        an = self.animators.get(self.your_id)
+        attack = kind == P.CMD_ATTACK
+        if self.aa_pred.on_command(attack, target_id):
+            if an is not None and hasattr(an, "cancel_aa"):
+                an.cancel_aa()
+        if not attack or an is None or not hasattr(an, "play_aa"):
+            return
+        me, tgt = self.world.get(self.your_id), self.world.get(int(target_id))
+        reach = self._me_vis().get("aa_range")
+        if me is None or tgt is None or reach is None or not getattr(tgt, "alive", True):
+            return
+        dist = me.pos.dist(tgt.pos)
+        reach += getattr(tgt, "radius", 0.0)
+        p = self.aa_pred.try_start(tgt.id, dist, reach, not self.fx.rhythm.active,
+                                   self.session.clock.rtt)
+        if p is None:
+            return
+        wu, cy, melee = p
+        an.play_aa(wu, cy, "Attack" if melee else "Shoot")
+        try:
+            sfx.play_windup(melee, (me.pos.x, me.pos.y), self.camera, True)
+        except Exception:
+            pass
 
     # --- input --------------------------------------------------------------------------
     def handle_events(self, events):
@@ -167,6 +198,7 @@ class OnlineMatchScene(NetMatchScene):
         super().update(dt)          # poll della sessione + interpolazione + animatori
         if self.session.fx_queue:
             events, self.session.fx_queue = self.session.fx_queue, []
+            self.aa_pred.on_events(events, self.your_id)   # conferma della previsione
             try:   # minion e mostri morti: morte rapida (death_fx)
                 self.fx.deaths.from_events(events, self.animators)
             except Exception:
@@ -185,6 +217,10 @@ class OnlineMatchScene(NetMatchScene):
                     events, self.animators, self._unit_pos))
             except Exception:       # evento cosmetico incompleto: si salta
                 pass
+        if self.aa_pred.update(dt):     # previsione non confermata: niente attacco
+            an = self.animators.get(self.your_id)
+            if an is not None and hasattr(an, "cancel_aa"):
+                an.cancel_aa()
         late = self._fx_tuner.due(dt)   # proiettili in attesa del loro fotogramma
         if late:
             try:

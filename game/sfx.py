@@ -367,6 +367,16 @@ def _pos(e):
     return None
 
 
+def play_windup(melee, pos, cam, mine) -> None:
+    """Caricamento dell'attacco base: il proprio forte e con throttle suo (in
+    mischia non lo "ruba" nessuno), gli altri piano."""
+    name = "aa_wind" if melee else "aa_charge"
+    if mine:
+        play_at(name + "_me", pos, cam, 0.9)
+    else:
+        play_at(name, pos, cam, 0.35)
+
+
 def play_events(events, cam, me=None) -> None:
     """Suoni per gli eventi fx del motore (cosmetici). Una sola passata, nessuna
     allocazione pesante: ogni evento e' un lookup + play_at (gia' limitato)."""
@@ -375,13 +385,10 @@ def play_events(events, cam, me=None) -> None:
     for e in events:
         kind = e.get("kind")
         if e.get("aa") and e.get("wu") is not None:
-            # Inizio del caricamento dell'attacco base: il proprio forte e con
-            # throttle suo (in mischia non lo "ruba" nessuno), gli altri piano.
-            name = "aa_wind" if e.get("melee", True) else "aa_charge"
-            if e.get("eid") == me:
-                play_at(name + "_me", e.get("c"), cam, 0.9)
-            else:
-                play_at(name, e.get("c"), cam, 0.35)
+            # Inizio del caricamento dell'attacco base ("pred": già suonato dalla
+            # previsione online, game/aa_predict).
+            if not e.get("pred"):
+                play_windup(e.get("melee", True), e.get("c"), cam, e.get("eid") == me)
             continue
         if kind == "aa_hit":
             mine = e.get("src") == me or e.get("hit") == me
