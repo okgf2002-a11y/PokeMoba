@@ -54,7 +54,13 @@ class SpriteAnimator:
         self._aa_rel = False        # il motore ha rilasciato il colpo
         self._aa_hold = 0.0         # s passati in posa d'anticipazione
         self.flash_t = 0.0          # lampo bianco del colpo subito (s rimasti)
+        self._flash_max = 0.12      # durata del lampo in corso (per la dissolvenza)
+        self._flash_a = 200         # alfa iniziale del lampo
         self._white: dict = {}      # cache delle sagome bianche
+        # Peso del colpo (game/aa_feel): solo visivi, nessun effetto sul gioco.
+        self.kick = (0, 0)          # px nativi: scatto dello sprite colpito
+        self.kick_t = 0.0
+        self.stop_t = 0.0           # pausa d'impatto: l'animazione resta ferma
         self._die = False           # morte: a fine una-tantum resta fermo sull'ultima posa
 
     def _tuning(self, action):
@@ -136,8 +142,17 @@ class SpriteAnimator:
             self.oneshot = None
             self._aa = False
 
-    def hit_flash(self, dur: float = 0.12) -> None:
-        self.flash_t = dur
+    def hit_flash(self, dur: float = 0.12, strength: int = 200) -> None:
+        self.flash_t = self._flash_max = dur
+        self._flash_a = strength
+
+    def hit_kick(self, dx: int, dy: int, dur: float = 0.07) -> None:
+        """Scatto di 1-2 px dello sprite colpito, lontano da chi colpisce."""
+        self.kick, self.kick_t = (dx, dy), dur
+
+    def hit_stop(self, dur: float = 0.05) -> None:
+        """Pausa d'impatto: l'animazione si ferma un attimo sul fotogramma del colpo."""
+        self.stop_t = max(self.stop_t, dur)
 
     def snap_release(self) -> None:
         """Il colpo e' partito: se l'animazione non e' ancora al fotogramma del
@@ -208,6 +223,11 @@ class SpriteAnimator:
         self.facing = facing
         if self.flash_t > 0.0:
             self.flash_t -= dt
+        if self.kick_t > 0.0:
+            self.kick_t -= dt
+        if self.stop_t > 0.0:      # pausa d'impatto: niente avanzamento
+            self.stop_t -= dt
+            return
         if self.frozen:            # morte: nessun avanzamento, resta sulla posa Hurt
             return
         if self.oneshot:
@@ -263,6 +283,9 @@ class SpriteAnimator:
 
     def draw(self, surface: pygame.Surface, sx: int, sy: int, alpha: int = 255,
              grow: float = 1.0) -> None:
+        if self.kick_t > 0.0:
+            sx += self.kick[0]
+            sy += self.kick[1]
         anim = self.anim_set.get(self.state)
         if anim is None or anim.frame_count == 0:
             return
@@ -319,7 +342,7 @@ class SpriteAnimator:
             w = pygame.mask.from_surface(frame, 60).to_surface(
                 setcolor=(255, 255, 255, 255), unsetcolor=(0, 0, 0, 0))
             self._white[key] = w
-        w.set_alpha(int(200 * min(1.0, self.flash_t / 0.12)))
+        w.set_alpha(int(self._flash_a * min(1.0, self.flash_t / max(1e-3, self._flash_max))))
         surface.blit(w, (x, y))
 
 
@@ -352,10 +375,10 @@ class GroupAnimator(SpriteAnimator):
         for c, _, _ in self.companions:
             c.cancel_aa()
 
-    def hit_flash(self, dur=0.12):
-        super().hit_flash(dur)
+    def hit_flash(self, dur=0.12, strength=200):
+        super().hit_flash(dur, strength)
         for c, _, _ in self.companions:
-            c.hit_flash(dur)
+            c.hit_flash(dur, strength)
 
     def die(self, speed=1.8):
         super().die(speed)
@@ -405,7 +428,13 @@ class FallbackAnimator:
     def cancel_aa(self) -> None:
         pass
 
-    def hit_flash(self, dur: float = 0.12) -> None:
+    def hit_flash(self, dur: float = 0.12, strength: int = 200) -> None:
+        pass
+
+    def hit_kick(self, dx: int, dy: int, dur: float = 0.07) -> None:
+        pass
+
+    def hit_stop(self, dur: float = 0.05) -> None:
         pass
 
     def die(self, speed: float = 1.8) -> None:

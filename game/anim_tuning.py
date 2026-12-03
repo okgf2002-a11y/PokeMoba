@@ -161,9 +161,40 @@ def trigger_anim(animator, e) -> None:
                        action=action_of(e) if (e.get("aa") or e.get("move")) else None)
 
 
-def apply_unit_events(animators, events) -> None:
+def _aa_impact(animators, e, me, pos_of) -> None:
+    """Peso del colpo dell'attacco base (solo visivo): lampo sul bersaglio, scatto
+    di 1 px (2 col critico) lontano dall'attaccante e, in corpo a corpo, una pausa
+    d'impatto di chi colpisce e di chi è colpito. I colpi che riguardano il
+    proprio Pokémon sono più marcati."""
+    tgt, src = e.get("hit"), e.get("src")
+    an = animators.get(int(tgt))
+    if an is None or not hasattr(an, "hit_flash"):
+        return
+    mine = me is not None and (src == me or tgt == me)
+    crit = bool(e.get("crit"))
+    melee = bool(e.get("melee"))
+    an.hit_flash(0.16 if (mine or crit) else 0.12, 235 if (mine or crit) else 200)
+    if pos_of is not None and src is not None and hasattr(an, "hit_kick"):
+        a, b = pos_of(src), pos_of(tgt)
+        if a is not None and b is not None:
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            d = math.hypot(dx, dy)
+            if d > 1e-3:
+                k = 2 if crit else 1
+                an.hit_kick(int(round(dx / d * k)), int(round(dy / d * k)),
+                            0.09 if crit else 0.07)
+    if melee:
+        stop = 0.07 if crit else (0.05 if mine else 0.035)
+        if hasattr(an, "hit_stop"):
+            an.hit_stop(stop)
+        sa = animators.get(int(src)) if src is not None else None
+        if sa is not None and hasattr(sa, "hit_stop"):
+            sa.hit_stop(stop)
+
+
+def apply_unit_events(animators, events, me=None, pos_of=None) -> None:
     """Eventi che toccano gli SPRITE (non le forme dell'FX): avvio delle
-    animazioni una-tantum, rilascio/annullo dell'attacco base, lampo del colpo."""
+    animazioni una-tantum, rilascio/annullo dell'attacco base, peso del colpo."""
     for e in events:
         eid = e.get("eid")
         if eid is not None:
@@ -177,9 +208,7 @@ def apply_unit_events(animators, events) -> None:
             elif e.get("aa_cancel") and hasattr(an, "cancel_aa"):
                 an.cancel_aa()
         elif e.get("kind") == "aa_hit" and e.get("hit") is not None:
-            an = animators.get(int(e["hit"]))
-            if an is not None and hasattr(an, "hit_flash"):
-                an.hit_flash()
+            _aa_impact(animators, e, me, pos_of)
 
 
 class FxTuner:

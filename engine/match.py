@@ -1384,6 +1384,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             chance += self._scy_crit_bonus(caster)   # Focalenergia: +40%
             if chance > 0.0 and random.random() < chance:
                 raw *= self._crit_mult(caster, CRIT_MULT)   # Cecchino: +125%
+                self._last_crit = True   # solo visivo (numero del danno dell'attacco base)
         if not isinstance(target, Pokemon):
             return max(1.0, raw)
         # Psicoshock: danno speciale mitigato dalla Difesa invece che dalla Dif. Sp.

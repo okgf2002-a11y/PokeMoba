@@ -562,7 +562,7 @@ class MatchScene(MatchMenuMixin):
     def _trigger_anims(self, events) -> None:
         """Avvia le animazioni una-tantum (Attack/Shoot) dagli eventi FX, rilascio
         e annullo dell'attacco base, lampo del colpo subito."""
-        anim_tuning.apply_unit_events(self.animators, events)
+        anim_tuning.apply_unit_events(self.animators, events, self.player.id, self._unit_pos)
 
     def _unit_pos(self, uid):
         u = self.world.get(uid)
@@ -577,6 +577,8 @@ class MatchScene(MatchMenuMixin):
                            1.0 - max(0.0, p.respawn_timer) / max(0.1, p.respawn_max))
                           for p in self.world.pokemons() if not p.alive]
         aim = self._aim_move()
+        # Barretta del ciclo d'attacco del proprio Pokemon (game/aa_feel).
+        self.renderer.aa_meter = self.fx.rhythm.meter() if self.player.alive else None
         self.renderer.draw(surface, self.world, self.camera, self.animators,
                            selected_path=path_pts, selected_id=sel,
                            dens=self.map_data.dens or None, respawning=respawning,

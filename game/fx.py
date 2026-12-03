@@ -19,7 +19,7 @@ import pygame
 import config
 
 from . import structure_gfx
-from . import aa_fx, death_fx
+from . import aa_feel, aa_fx, death_fx
 from .fx_lines import LINE_AA_TRAVEL, LINE_SHAPES, LINE_STYLES
 
 # Forme "in volo" (testa che avanza da a verso b) che l'attacco base a distanza
@@ -109,6 +109,8 @@ class FXSystem:
         self.particles: list[list] = []  # [x, y, vx, vy, life, maxlife, (r,g,b), size]
         self.shapes: list[dict] = []     # forme geometriche animate
         self.hits = aa_fx.HitFx()        # scintille/fendenti dell'attacco base
+        self.dmg_numbers = aa_feel.DmgNumbers()   # numeri del danno dei propri colpi
+        self.rhythm = aa_feel.AARhythm()  # ciclo del proprio attacco base (barretta)
         self.deaths = death_fx.DeathFx()  # morte di minion/mostri + "+oro"
         self.me = None                   # id del proprio Pokemon (l'oro lo vede solo lui)
         self.pos_of = None               # id -> (x, y) o None (impostato dalla scena)
@@ -148,6 +150,7 @@ class FXSystem:
                         wd=0.22)
 
     def spawn_events(self, events: list[dict]) -> None:
+        self.rhythm.on_events(events, self.me)
         for e in events:
             col = type_color(e.get("mtype", "Normal"))
             kind = e.get("kind")
@@ -300,8 +303,12 @@ class FXSystem:
         ps = self.pos_of(src) if (self.pos_of is not None and src is not None) else None
         if ps is not None and (c[0] - ps[0]) ** 2 + (c[1] - ps[1]) ** 2 > 1e-4:
             ang = math.atan2(c[1] - ps[1], c[0] - ps[0])
+        mine = self.me is not None and src == self.me
         self.hits.add(tgt, c, type_color(e.get("mtype", "Normal")),
-                      bool(e.get("melee", False)), ang)
+                      bool(e.get("melee", False)), ang, mine=mine,
+                      crit=bool(e.get("crit")))
+        if mine:
+            self.dmg_numbers.add(e)   # numero del danno dei propri colpi (game/aa_feel)
 
     def _minion_shot(self, e) -> None:
         """Pallino d'energia dei minion a distanza: piccolo (caster) o un po' piu
@@ -805,6 +812,8 @@ class FXSystem:
                 sh.append(s)
         self.shapes = sh
         self.hits.update(dt)
+        self.dmg_numbers.update(dt)
+        self.rhythm.update(dt)
         self.deaths.update(dt)
 
     def draw(self, surface, camera) -> None:
@@ -823,6 +832,8 @@ class FXSystem:
                  int(bg[1] + (col[1] - bg[1]) * f),
                  int(bg[2] + (col[2] - bg[2]) * f))
             pygame.draw.circle(surface, c, (sx, sy), size)
+        if self.dmg_numbers.nums:        # numeri del danno, sotto il solo "+oro"
+            self.dmg_numbers.draw(surface, camera, ts, self.pos_of)
         if self.deaths.golds:            # "+oro" sopra tutto il resto
             self.deaths.draw_gold(surface, camera, ts)
 

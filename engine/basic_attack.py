@@ -95,6 +95,7 @@ class BasicAttackMixin:
 
     def _init_basic_attack(self) -> None:
         self.aa_projectiles: list[dict] = []
+        self._last_crit = False   # l'ultimo colpo ha fatto critico (solo visivo)
 
     # --- velocità d'attacco -----------------------------------------------------
     def _eff_attack_speed(self, u) -> float:
@@ -176,9 +177,12 @@ class BasicAttackMixin:
         u.attack_timer = cycle            # il ciclo parte dall'inizio dell'attacco
         self._face(u, t)
         # Avvia l'anim: caricamento e ciclo servono SOLO a sincronizzarla (game/aa_sync).
+        # "c": dove suona il caricamento (game/sfx); il ciclo "cy" fa anche da
+        # ritmo per la barretta del proprio Pokémon (game/aa_feel).
         self.fx_events.append({"eid": u.id, "anim": "Attack", "aa": True,
                                "wu": round(wu, 3), "cy": round(cycle, 3),
-                               "melee": is_melee(u)})
+                               "melee": is_melee(u),
+                               "c": (round(u.pos.x, 2), round(u.pos.y, 2))})
 
     def _aa_release(self, u, tgt) -> None:
         """Fine del caricamento: colpo (corpo a corpo) o proiettile (distanza)."""
@@ -188,7 +192,7 @@ class BasicAttackMixin:
             # ciclo non si spreca (si può riattaccare subito).
             u.attack_timer = 0.0
             self.fx_events.append({"kind": "miss", "c": (tgt.pos.x, tgt.pos.y),
-                                   "mtype": "Normal", "fx": "miss"})
+                                   "mtype": "Normal", "fx": "miss", "src": u.id})
             return
         self._face(u, tgt)
         if u.blind_until > self.time:
@@ -243,6 +247,7 @@ class BasicAttackMixin:
             return
         if self._mien_parry_aa(u, tgt):     # Individua (Mienshao): parato
             return
+        self._last_crit = False         # solo visivo: numero del danno più grande
         if snap["claws"]:
             dmg = self._aa_ghost_damage(u, tgt, power=snap["power"])
         else:
@@ -256,8 +261,10 @@ class BasicAttackMixin:
                           dmg_type="Ghost" if snap["claws"] else snap.get("ammo"))
         self._dmg_label = None
         # Colpo andato a segno (solo visivo: lampo sul bersaglio + scintilla).
+        # "dmg"/"crit": numero del danno (game/aa_feel), solo cosmetico.
         self.fx_events.append({"kind": "aa_hit", "hit": tgt.id, "src": u.id,
                                "c": (tgt.pos.x, tgt.pos.y), "melee": snap["melee"],
+                               "dmg": int(round(dmg)), "crit": self._last_crit,
                                "mtype": ("Ghost" if snap["claws"] else snap.get("ammo")
                                          or (u.types[0] if u.types else "Normal"))})
         if not u.alive:

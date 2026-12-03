@@ -176,7 +176,8 @@ class OnlineMatchScene(NetMatchScene):
             except Exception:
                 pass
             try:
-                anim_tuning.apply_unit_events(self.animators, events)
+                anim_tuning.apply_unit_events(self.animators, events, self.your_id,
+                                             self._unit_pos)
             except Exception:       # evento cosmetico incompleto: si salta
                 pass
             try:

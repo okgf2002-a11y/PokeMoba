@@ -18,6 +18,7 @@ import math
 import pygame
 
 SPARK_T = 0.2
+SPARK_T_MINE = 0.28   # i propri colpi (e i critici) restano un filo di piu'
 SWIPE_T = 0.13
 CHEST = 0.42          # tile: altezza del busto sopra il punto a terra
 MAX_HITS = 64
@@ -34,12 +35,17 @@ def _darken(c, f):
     return tuple(int(v * f) for v in c)
 
 
-def spark_sprite(col, frame: int, big: bool) -> pygame.Surface:
-    key = (col, frame, big)
+def spark_size(melee: bool, mine: bool = False, crit: bool = False) -> int:
+    """Raggio (px nativi) della scintilla: a distanza un po' piu' grande, i
+    PROPRI colpi +2 (si leggono nella mischia), i critici +4."""
+    return (7 if melee else 9) + (2 if mine else 0) + (4 if crit else 0)
+
+
+def spark_sprite(col, frame: int, R: int) -> pygame.Surface:
+    key = (col, frame, R)
     s = _spark_cache.get(key)
     if s is not None:
         return s
-    R = 9 if big else 7
     n = R * 2 + 1
     s = pygame.Surface((n, n), pygame.SRCALPHA)
     c = R
@@ -117,32 +123,35 @@ def swipe_sprite(col, d8: int, frame: int) -> pygame.Surface:
 
 
 class HitFx:
-    """Colpi vivi: [tgt, x, y, eta, colore, corpo_a_corpo, direzione8]."""
+    """Colpi vivi: [tgt, x, y, eta, colore, corpo_a_corpo, direzione8, raggio, durata]."""
 
     def __init__(self):
         self.hits: list[list] = []
 
-    def add(self, tgt, c, col, melee: bool, ang: float | None) -> None:
+    def add(self, tgt, c, col, melee: bool, ang: float | None,
+            mine: bool = False, crit: bool = False) -> None:
         if len(self.hits) >= MAX_HITS:
             self.hits.pop(0)
         d8 = int(round(ang / (math.pi / 4))) % 8 if ang is not None else 0
-        self.hits.append([tgt, c[0], c[1], 0.0, col, melee, d8])
+        life = SPARK_T_MINE if (mine or crit) else SPARK_T
+        self.hits.append([tgt, c[0], c[1], 0.0, col, melee, d8,
+                          spark_size(melee, mine, crit), life])
 
     def update(self, dt: float) -> None:
         if self.hits:
             for h in self.hits:
                 h[3] += dt
-            self.hits = [h for h in self.hits if h[3] < SPARK_T]
+            self.hits = [h for h in self.hits if h[3] < h[8]]
 
     def draw(self, surface, camera, ts: int, pos_of=None) -> None:
         for h in self.hits:
-            tgt, x, y, age, col, melee, d8 = h
+            tgt, x, y, age, col, melee, d8, R, life = h
             if pos_of is not None and tgt is not None:
                 p = pos_of(tgt)
                 if p is not None:
                     h[1], h[2] = x, y = p
             sx, sy = camera.world_to_screen(x * ts, (y - CHEST) * ts)
-            sp = spark_sprite(col, min(3, int(age / SPARK_T * 4)), not melee)
+            sp = spark_sprite(col, min(3, int(age / life * 4)), R)
             surface.blit(sp, (sx - sp.get_width() // 2, sy - sp.get_height() // 2))
             if melee and age < SWIPE_T:
                 # mezzaluna SOPRA la scintilla, col centro arretrato verso

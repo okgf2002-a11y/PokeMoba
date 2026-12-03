@@ -118,6 +118,8 @@ def _note(f, dur, wave="tri", pow_=1.6, harm=0.25):
 
 
 def _recipe(name):
+    if name.endswith("_me"):   # stesso suono, throttle separato per il proprio Pokemon
+        return _recipe(name[:-3])
     if name == "ui_click":
         s = _tone(1250, 0.035, "square") * _env(int(RATE * 0.035), 0.002, 3)
         return s * 0.35
@@ -153,6 +155,20 @@ def _recipe(name):
     if name == "shoot":
         s = _sweep(1100, 380, 0.08, "tri") * _env(int(RATE * 0.08), 0.002, 1.5)
         return s * 0.28
+    # Caricamento dell'attacco base: segna il RITMO (parte all'inizio del ciclo).
+    # Corto e in crescendo, con stacco netto: "fff-" e poi il colpo.
+    if name == "aa_wind":       # corpo a corpo: fruscio d'aria che sale
+        n = _noise(0.11, lp=0.22, seed=13)
+        e = np.linspace(0, 1, len(n)) ** 1.6
+        e[-int(RATE * 0.012):] *= np.linspace(1, 0, int(RATE * 0.012))
+        body = _sweep(140, 260, 0.11, "tri") * e * 0.25
+        return (n * e * 0.55 + body) * 0.42
+    if name == "aa_charge":     # a distanza: piccola carica che sale di tono
+        s = _sweep(380, 900, 0.09, "tri")
+        e = np.linspace(0.15, 1, len(s)) ** 1.3
+        e[-int(RATE * 0.01):] *= np.linspace(1, 0, int(RATE * 0.01))
+        n = _noise(0.09, lp=0.4, seed=14) * e * 0.25
+        return (s * e * 0.5 + n) * 0.3
     if name == "minion_shot":
         s = _sweep(900, 500, 0.05, "tri") * _env(int(RATE * 0.05), 0.002, 2)
         return s * 0.18
@@ -233,12 +249,14 @@ def _recipe(name):
 
 # Intervallo minimo (s) tra due riproduzioni dello stesso suono.
 THROTTLE = {"hit_melee": 0.05, "hit_ranged": 0.05, "swing": 0.06, "shoot": 0.06,
+            "aa_wind": 0.08, "aa_charge": 0.08,
             "minion_shot": 0.09, "tower_shot": 0.1, "cast": 0.06, "dash": 0.08,
             "boom": 0.09, "buff": 0.12, "beam": 0.15, "death": 0.05, "gold": 0.04,
             "ui_move": 0.02, "ui_click": 0.02}
 
 NAMES = ("ui_click", "ui_move", "ui_confirm", "ui_back", "ui_error", "buy", "sell", "gold",
-         "hit_melee", "hit_ranged", "swing", "shoot", "minion_shot", "tower_shot", "cast",
+         "hit_melee", "hit_ranged", "swing", "shoot", "aa_wind", "aa_charge",
+         "minion_shot", "tower_shot", "cast",
          "dash", "boom", "buff", "beam", "death", "death_big", "level_up", "evolve",
          "my_death", "kill", "structure_down", "victory", "defeat", "ping", "ping_danger",
          "ping_omw", "ping_help", "ping_missing", "chat", "vote")
@@ -356,9 +374,19 @@ def play_events(events, cam, me=None) -> None:
         return
     for e in events:
         kind = e.get("kind")
+        if e.get("aa") and e.get("wu") is not None:
+            # Inizio del caricamento dell'attacco base: il proprio forte e con
+            # throttle suo (in mischia non lo "ruba" nessuno), gli altri piano.
+            name = "aa_wind" if e.get("melee", True) else "aa_charge"
+            if e.get("eid") == me:
+                play_at(name + "_me", e.get("c"), cam, 0.9)
+            else:
+                play_at(name, e.get("c"), cam, 0.35)
+            continue
         if kind == "aa_hit":
-            play_at("hit_melee" if e.get("melee") else "hit_ranged", _pos(e), cam,
-                    1.0 if (e.get("src") == me or e.get("hit") == me) else 0.7)
+            mine = e.get("src") == me or e.get("hit") == me
+            name = "hit_melee" if e.get("melee") else "hit_ranged"
+            play_at(name + "_me" if mine else name, _pos(e), cam, 1.0 if mine else 0.7)
         elif kind == "attack":
             if not e.get("melee", False):
                 play_at("shoot", e.get("a"), cam, 0.8)
