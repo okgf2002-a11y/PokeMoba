@@ -827,7 +827,12 @@ class FXSystem:
             self.deaths.draw_gold(surface, camera, ts)
 
     def _draw_shapes(self, surface, camera, ts):
-        overlay = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+        # overlay riusato: allocare 648x360 SRCALPHA costa ~0.2 ms, svuotarlo ~0.02
+        overlay = getattr(self, "_overlay", None)
+        if overlay is None or overlay.get_size() != surface.get_size():
+            overlay = self._overlay = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+        else:
+            overlay.fill((0, 0, 0, 0))
 
         def S(wx, wy):
             return camera.world_to_screen(wx * ts, wy * ts)

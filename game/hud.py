@@ -48,26 +48,48 @@ def font(size: int, bold: bool = False):
     return f
 
 
+_TEXT_CACHE: dict = {}
+_TEXT_CACHE_MAX = 2048
+
+
+def _render(s, size, bold, col):
+    """Immagine del testo, in cache: l'HUD ridisegna le stesse scritte ogni frame."""
+    key = (s, size, bold, tuple(col))
+    img = _TEXT_CACHE.get(key)
+    if img is None:
+        if len(_TEXT_CACHE) >= _TEXT_CACHE_MAX:
+            _TEXT_CACHE.clear()
+        img = _TEXT_CACHE[key] = font(size, bold).render(s, True, col)
+    return img
+
+
 def text(surface, s, pos, size=14, col=TEXT, bold=False, center=False, right=False,
          shadow=True):
     """Testo con ombra netta (1px basso-destra): leggibile anche sopra la mappa."""
-    f = font(size, bold)
-    img = f.render(s, True, col)
+    img = _render(s, size, bold, col)
     x, y = pos
     if center:
         x -= img.get_width() // 2
     elif right:
         x -= img.get_width()
     if shadow:
-        surface.blit(f.render(s, True, (0, 0, 0)), (x + 1, y + 1))
+        surface.blit(_render(s, size, bold, (0, 0, 0)), (x + 1, y + 1))
     surface.blit(img, (x, y))
     return img.get_width()
 
 
+_PANEL_CACHE: dict = {}
+
+
 def panel(surface, rect, alpha=236, trim=TRIM, radius=6):
     """Pannello scuro semitrasparente con cornice dorata e filo chiaro interno."""
-    bg = pygame.Surface(rect.size, pygame.SRCALPHA)
-    pygame.draw.rect(bg, (*PANEL, alpha), bg.get_rect(), border_radius=radius)
+    key = (rect.size, alpha, radius)
+    bg = _PANEL_CACHE.get(key)
+    if bg is None:
+        if len(_PANEL_CACHE) >= 256:
+            _PANEL_CACHE.clear()
+        bg = _PANEL_CACHE[key] = pygame.Surface(rect.size, pygame.SRCALPHA)
+        pygame.draw.rect(bg, (*PANEL, alpha), bg.get_rect(), border_radius=radius)
     surface.blit(bg, rect.topleft)
     pygame.draw.rect(surface, (0, 0, 0), rect.inflate(2, 2), 1, border_radius=radius + 1)
     pygame.draw.rect(surface, trim, rect, 1, border_radius=radius)
