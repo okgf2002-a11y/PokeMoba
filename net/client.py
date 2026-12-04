@@ -56,6 +56,8 @@ class ClientSession:
         self.frames: collections.OrderedDict = collections.OrderedDict()
         self.latest = None
         self.fx_queue: list = []
+        self._fx_seen: collections.deque = collections.deque(maxlen=256)   # rid già ricevuti
+        self.fx_dups = 0
         self.visual: dict = {}           # ultimo stato visivo (net/visual.py)
         self.on_frame = None
         self.on_command = None
@@ -135,7 +137,14 @@ class ClientSession:
             self._on_snapshot(data, now)
         elif t == P.S_FX:
             if self.phase == MATCH:
-                self.fx_queue.extend(P.dec_fx(data)[1])
+                for ev in P.dec_fx(data)[1]:
+                    rid = ev.get("rid")
+                    if rid is not None:          # attacco base: arriva in più copie
+                        if rid in self._fx_seen:
+                            self.fx_dups += 1
+                            continue
+                        self._fx_seen.append(rid)
+                    self.fx_queue.append(ev)
         elif ch != P.CH_RELIABLE:
             self.bad_packets += 1          # sul canale state arrivano solo SNAP/FX
         elif t == P.R_WELCOME:

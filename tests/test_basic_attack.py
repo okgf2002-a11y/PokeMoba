@@ -91,6 +91,36 @@ class TestBasicAttack(unittest.TestCase):
         self.assertFalse(u.aa_active)
         self.assertEqual(u.attack_timer, 0.0)   # il ciclo non si è consumato
 
+    def test_walking_away_does_not_dodge_started_attack(self):
+        u = spawn(self.world, self.match, TED, Vec2(26.5, 47.5), 0)
+        e = self.foe(Vec2(28.5, 47.5))
+        self.vis()
+        u.order, u.order_target_id = "attack", e.id
+        self.step(2 * DT)
+        self.assertTrue(u.aa_active)
+        e.pos = Vec2(30.0, 47.5)   # esce di 1,5 tile durante il caricamento
+        _, windup = self.match._aa_timing(u)
+        self.assertEqual(len(self.step(windup, watch=e)), 1)
+
+    def test_far_escape_misses_visibly_and_refunds_cycle(self):
+        u = spawn(self.world, self.match, TED, Vec2(26.5, 47.5), 0)
+        e = self.foe(Vec2(28.5, 47.5))
+        self.vis()
+        u.order, u.order_target_id = "attack", e.id
+        self.step(2 * DT)
+        self.assertTrue(u.aa_active)
+        e.pos = Vec2(26.5 + self.match._aa_reach(u, e) + BA.RELEASE_LEASH + 0.5, 47.5)
+        u.order = "stop"   # non lo insegue: guardiamo solo il rilascio
+        miss = False
+        for i in range(int(round(0.6 / DT))):
+            self.match.update(DT, i)
+            miss = miss or any(ev.get("kind") == "miss" for ev in self.match.fx_events)
+            if not u.aa_active:
+                break
+        self.assertTrue(miss)
+        self.assertEqual(e.hp, e.max_hp)
+        self.assertEqual(u.attack_timer, 0.0)   # ciclo restituito
+
     def test_ranged_fires_homing_projectile(self):
         u = spawn(self.world, self.match, OWL, Vec2(20.5, 47.5), 0)
         e = self.foe(Vec2(26.0, 47.5))

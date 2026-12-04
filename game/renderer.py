@@ -136,6 +136,7 @@ PROP_SHADOW = (0, 0, 0, 90)
 COL_PATH = (255, 230, 120)
 COL_SELECT = (255, 255, 255)
 COL_HP_BG = (20, 20, 20)
+COL_AA_METER = (120, 132, 146)   # barretta del ciclo d'attacco (discreta)
 COL_HP_GOOD = (90, 210, 90)
 DEN_COLORS = {"low": (240, 150, 60), "high": (180, 120, 230)}
 
@@ -143,6 +144,8 @@ DEN_COLORS = {"low": (240, 150, 60), "high": (180, 120, 230)}
 class Renderer:
     def __init__(self, tile_size: int = config.TILE_SIZE):
         self._now = 0.0
+        self._sel = None              # id del proprio Pokemon (barretta del ciclo)
+        self.aa_meter = None          # (riempimento, bagliore) dalla scena (game/aa_feel)
         self.tile_size = tile_size
         self._tile_cache: dict = {}   # (ts, tile_type, variant) -> Surface
         self._fog_key = None          # nebbia in cache (camera + versione della visione)
@@ -893,6 +896,7 @@ class Renderer:
                        vision=None, player_team=0, now=1e9):
         ts = self.tile_size
         self._now = now   # per le barre della vita (mirino di Prendimira)
+        self._sel = selected_id
         # Culling: solo ciò che è nel riquadro visibile (con margine).
         x0, y0, x1, y1 = camera.visible_tile_bounds(ts, world.grid.width, world.grid.height)
 
@@ -1199,6 +1203,8 @@ class Renderer:
             top -= r // 3       # sprite alto: la barra sta sopra la testa
         w = max(14, r * 2)
         self._hp_bar(surface, gx, top, max(0.0, u.hp / u.max_hp), col, width=w)
+        if self.aa_meter is not None and u.id == self._sel:
+            self._aa_meter_line(surface, gx, top, w)
         row = 0
         if isinstance(u, Pokemon) and noivern_fx.has_echo(u):   # cariche del ping
             noivern_fx.draw_echo_pips(surface, u, gx, top, w)
@@ -1218,6 +1224,19 @@ class Renderer:
             row += 1
         scy_fx.draw_hp_extras(surface, u, gx, top, w, row)   # Spaccaroccia: armatura incrinata
         octi_fx.draw_lock(surface, u, gx, top, self._now)   # mirino di Prendimira (a tutti)
+
+    def _aa_meter_line(self, surface, cx, top_y, width):
+        """Ciclo dell'attacco base del proprio Pokemon: una riga di 1 px che si
+        riempie SUL bordo scuro sotto la barra della vita (non occupa spazio e
+        non copre nulla); quando si puo' riattaccare brilla un attimo e sparisce."""
+        frac, glow = self.aa_meter
+        x, y = cx - width // 2, top_y + 3
+        if glow > 0.0:
+            c = int(150 + 105 * glow)
+            pygame.draw.line(surface, (c, c, min(255, c + 10)), (x, y), (x + width - 1, y))
+        elif frac > 0.0:
+            n = max(1, int(width * frac))
+            pygame.draw.line(surface, COL_AA_METER, (x, y), (x + n - 1, y))
 
     def _hp_bar(self, surface, cx, top_y, frac, team_col, width):
         h = 3
