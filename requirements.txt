@@ -5,7 +5,7 @@
 # ma disegna piu' in fretta: ~1 ms in meno a frame a 1920x1200 rispetto a pygame 2.6.1
 # (mondo lowres ~0,8 ms, scalatura sulla finestra ~0,3 ms). Si installa nella stessa
 # cartella di pygame: se c'era pygame classico, prima `python -m pip uninstall -y pygame`.
-pygame-ce==2.5.7
+pygame-ce==2.5.8
 
 # Rendering della mappa, visione, pathfinding (array).
 numpy==2.5.5
@@ -16,7 +16,7 @@ numpy==2.5.5
 
 # Multiplayer online WebRTC (net/rtc.py): data channel + ICE/STUN, nessun server.
 # Wheel precompilati per Windows/Python 3.13 (verificato: niente compilazione).
-aiortc==1.17.0
+aiortc==1.17.2
 
 # Verifica della firma degli aggiornamenti (game/updater.py, tools/release_sign.py).
 # Arriverebbe gia' con aiortc, ma e' dichiarata apposta: se mancasse nell'exe, con
