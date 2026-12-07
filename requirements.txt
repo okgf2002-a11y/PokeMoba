@@ -21,4 +21,4 @@ aiortc==1.17.0
 # Verifica della firma degli aggiornamenti (game/updater.py, tools/release_sign.py).
 # Arriverebbe gia' con aiortc, ma e' dichiarata apposta: se mancasse nell'exe, con
 # UPDATE_PUBKEY impostata ogni aggiornamento verrebbe rifiutato.
-cryptography==50.0.2
+cryptography==51.0.1
