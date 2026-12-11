@@ -425,7 +425,8 @@ class NetMatchScene(MatchMenuMixin):
                                    (wx / config.TILE_SIZE, wy / config.TILE_SIZE), aim,
                                    hold=hold, rain=getattr(me, "arch_rain", False),
                                    ammo=getattr(me, "ammo", "Water"),
-                                   queue=getattr(me, "deli_queue", None))
+                                   queue=getattr(me, "deli_queue", None),
+                                   body=me.radius)
 
     def _my_path(self, me):
         """Percorso di movimento del proprio Pokémon (la scena online lo ha)."""

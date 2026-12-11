@@ -621,7 +621,8 @@ class MatchScene(MatchMenuMixin):
                                    aim, hold=hold,
                                    rain=getattr(self.player, "arch_rain", False),
                                    ammo=getattr(self.player, "ammo", "Water"),
-                                   queue=getattr(self.player, "deli_queue", None))
+                                   queue=getattr(self.player, "deli_queue", None),
+                                   body=self.player.radius)
         # Particelle degli effetti.
         self.fx.draw(surface, self.camera)
         arch_fx.draw_shake(surface, self.fx)   # Elettroraggio: lo schermo trema
