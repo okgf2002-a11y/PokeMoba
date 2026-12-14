@@ -367,6 +367,11 @@ def _pos(e):
     return None
 
 
+def sound_of(e):
+    """Suono dell'evento di una mossa, o None."""
+    return _MOVE_SOUND.get(e.get("kind"))
+
+
 def play_windup(melee, pos, cam, mine) -> None:
     """Caricamento dell'attacco base: il proprio forte e con throttle suo (in
     mischia non lo "ruba" nessuno), gli altri piano."""
@@ -409,8 +414,8 @@ def play_events(events, cam, me=None) -> None:
             if me is not None and e.get("who") == me:
                 play("gold", 0.9)
         else:
-            name = _MOVE_SOUND.get(kind)
-            if name is not None:
+            name = sound_of(e)
+            if name is not None and not e.get("snd_pred"):   # già suonato al tasto
                 play_at(name, _pos(e), cam, 0.85)
 
 

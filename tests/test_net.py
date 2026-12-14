@@ -133,7 +133,8 @@ class TestInputAndFx(unittest.TestCase):
         self.assertTrue(fx_must_arrive({"kind": "aa_hit", "hit": 4, "src": 3}))
         self.assertTrue(fx_must_arrive({"kind": "miss", "src": 3, "c": (1, 1)}))
         self.assertFalse(fx_must_arrive({"kind": "miss", "c": (1, 1)}))   # Turbosabbia ecc.
-        self.assertFalse(fx_must_arrive({"eid": 3, "anim": "Shoot", "move": "ember"}))
+        self.assertTrue(fx_must_arrive({"eid": 3, "anim": "Shoot", "move": "ember"}))   # lancio
+        self.assertFalse(fx_must_arrive({"eid": 3, "anim": "Hurt"}))
         from net.transport import LoopbackTransport
         _a, b = LoopbackTransport.pair()
         c = C.ClientSession(b, "x")

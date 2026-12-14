@@ -142,6 +142,11 @@ class SpriteAnimator:
             self.oneshot = None
             self._aa = False
 
+    def cancel_move(self, move_id: str) -> None:
+        """Posa di lancio prevista online ma mai confermata dall'host."""
+        if self.oneshot and self._action == f"move:{move_id}":
+            self.oneshot = None
+
     def hit_flash(self, dur: float = 0.12, strength: int = 200) -> None:
         self.flash_t = self._flash_max = dur
         self._flash_a = strength
@@ -374,6 +379,11 @@ class GroupAnimator(SpriteAnimator):
         super().cancel_aa()
         for c, _, _ in self.companions:
             c.cancel_aa()
+
+    def cancel_move(self, move_id):
+        super().cancel_move(move_id)
+        for c, _, _ in self.companions:
+            c.cancel_move(move_id)
 
     def hit_flash(self, dur=0.12, strength=200):
         super().hit_flash(dur, strength)

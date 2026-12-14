@@ -159,6 +159,8 @@ def trigger_anim(animator, e) -> None:
         animator.play_aa(float(e["wu"]), float(e.get("cy", 1.0)),
                          "Attack" if e.get("melee", True) else "Shoot")
         return
+    if e.get("pred"):
+        return            # posa di lancio già avviata al tasto (game/cast_predict)
     animator.play_once(e.get("anim") or "", float(e.get("anim_speed", 1.0)),
                        action=action_of(e) if (e.get("aa") or e.get("move")) else None)
 

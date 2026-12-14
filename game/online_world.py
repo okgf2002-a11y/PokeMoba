@@ -25,6 +25,7 @@ from engine.pathfinding import plan_move
 from engine.vec import Vec2
 from net import protocol as P
 from net.interp import InterpBuffer, RenderClock
+from net.prediction import KEEP
 from net.visual import ALL_LISTS, MOVING, UNIT_FLAGS, timer_fields
 
 from .networld import NetWorld
@@ -47,8 +48,10 @@ class MovementModel:
     def plan(self, pos, kind, target):
         if kind == P.CMD_STOP:
             return ()
+        if kind in (P.CMD_CAST, P.CMD_SMITE):
+            return KEEP              # l'host non interrompe la corsa
         if kind not in (P.CMD_MOVE, P.CMD_ATTACKMOVE) or target is None:
-            return None              # attacco/mossa/richiamo: lo decide l'host
+            return None              # attacco/richiamo: lo decide l'host
         # Stessa pianificazione dell'host (Simulation._apply_move).
         return tuple(plan_move(self.grid, pos, target))
 
