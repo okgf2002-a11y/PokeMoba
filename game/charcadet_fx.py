@@ -17,6 +17,8 @@ import pygame
 
 import config
 
+SHOT_LIFT = 0.45   # come fx.SHOT_LIFT (import diretto circolare)
+
 FIRE = (255, 138, 44)
 FIRE_HI = (255, 226, 122)
 FIRE_DK = (150, 36, 18)
@@ -631,8 +633,12 @@ def draw_cannonball(surface, camera, pr, now):
     """Palla di fuoco di Armor Cannon in volo: sfera grande con scia a cometa."""
     ts = config.TILE_SIZE
     p, d = pr["pos"], pr["dir"]
-    cx, cy = camera.world_to_screen(p.x * ts, (p.y - 0.35) * ts)
+    gx, gy = camera.world_to_screen(p.x * ts, p.y * ts)
     r = max(3, int(pr["radius"] * ts))
+    sh = pygame.Rect(0, 0, int(r * 1.6), max(2, int(r * 0.55)))   # ombra sulla hitbox
+    sh.center = (gx, gy + 2)
+    pygame.draw.ellipse(surface, (20, 14, 12), sh)
+    cx, cy = gx, gy - int(SHOT_LIFT * ts)
     for k in range(5, 0, -1):   # scia
         tx = cx - d.x * k * r * 0.7
         ty = cy - d.y * k * r * 0.7

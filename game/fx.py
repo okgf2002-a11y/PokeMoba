@@ -29,6 +29,16 @@ _AA_TRAVEL = {"energy": 1.0, "shot": 1.0, "leaf": 1.0, "flame": 1.0, "orb": 1.0,
               "steelball": None, "mothscale": 0.85, "octipellet": 0.8}
 _AA_TRAVEL.update(LINE_AA_TRAVEL)   # forme a ricerca delle linee (game/*_fx.py)
 _AA_HOMING_MAX = 2.0   # s: come PROJ_MAX_LIFE del motore
+# Skillshot "alla League": la hitbox del motore e' un cerchio sui PIEDI, ma i
+# colpi in volo si disegnano sollevati all'altezza del busto (SHOT_LIFT tile),
+# con un'ombra a terra sulla posizione vera. Cosi' quando la palla attraversa
+# il corpo, l'ombra attraversa i piedi: si vede quello che il motore calcola.
+# Le forme dedicate dei singoli Pokemon (owlarrow, octi, poli...) si sollevano
+# da sole; qui si sollevano gli stili generici dei colpi istantanei.
+SHOT_LIFT = 0.45
+_LIFT_STYLES = {None: "line", "leaf": "head", "flame": "head", "orb": "head",
+                "shard": "head", "arrow": "head", "arrow_big": "head",
+                "bolt": "line", "jet": "line"}
 
 # Colore per tipo (per le particelle).
 TYPE_COLORS = {
@@ -184,6 +194,8 @@ class FXSystem:
                     and self.pos_of is not None):
                 self._aa_ranged(e, col, handler)
                 continue
+            if kind == "projectile" and style in _LIFT_STYLES:
+                e = self._lift_shot(e, style)
             if handler is not None:
                 handler(self, e, col)
                 continue
@@ -349,6 +361,29 @@ class FXSystem:
     # Ogni stile è un metodo (self, evento, colore) che traduce un evento della
     # sim in forme/particelle. Il colore arriva già tinto per tipo, quindi la
     # stessa forma si "ricolora" da sola a seconda della mossa che la usa.
+    def _lift_shot(self, e, style):
+        """Skillshot istantanea: ombra a terra sulla linea vera (quella che il
+        motore usa per la hitbox) e copia dell'evento sollevata di SHOT_LIFT,
+        che lo stile disegna all'altezza del busto."""
+        seg = self._ab(e)
+        if seg is None:
+            return e
+        ax, ay, bx, by = seg
+        mode = _LIFT_STYLES[style]
+        if mode == "head":   # stessa durata del volo dello stile (_emit_travel/_emit_arrow)
+            life = {"leaf": 0.32, "flame": 0.32, "orb": 0.32, "shard": 0.32,
+                    "arrow": 0.32, "arrow_big": 0.32 * 1.8}[style]
+            sz = 0.36 if style != "arrow_big" else 0.5
+        else:
+            life = {None: 0.30, "bolt": 0.22, "jet": 0.26}[style]
+            sz = 0.0
+        self._shape(kind="shotshadow", a=(ax, ay), b=(bx, by), mode=mode, sz=sz,
+                    col=(0, 0, 0), life=life)
+        e = dict(e)
+        e["a"] = (ax, ay - SHOT_LIFT)
+        e["b"] = (bx, by - SHOT_LIFT)
+        return e
+
     @staticmethod
     def _ab(e):
         """Estremi (a, b) di un evento da tiro, con fallback a bruciapelo."""
@@ -839,6 +874,7 @@ class FXSystem:
 
     def _draw_shapes(self, surface, camera, ts):
         overlay = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+        under = None   # ombre a terra: layer a parte, se no l'alone del colpo le sovrascrive
 
         def S(wx, wy):
             return camera.world_to_screen(wx * ts, wy * ts)
@@ -850,6 +886,22 @@ class FXSystem:
             a = 230 if "hom" in s else int(230 * f)   # a ricerca: niente dissolvenza in volo
             col = s["col"]
             kind = s["kind"]
+            if kind == "shotshadow":
+                # ombra a terra di una skillshot sollevata (_lift_shot)
+                if under is None:
+                    under = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+                ax, ay = S(*s["a"])
+                bx, by = S(*s["b"])
+                if s["mode"] == "head":
+                    t = 1 - f
+                    cx, cy = ax + (bx - ax) * t, ay + (by - ay) * t
+                    w = max(4, int(s["sz"] * ts * 1.6))
+                    h = max(2, w // 3)
+                    pygame.draw.ellipse(under, (12, 10, 14, 120),
+                                        pygame.Rect(int(cx - w / 2), int(cy - h / 2), w, h))
+                else:
+                    pygame.draw.line(under, (12, 10, 14, int(90 * f)), (ax, ay), (bx, by), 3)
+                continue
             if kind == "beam":
                 ax, ay = S(*s["a"])
                 bx, by = S(*s["b"])
@@ -1178,6 +1230,8 @@ class FXSystem:
                 pygame.draw.lines(overlay, (*lite, a), False, pts, max(2, int(0.08 * ts)))
             elif kind in LINE_SHAPES:   # linee con grafica propria (game/fx_lines.py)
                 LINE_SHAPES[kind](overlay, s, S, ts, f, a)
+        if under is not None:
+            surface.blit(under, (0, 0))
         surface.blit(overlay, (0, 0))
 
     # Registro degli stili d'attacco: nome ("fx" nel JSON / "attack_fx") -> handler.
