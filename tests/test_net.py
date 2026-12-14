@@ -8,7 +8,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from net import protocol as P
-from net.interp import InterpBuffer
+from net.interp import LAG_JUMP, InterpBuffer, RenderClock
 from net.prediction import Predictor
 from net.signaling import (ANSWER, OFFER, ManualSignaling, SignalingError, SignalMessage,
                            creds_from_seed)
@@ -271,6 +271,64 @@ class TestInterp(unittest.TestCase):
         self.assertEqual(b.sample(1, 0.075), (1.0, 0.0))
 
 
+class TestRenderClock(unittest.TestCase):
+    """Il ritardo con cui si vedono gli altri segue la rete, non è fisso."""
+    DT = 1 / 30
+
+    def _run(self, travel, seconds=12.0, clock=None, start=0.0, loss=0.0, host0=0.0):
+        """Frame a 60 Hz, snapshot a 30 Hz. (clock, ritardi visti, frame estrapolati)"""
+        import random
+        rng = random.Random(4)
+        c = clock or RenderClock(self.DT)
+        n = int(seconds * 30)
+        arr = sorted((start + i * self.DT + travel(rng), host0 + i * self.DT)
+                     for i in range(n) if rng.random() >= loss)
+        seen, late, newest, k, last = [], 0, None, 0, None
+        for f in range(int((seconds - 0.3) * 60)):
+            now = start + f / 60
+            while k < len(arr) and arr[k][0] <= now:
+                if newest is None or arr[k][1] > newest:
+                    newest = arr[k][1]
+                    c.on_snapshot(newest, now)
+                k += 1
+            rt = c.render_time(now)
+            if rt is None:
+                continue
+            if last is not None and clock is None:
+                self.assertGreaterEqual(rt, last)          # il mondo non torna indietro
+            last = rt
+            if f > 60 * 8:
+                seen.append(host0 + now - start - rt)
+                late += rt > newest
+        return c, seen, late
+
+    def test_low_ping_is_much_faster_than_100ms(self):
+        _c, seen, late = self._run(lambda r: 0.004 * r.random())
+        self.assertLess(max(seen), 0.055)
+        self.assertEqual(late, 0)                           # mai oltre l'ultimo snapshot
+
+    def test_follows_bad_network(self):
+        _c, seen, late = self._run(lambda r: 0.08 + 0.03 * r.random(), loss=0.03)
+        self.assertGreater(min(seen), 0.10)                 # 100 ms fissi non basterebbero
+        self.assertLess(late / len(seen), 0.06)
+
+    def test_host_stall_realigns(self):
+        """Host fermo 3 s: il suo tempo resta indietro; ci si riallinea subito."""
+        c, _s, _l = self._run(lambda r: 0.01, seconds=9.0)
+        _c, seen, _l = self._run(lambda r: 0.01, seconds=9.0, clock=c, start=9.0 + 3.0, host0=9.0)
+        self.assertLess(max(seen), 0.07)
+        self.assertGreater(LAG_JUMP, 0.2)
+
+
+class TestVisualParts(unittest.TestCase):
+    def test_shared_team_part_is_byte_identical(self):
+        """Parte della squadra + parte del giocatore = il pacchetto intero."""
+        team, own = {"u": {3: {"sleep_until": 4.5}}, "score": [[1, "A", 0]]}, {"me": {"x": 1}}
+        whole = P.enc_vis({**team, **own})
+        self.assertEqual(P.join_vis(P.enc_vis_part(team), P.enc_vis_part(own)), whole)
+        self.assertEqual(P.dec_vis(whole)["me"], {"x": 1})
+
+
 class TestDraft(unittest.TestCase):
     def test_orders(self):
         from net.draft import pick_order
@@ -349,6 +407,13 @@ class TestHostClientLoopback(unittest.TestCase):
                     s.send_loaded()
             time.sleep(0.005)
 
+    def _pump_until(self, sessions, cond, timeout=15.0):
+        """Aspetta la CONDIZIONE, non il cronometro: con la macchina carica l'host
+        resta indietro di qualche tick e un'attesa fissa fallirebbe a caso."""
+        end = time.monotonic() + timeout
+        while not cond() and time.monotonic() < end:
+            self._pump(sessions, 0.05)
+
     def test_full_flow(self):
         from net import ClientSession, HostSession, LoopbackTransport
         from net.draft import DONE_TIME
@@ -369,6 +434,7 @@ class TestHostClientLoopback(unittest.TestCase):
             self.assertEqual(h.phase, "draft")
             self.assertEqual(me.phase, "draft")
             self._pump([me, c], DONE_TIME + 1.5)       # draft completo + caricamento
+            self._pump_until([me, c], lambda: h.phase == "match" and c.latest is not None)
             self.assertEqual(h.phase, "match")
             # Ognuno ha il SUO Pokémon e nessun doppione fra umani e bot.
             pokes = [e["poke"] for e in h.draft.entries]
@@ -415,6 +481,7 @@ class TestHostClientLoopback(unittest.TestCase):
             h.attach_transport(1, a2)
             c2 = ClientSession(b2, "Amico")
             self._pump([me, c2], 1.0)
+            self._pump_until([me, c2], lambda: c2.latest is not None)
             self.assertEqual(c2.start_info["your_entity_id"], eid)
             self.assertIsNotNone(c2.latest)
             self.assertNotIn(eid, h.disconnected)
@@ -447,6 +514,7 @@ class TestHostClientLoopback(unittest.TestCase):
             self._pump(both, 0.3)
             h.request_start()
             self._pump(both, 1.0 + DONE_TIME + 1.5)
+            self._pump_until(both, lambda: h.phase == "match" and c.latest is not None)
             self.assertEqual(h.phase, "match")
             m = h.match
             pc = h.world.get(c.start_info["your_entity_id"])
@@ -510,6 +578,7 @@ class TestHostClientLoopback(unittest.TestCase):
             un = next(x for x in h.world.wilds() if x.kind == "unown")
             pc.pos = Vec2(un.pos.x + 3.0, un.pos.y)
             self._pump(both, 0.4)
+            self._pump_until(both, lambda: un.id in c.latest.ents)
             self.assertEqual(c.latest.ents[un.id][P.E_KIND], P.K_WILD)
             self.assertNotIn(un.id, me.latest.ents)          # l'host e' in base: nebbia
             form = un.form

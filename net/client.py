@@ -30,7 +30,7 @@ HOST_TIMEOUT = 3.0          # s senza nulla dall'host = host caduto
 INPUT_DT = 1.0 / 60
 KEEPALIVE_DT = 0.1
 PING_DT = 1.0
-FRAME_HISTORY = 64          # snapshot tenuti come possibili basi del delta
+FRAME_HISTORY = 96          # snapshot tenuti come possibili basi del delta
 
 CONNECTING, LOBBY, DRAFT, LOADING, MATCH, ENDED, LOST = (
     "connecting", "lobby", "draft", "loading", "match", "ended", "lost")

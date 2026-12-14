@@ -7,7 +7,7 @@
 Una RTCPeerConnection SEPARATA per ogni slot; i client parlano solo con
 l'host, mai fra loro. I client mandano solo intenzioni (input); l'host le
 valida (net/validation.py), le applica e rimanda a ciascuno uno snapshot
-delta a 20 Hz, filtrato per visione della sua squadra.
+delta a 30 Hz, filtrato per visione della sua squadra.
 
 THREAD
 La simulazione gira in un thread proprio (HostSession._run), indipendente dal
@@ -52,8 +52,8 @@ CLIENT_TIMEOUT = 3.0           # s senza nulla dal client = caduto
 CONNECT_TIMEOUT = 45.0         # s per completare ICE dopo la risposta
 STANDIN_DELAY = 15.0          # s di assenza dopo cui un bot guida il Pokémon di chi è caduto
 LOAD_TIMEOUT = 90.0            # s massimo di attesa del caricamento mappa
-SNAP_DT = 1.0 / config.SNAPSHOT_RATE
-SNAP_HISTORY = 64              # snapshot inviati tenuti come basi (~3.2 s)
+SNAP_EVERY = max(1, round(config.TICK_RATE / config.SNAPSHOT_RATE))   # tick fra due snapshot
+SNAP_HISTORY = 96              # snapshot inviati tenuti come basi (~3.2 s)
 KEY_RESEND = 1.0               # s: keyframe non confermato -> se ne manda un altro
 LANES = ["top", "mid", "bot"]
 
@@ -134,7 +134,7 @@ class HostSession:
         self._thread = None
         self._defs = {}
         self._next_tick = 0.0
-        self._next_snap = 0.0
+        self._last_snap_tick = 0
         self._last_step_wall = 0.0
         self._load_deadline = 0.0
         self._ended_sent = False
@@ -262,7 +262,8 @@ class HostSession:
         if self.phase == "loading":
             if (all(s.loaded for s in self._players()) or now > self._load_deadline):
                 self.phase = "match"
-                self._next_tick = self._next_snap = now
+                self._next_tick = now
+                self._last_snap_tick = 0
                 self._last_step_wall = now
         if self.phase != "match":
             return
@@ -278,9 +279,11 @@ class HostSession:
         if steps == 8:                           # rallentamento: niente spirale di recupero
             self._next_tick = now + config.TICK_DT
         self._standins(now)
-        if now >= self._next_snap:
+        # Subito dopo lo step, contando i TICK: un timer a parte li farebbe partire
+        # già vecchi e a intervalli irregolari.
+        if steps and self.sim.tick_count - self._last_snap_tick >= SNAP_EVERY:
+            self._last_snap_tick = self.sim.tick_count
             self._send_snapshots(now)
-            self._next_snap = max(self._next_snap + SNAP_DT, now)
         if self.match.winner is not None and not self._ended_sent:
             self._ended_sent = True
             self.phase = "ended"
@@ -853,10 +856,10 @@ class HostSession:
     def _send_snapshots(self, now):
         from .snapshot import (FX_RESEND, capture_global, capture_hud, capture_me,
                                capture_team, fx_must_arrive, fx_visible)
-        from .visual import capture_visual
+        from .visual import capture_own_visual, capture_team_visual
         tick = self.sim.tick_count
         glob = capture_global(self.match)
-        teams = {}
+        teams = {}          # per squadra: entità, stato visivo e pacchetti FX già codificati
         fx = self._fx
         self._fx = []
         # Attacco base: id e copie negli snapshot successivi (il canale perde pacchetti).
@@ -873,9 +876,13 @@ class HostSession:
         for s in self.slots:
             if not (s.joined and s.loaded and s.transport is not None):
                 continue
-            ents = teams.get(s.team)
-            if ents is None:
-                ents = teams[s.team] = capture_team(self.match, s.team, self.disconnected)
+            shared = teams.get(s.team)
+            if shared is None:
+                shared = teams[s.team] = (
+                    capture_team(self.match, s.team, self.disconnected),
+                    P.enc_vis_part(capture_team_visual(self.match, s.team)),
+                    P.enc_fx(tick, [e for e in fx if fx_visible(self.match, s.team, e)]))
+            ents, team_vis, fx_pkts = shared
             p = self.world.get(s.entity_id)
             hud = capture_hud(p)
             me = capture_me(self.match, p, s.last_cmd_seq, s.last_cmd_tick)
@@ -892,14 +899,12 @@ class HostSession:
             self._send(s, data, reliable=base is None or len(data) > P.MAX_STATE_PACKET)
             s.snap_bytes = len(data)
             # Stato visivo (stati, effetti che durano, ricariche): solo se è cambiato.
-            vis = P.enc_vis(capture_visual(self.match, s.team, p))
+            vis = P.join_vis(team_vis, P.enc_vis_part(capture_own_visual(self.match, p)))
             if vis != s.last_vis:
                 s.last_vis = vis
                 self._send(s, vis)
-            if fx:
-                vis = [e for e in fx if fx_visible(self.match, s.team, e)]
-                for pkt in P.enc_fx(tick, vis):
-                    self._send(s, pkt, reliable=False)
+            for pkt in fx_pkts:
+                self._send(s, pkt, reliable=False)
 
     def _close_all(self):
         for s in self.slots:

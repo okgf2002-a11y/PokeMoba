@@ -14,7 +14,7 @@ Struttura:
     host.py        HostSession          client.py   ClientSession
     snapshot.py    stato del Match -> tuple quantizzate per squadra
     prediction.py  predizione + riconciliazione del proprio personaggio
-    interp.py      interpolazione delle altre entità (~100 ms)
+    interp.py      interpolazione delle altre entità (buffer adattivo)
     validation.py  clamp, rate limiting, controlli lato host
     stats.py       ping, clock, perdita, byte (HUD di debug)
     ice_config.py  server STUN/TURN

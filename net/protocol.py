@@ -16,8 +16,8 @@ DUE DATA CHANNEL (negotiated, id fissi, vedi CH_*)
 - reliable (id 1): ordinato e affidabile. Lobby, chat, keyframe, azioni
                    critiche (acquisti, gradi, scelte), eventi, fine partita, ping.
 
-NUMERI DI SEQUENZA a 16 bit con ARITMETICA CIRCOLARE (RFC 1982): a 20 Hz un
-contatore u16 si riavvolge dopo ~55 minuti, quindi MAI confronti con "<": si
+NUMERI DI SEQUENZA a 16 bit con ARITMETICA CIRCOLARE (RFC 1982): a 30 Hz un
+contatore u16 si riavvolge dopo ~36 minuti, quindi MAI confronti con "<": si
 usa seq_newer(). Nessun valore è riservato come sentinella: il keyframe si
 segnala con un BIT dei flag (F_KEYFRAME), non con base_seq = 0xFFFF.
 
@@ -629,9 +629,23 @@ def _r_any(r, depth=0):
     return _r_value(r)
 
 
-def enc_vis(state: dict) -> bytes:
-    w = Writer().u8(R_VIS)
+def enc_vis(*parts: dict) -> bytes:
+    """Stato visivo. Più dizionari = una sola tabella con le chiavi di tutti."""
+    return join_vis(*[enc_vis_part(p) for p in parts])
+
+
+def enc_vis_part(state: dict) -> tuple:
+    """(numero di voci, byte) di un pezzo: quello della squadra si codifica UNA
+    volta e si riusa per tutti i suoi giocatori (era l'80% del costo dell'invio)."""
+    w = Writer()
     _w_any(w, state)
+    return struct.unpack_from("<H", w.b, 1)[0], bytes(w.b[3:])    # via tipo e conteggio
+
+
+def join_vis(*parts) -> bytes:
+    w = Writer().u8(R_VIS).u8(_T_DICT).u16(sum(n for n, _b in parts))
+    for _n, b in parts:
+        w.b += b
     return w.bytes()
 
 

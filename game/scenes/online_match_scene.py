@@ -334,7 +334,9 @@ class OnlineMatchScene(NetMatchScene):
             ping = f"{s.clock.rtt * 1000:.0f} ms" if s.clock.rtt is not None else "?"
             tick = s.latest.tick if s.latest else 0
             pr = self.predictor
-            lines.append(f"RETE  ping {ping}   perdita {s.loss.loss * 100:.1f}%   tick {tick}   "
+            buf = self.world.render_clock.buffered
+            view = (f"{(buf + (s.clock.rtt or 0.0) / 2) * 1000:.0f} ms" if buf is not None else "?")
+            lines.append(f"RETE  ping {ping}   ritardo visivo {view}   perdita {s.loss.loss * 100:.1f}%   tick {tick}   "
                          f"snapshot {s.snap_bytes.last} B (media {s.snap_bytes.value:.0f})   "
                          f"input {s.input_bytes.last} B   keyframe {s.keyframes}")
             lines.append(f"      predizione: replay {pr.replays}  scatti {pr.snaps}  "

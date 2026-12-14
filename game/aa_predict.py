@@ -15,7 +15,7 @@ Puro: nessun pygame.
 """
 from __future__ import annotations
 
-LEAD_EXTRA = 0.04      # s: attesa media dello snapshot (20 Hz) + un tick dell'host
+LEAD_EXTRA = 0.03      # s: attesa del tick dell'host (gli snapshot partono subito dopo) + un frame
 CONFIRM_SLACK = 0.15   # s oltre il ping prima di dare la previsione per sbagliata
 REACH_MARGIN = 0.1     # tile: sul bordo della portata non si prevede
 

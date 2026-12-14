@@ -22,7 +22,7 @@ COME FUNZIONA
   Se no si RIAVVOLGE: si riparte da P al tick L e si RIGIOCANO i tick da L+1
   ad adesso, riapplicando i comandi non confermati al loro tick. Nel replay
   NON si rilancia mai l'A*: si riusa il percorso salvato nel comando e si
-  rigioca solo l'avanzamento lungo di esso (a 20 snapshot/s un A* per tick
+  rigioca solo l'avanzamento lungo di esso (a 30 snapshot/s un A* per tick
   vorrebbe dire centinaia di pathfinding al secondo in Python puro).
 - La differenza fra la vecchia previsione e la nuova non si applica di colpo
   (scatto visibile) ma si smaltisce in ~100 ms (`smooth`); se è enorme

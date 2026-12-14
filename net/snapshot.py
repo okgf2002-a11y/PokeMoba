@@ -174,7 +174,7 @@ def fx_visible(match, team: int, ev: dict) -> bool:
 # il canale degli FX non rispedisce, e un colpo perso e' un colpo "invisibile"
 # (niente scintilla, numero, suono). L'host li ripete negli snapshot successivi
 # con un id ("rid"); il client scarta i doppioni (net/client.py).
-FX_RESEND = 2          # copie in piu', una per snapshot (20 Hz: +50 e +100 ms)
+FX_RESEND = 3          # copie in piu', una per snapshot (30 Hz: +33, +66 e +100 ms)
 
 
 def fx_must_arrive(ev: dict) -> bool:
