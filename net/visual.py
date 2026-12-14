@@ -15,7 +15,7 @@ scena offline ridisegna a ogni frame dallo stato del motore:
 
 Lo stesso filtro di visione dello snapshot: della squadra avversaria passa
 solo ciò che sta su un tile che la squadra vede (come `seen` in MatchScene).
-Il pacchetto (R_VIS, canale reliable) parte solo quando cambia.
+Il pacchetto (R_VIS, canale reliable) porta solo le voci cambiate (net/protocol).
 """
 from __future__ import annotations
 
@@ -176,8 +176,7 @@ def capture_team_visual(match, team: int) -> dict:
     if dead:
         out["dead"] = [p.id for p in dead]
         # L'anello avanza a scatti di RESPAWN_STEP, tutti i morti nello stesso
-        # istante: ognuno per conto suo faceva ripartire il pacchetto (~1,5 KB)
-        # quasi a ogni tick.
+        # istante: ognuno per conto suo farebbe ripartire la voce quasi a ogni tick.
         ago = now % RESPAWN_STEP
         out["respawn"] = [(p.spawn_pos.x, p.spawn_pos.y, p.team,
                            max(0.0, round(1.0 - (max(0.0, p.respawn_timer) + ago)
@@ -205,8 +204,7 @@ SCORE_EVERY = 1.0   # s tra due aggiornamenti del tabellone online
 def capture_score(match) -> list:
     """Tabellone (TAB) e fine partita: uguale per tutti, rifatto al massimo
     una volta al SECONDO (a fine partita subito). Danno arrotondato alle
-    centinaia: il pacchetto visivo (~700 B in piu') riparte solo se cambia, quindi
-    al massimo una volta al secondo per il tabellone."""
+    centinaia: online riparte solo la riga cambiata, al massimo una volta al secondo."""
     cache = getattr(match, "_score_cache", None)
     if (cache is not None and 0.0 <= match.time - cache[0] < SCORE_EVERY
             and match.winner is None):

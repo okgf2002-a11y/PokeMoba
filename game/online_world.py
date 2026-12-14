@@ -87,7 +87,6 @@ class OnlineWorld(NetWorld):
         self._vis_units: dict = {}
         self._applied: dict = {}       # eid -> nomi di stato impostati l'ultima volta
         self._applied_for: dict = {}   # eid -> entità già aggiornata con questo stato
-        self._vis_t = 0.0
 
     # --- snapshot -> entità ------------------------------------------------------------
     def push_frame(self, frame, now):
@@ -213,18 +212,19 @@ class OnlineWorld(NetWorld):
             self.notices = v.get("notices", [])
             self._vis_units = v.get("u", {})
             self._applied_for = {}
-            self._vis_t = self.match_time
+            # Solo gli oggetti appena arrivati ripartono dalla loro posizione: gli
+            # altri (voce non cambiata) stanno già avanzando da quando li si è ricevuti.
             for name in MOVING:
                 for d in getattr(self.fxs, name):
-                    if isinstance(d.get("pos"), Vec2):
-                        d["_p0"] = d["pos"]
+                    if isinstance(d.get("pos"), Vec2) and "_p0" not in d:
+                        d["_p0"], d["_t0"] = d["pos"], self.match_time
         # Ciò che vola (bolle, valanghe, raggi, stelle) avanza tra un pacchetto e
         # l'altro alla sua velocità: niente scatti.
-        dt = min(0.25, max(0.0, self.match_time - self._vis_t))
         for name in MOVING:
             for d in getattr(self.fxs, name):
                 p0, dv = d.get("_p0"), d.get("dir")
                 if p0 is not None and isinstance(dv, Vec2) and self.match_time >= d.get("start", 0.0):
+                    dt = min(0.25, max(0.0, self.match_time - d["_t0"]))
                     k = float(d.get("speed", 0.0)) * dt
                     d["pos"] = Vec2(p0.x + dv.x * k, p0.y + dv.y * k)
         units = self._vis_units

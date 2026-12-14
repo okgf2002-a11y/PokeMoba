@@ -321,13 +321,64 @@ class TestRenderClock(unittest.TestCase):
         self.assertGreater(LAG_JUMP, 0.2)
 
 
-class TestVisualParts(unittest.TestCase):
-    def test_shared_team_part_is_byte_identical(self):
-        """Parte della squadra + parte del giocatore = il pacchetto intero."""
-        team, own = {"u": {3: {"sleep_until": 4.5}}, "score": [[1, "A", 0]]}, {"me": {"x": 1}}
-        whole = P.enc_vis({**team, **own})
-        self.assertEqual(P.join_vis(P.enc_vis_part(team), P.enc_vis_part(own)), whole)
-        self.assertEqual(P.dec_vis(whole)["me"], {"x": 1})
+class TestVisualDelta(unittest.TestCase):
+    """Lo stato visivo viaggia a differenze: il client deve ricostruirlo IDENTICO."""
+
+    def _send(self, new, base, prev):
+        """Come l'host: solo le voci cambiate. (stato ricevuto, voci, byte)"""
+        items = P.vis_items(new)
+        data = P.pack_vis(*P.vis_delta(items, base), full=base is None)
+        return P.dec_vis(data, prev), items, len(data)
+
+    def test_random_history_matches_full_state(self):
+        import random
+        rng = random.Random(8)
+        state, got, base = {"u": {}, "score": []}, {}, None
+        for step in range(400):
+            s = {k: (dict(v) if isinstance(v, dict) else list(v) if isinstance(v, list) else v)
+                 for k, v in state.items()}
+            for _ in range(rng.randint(0, 3)):
+                op = rng.randrange(7)
+                if op == 0:
+                    s["u"][rng.randrange(6)] = {"stun_until": float(rng.randrange(50))}
+                elif op == 1:
+                    s["u"].pop(rng.randrange(6), None)
+                elif op == 2:
+                    s["score"] = [[i, "N%d" % i, rng.randrange(3)] for i in range(rng.randrange(5))]
+                elif op == 3:
+                    s["pillars"] = [{"tx": rng.randrange(9), "until": 2.5}]
+                elif op == 4:
+                    s.pop("pillars", None)
+                elif op == 5:
+                    s["me"] = {"aa_range": float(rng.randrange(4)), "items": [1, "x", None]}
+                else:
+                    s.pop("me", None)
+            state = s
+            before = repr(got)
+            new, base, _n = self._send(state, base, got)
+            self.assertEqual(repr(got), before)              # lo stato vecchio non si tocca
+            got = new
+            want = P.dec_vis(P.enc_vis(state))
+            self.assertEqual(got.get("score", []), want.get("score", []), step)
+            for k in (set(got) | set(want)) - {"score"}:
+                self.assertEqual(got.get(k), want.get(k), (step, k))
+
+    def test_one_change_costs_a_few_bytes(self):
+        st = {"u": {i: {"aa_until": 5.0} for i in range(40)},
+              "score": [[i, "Giocatore", 0, 25, 0, 0, 0, 12, 3, 100, ["potion"]] for i in range(10)]}
+        got, base, full = self._send(st, None, {})
+        st2 = dict(st, u=dict(st["u"], **{}))
+        st2["u"][3] = {"stun_until": 9.0}
+        got, base, n = self._send(st2, base, got)
+        self.assertLess(n, full // 10)
+        self.assertEqual(got["u"][3], {"stun_until": 9.0})
+        self.assertEqual(len(got["score"]), 10)
+
+    def test_bad_packets(self):
+        data = P.enc_vis({"u": {3: {"stun_until": 1.0}}, "me": {"a": 1}})
+        for n in range(1, len(data)):
+            with self.assertRaises(P.ProtocolError):
+                P.dec_vis(data[:n], {})
 
 
 class TestDraft(unittest.TestCase):

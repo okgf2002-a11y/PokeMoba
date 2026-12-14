@@ -171,11 +171,12 @@ class ClientSession:
             self.start_info = info
             self.frames.clear()
             self.latest = None
+            self.visual = {}
             self.unacked.clear()
             self.phase = LOADING
         elif t == P.R_VIS:
             if self.phase == MATCH:
-                self.visual = P.dec_vis(data)
+                self.visual = P.dec_vis(data, self.visual)
         elif t == P.R_EVENT:
             e = P.dec_event(data)
             txt = {P.EV_DISCONNECT: "si è disconnesso", P.EV_RECONNECT: "è rientrato",

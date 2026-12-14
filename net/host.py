@@ -110,7 +110,7 @@ class Slot:
         self.last_cmd_seq = None
         self.last_cmd_tick = 0
         self.snap_bytes = 0
-        self.last_vis = None          # ultimo stato visivo mandato (si rimanda se cambia)
+        self.last_vis = None          # ultimo stato visivo mandato: (voci squadra, voci sue)
 
 
 class HostSession:
@@ -548,6 +548,7 @@ class HostSession:
         elif t == P.R_LOADED:
             if s.entity_id:
                 s.loaded = True
+                s.last_vis = None        # comincia da uno stato visivo intero
         elif t == P.R_ACTION:
             self._on_action(s, P.dec_action(data))
         elif t == P.R_CHAT:
@@ -859,6 +860,7 @@ class HostSession:
         from .visual import capture_own_visual, capture_team_visual
         tick = self.sim.tick_count
         glob = capture_global(self.match)
+        deltas = {}         # stato visivo: differenze già calcolate per squadra e base
         teams = {}          # per squadra: entità, stato visivo e pacchetti FX già codificati
         fx = self._fx
         self._fx = []
@@ -880,7 +882,7 @@ class HostSession:
             if shared is None:
                 shared = teams[s.team] = (
                     capture_team(self.match, s.team, self.disconnected),
-                    P.enc_vis_part(capture_team_visual(self.match, s.team)),
+                    P.vis_items(capture_team_visual(self.match, s.team)),
                     P.enc_fx(tick, [e for e in fx if fx_visible(self.match, s.team, e)]))
             ents, team_vis, fx_pkts = shared
             p = self.world.get(s.entity_id)
@@ -899,10 +901,18 @@ class HostSession:
             self._send(s, data, reliable=base is None or len(data) > P.MAX_STATE_PACKET)
             s.snap_bytes = len(data)
             # Stato visivo (stati, effetti che durano, ricariche): solo se è cambiato.
-            vis = P.join_vis(team_vis, P.enc_vis_part(capture_own_visual(self.match, p)))
-            if vis != s.last_vis:
-                s.last_vis = vis
-                self._send(s, vis)
+            # Si mandano solo le voci cambiate dall'ultimo pacchetto di questo client;
+            # di solito la base è la stessa per tutta la squadra: differenza in comune.
+            own_vis = P.vis_items(capture_own_visual(self.match, p))
+            last_team, last_own = s.last_vis or (None, None)
+            key = (s.team, id(last_team))
+            if key not in deltas:
+                deltas[key] = P.vis_delta(team_vis, last_team)
+            changed, removed = deltas[key]
+            mine, gone = P.vis_delta(own_vis, last_own)
+            if s.last_vis is None or changed or removed or mine or gone:
+                self._send(s, P.pack_vis(changed + mine, removed + gone, full=s.last_vis is None))
+            s.last_vis = (team_vis, own_vis)
             for pkt in fx_pkts:
                 self._send(s, pkt, reliable=False)
 
