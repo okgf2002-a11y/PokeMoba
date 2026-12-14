@@ -26,6 +26,7 @@ import random
 
 from .entities import Minion, Pokemon, Structure, Wild
 from .grid import TILE_LANE
+from .hitshapes import in_cone
 from .vec import Vec2
 
 FIUTO_ID = "fiuto"
@@ -350,14 +351,9 @@ class MamoswineMixin:
                 continue
             if isinstance(e, Pokemon) and e.untargetable_until > self.time:
                 continue
-            rel = e.pos - origin
-            d = rel.length()
-            if d > mv.range + getattr(e, "radius", 0.0):
+            if not in_cone(e.pos, getattr(e, "radius", 0.0), origin, dirv, mv.range, half):
                 continue
-            if d > 1e-6:
-                cosang = (rel.x * dirv.x + rel.y * dirv.y) / d
-                if math.acos(max(-1.0, min(1.0, cosang))) > half:
-                    continue
+            d = origin.dist(e.pos)
             score = d - (1.0 if isinstance(e, Pokemon) else 0.0)   # preferisce i Pokémon
             if score < bd:
                 best, bd = e, score
