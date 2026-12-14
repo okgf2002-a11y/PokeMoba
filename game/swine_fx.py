@@ -497,6 +497,7 @@ def draw_tracks(surface, camera, tracks, team, now):
     """Fiuto: impronte dei nemici (solo per la squadra che fiuta), più
     trasparenti man mano che invecchiano; sopra la nebbia di guerra."""
     ts = config.TILE_SIZE
+    sw, sh = surface.get_size()
     for tr in tracks:
         if tr.get("viewer") != team:
             continue
@@ -509,14 +510,15 @@ def draw_tracks(surface, camera, tracks, team, now):
         off = 0.16 * side
         wx, wy = p.x - dy * off, p.y + dx * off
         x, y = camera.world_to_screen(wx * ts, wy * ts)
+        if x < -16 or y < -16 or x > sw + 16 or y > sh + 16:
+            continue                      # fuori schermo (sprite < 32 px)
         idx = int(round(math.degrees(math.atan2(dy, dx)) / 45.0)) % 8
         img = _print_sprite(bool(tr.get("big")), idx)
         al = int(230 * (1.0 - age / 8.0) ** 0.7)
         if age < 0.15:
             al = int(al * age / 0.15)
-        im = img.copy()
-        im.set_alpha(al)
-        surface.blit(im, (x - im.get_width() // 2, y - im.get_height() // 2))
+        img.set_alpha(al)                 # sprite usato solo qui: niente copia
+        surface.blit(img, (x - img.get_width() // 2, y - img.get_height() // 2))
 
 
 def draw_ice_trail(surface, camera, tr, now):

@@ -872,8 +872,19 @@ class FXSystem:
         if self.deaths.golds:            # "+oro" sopra tutto il resto
             self.deaths.draw_gold(surface, camera, ts)
 
+    def _layer(self, name, surface):
+        """Livello trasparente grande come `surface`, riusato e svuotato a ogni frame."""
+        layer = getattr(self, name, None)
+        if layer is None or layer.get_size() != surface.get_size():
+            layer = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+            setattr(self, name, layer)
+        else:
+            layer.fill((0, 0, 0, 0))
+        return layer
+
     def _draw_shapes(self, surface, camera, ts):
-        overlay = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+        # livelli riusati: allocare 648x360 SRCALPHA costa ~0.2 ms, svuotarlo ~0.02
+        overlay = self._layer("_overlay", surface)
         under = None   # ombre a terra: layer a parte, se no l'alone del colpo le sovrascrive
 
         def S(wx, wy):
@@ -889,7 +900,7 @@ class FXSystem:
             if kind == "shotshadow":
                 # ombra a terra di una skillshot sollevata (_lift_shot)
                 if under is None:
-                    under = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+                    under = self._layer("_under", surface)
                 ax, ay = S(*s["a"])
                 bx, by = S(*s["b"])
                 if s["mode"] == "head":

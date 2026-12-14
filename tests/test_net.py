@@ -511,6 +511,7 @@ class TestHostClientLoopback(unittest.TestCase):
             h.match.item_clouds.append({"center": Vec2(hp.pos.x, hp.pos.y), "radius": 1.5,
                                         "end": t + 30, "owner_id": eid, "team": hp.team})
             self._pump([me, c], 0.5)
+            self._pump_until([me, c], lambda: "sleep_until" in c.visual["u"].get(eid, {}))
             self.assertAlmostEqual(c.visual["u"][eid]["sleep_until"], t + 30, places=2)
             self.assertIn("smoke_ball", c.visual["me"]["item_cd"])
             self.assertEqual(len(c.visual["item_clouds"]), 1)
@@ -583,6 +584,8 @@ class TestHostClientLoopback(unittest.TestCase):
             charges = pc.ward_charges
             c.send_vision(pc.pos.x + 1.0, pc.pos.y)
             self._pump(both, 1.8)
+            self._pump_until(both, lambda: ward_of(pc) and c.latest.ents.get(
+                ward_of(pc)[0].id, (0,) * 10)[P.E_EXTRA] & P.WARD_HIDDEN)
             w = ward_of(pc)[0]
             self.assertEqual(c.latest.ents[w.id][P.E_KIND], P.K_WARD)
             self.assertTrue(c.latest.ents[w.id][P.E_EXTRA] & P.WARD_HIDDEN)
@@ -648,9 +651,11 @@ class TestHostClientLoopback(unittest.TestCase):
             m.regi_keys.append({"pos": Vec2(pc.pos.x, pc.pos.y), "team": pc.team,
                                 "start": m.time, "end": m.time + 30.0})
             self._pump(both, 0.5)
+            self._pump_until(both, lambda: c.visual["me"]["regi_key_until"] > m.time)
             self.assertGreater(c.visual["me"]["regi_key_until"], m.time)
             c.send_vision(pc.pos.x, pc.pos.y)
             self._pump(both, 0.5)
+            self._pump_until(both, lambda: m.regis and m.regis[0]["id"] in c.latest.ents)
             self.assertEqual(len(m.regis), 1)
             regi = c.latest.ents[m.regis[0]["id"]]
             self.assertEqual(P.MINION_TYPES[regi[P.E_EXTRA]], "regigigas")
