@@ -18,6 +18,12 @@ gli exe installati le scaricano, ma il nome resta quello della versione
 precedente e le patch successive slittano di uno (build 8 = 3.1.0 ricostruita,
 build 10 = 3.1.1). Per farne una: aggiungere qui la build nuova e fare push su
 main (la Release parte anche per le modifiche a questo file).
+
+HOTFIX (HOTFIXES): build d'emergenza che correggono la versione precedente senza
+consumare un numero di patch: si chiamano come lei con un quarto numero
+(build 16 = 3.4.0.1, una seconda di fila 3.4.0.2) e le patch successive slittano
+di uno (build 17 = 3.4.1). Per farne una: aggiungere qui la build e mettere in cima
+a data/news.json la voce "SERIE.N.K" (K = 1, 2...).
 """
 
 BUILD = 0
@@ -33,6 +39,7 @@ UPDATE_PUBKEY = "db61360c46f3c55824e68701c6680c293ebde6ae6473518a327e9f40c8844c9
 SERIES = "3.4"
 SERIES_BASE = 15             # build 15 = 3.4.0 (serie 3.3: build 13 = 3.3.0, build 14 = 3.3.1)
 REBUILDS = ()                # build in piu' della stessa versione (vedi sopra)
+HOTFIXES = (16,)             # build d'emergenza "SERIE.N.K" (16 = 3.4.0.1)
 
 
 def name() -> str:
@@ -44,8 +51,12 @@ def name_of(build: int) -> str:
     """Nome leggibile di una build qualunque (es. quella appena scaricata)."""
     if not build:
         return f"{SERIES} dev"
-    patch = build - SERIES_BASE - sum(1 for b in REBUILDS if SERIES_BASE < b <= build)
-    return f"{SERIES}.{max(0, patch)}"
+    hot, b = 0, build
+    while b in HOTFIXES:         # hotfix di fila: quarto numero 1, 2...
+        hot, b = hot + 1, b - 1
+    shifted = sum(1 for x in (*REBUILDS, *HOTFIXES) if SERIES_BASE < x <= b)
+    base = f"{SERIES}.{max(0, b - SERIES_BASE - shifted)}"
+    return f"{base}.{hot}" if hot else base
 
 
 def release_name_of(build: int) -> str:

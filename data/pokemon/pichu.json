@@ -1,5 +1,5 @@
 {
-  "_comment": "Pichu -> Pikachu (liv.4) -> Raichu OPPURE Raichu di Alola (Pietratuono, dal liv.8) oppure resta Pikachu. Mago mobile da mid lane, danno speciale (engine/pikachu.py): TUTTO il danno scala con l'Att. Sp. (anche le mosse fisiche: 'scale': 'sp_attack', mitigate dalla Difesa). Statistiche = valori base reali (la derivazione le scala). Passive comuni: Guance Elettriche (contatore 0-100: +4/s in movimento, +10 a ogni colpo su un Pokemon nemico; a 100 la prossima Q/W/E fa +40% e lo consuma) e Statico (chi colpisce in corpo a corpo: 25% di paralisi 1 s, max una volta ogni 6 s per nemico); in piu' Pichu Elettricita' Incontrollata, Raichu Parafulmine, Raichu di Alola Surfasfalto. Potenziamenti di Q/W/E tutti al liv.4 (upgrade_levels), con l'evoluzione in Pikachu. Ultimate: al liv.8 si sceglie UNA volta lo stile (indice 0 = Ingaggio, 1 = Distanza); la R effettiva e' quella della forma ('keep_choice': all'evoluzione con la Pietratuono si tiene lo stesso indice, grado e ricarica). Pietratuono (oggetto attivabile, engine/pikachu.py): canalizza 1,5 s, poi requires.pika_stone = raichu / alola (nel fiume). Mosse con id propri (pichu_*, pikachu_*, raichu_*, raichualola_*).",
+  "_comment": "Pichu -> Pikachu (liv.4) -> Raichu OPPURE Raichu di Alola (Pietratuono, dal liv.8) oppure resta Pikachu. Mago mobile da mid lane, danno speciale (engine/pikachu.py): TUTTO il danno scala con l'Att. Sp. (anche le mosse fisiche: 'scale': 'sp_attack', mitigate dalla Difesa). Statistiche = valori base reali (la derivazione le scala). Passive comuni: Guance Elettriche (contatore 0-100: +4/s in movimento, +10 a ogni colpo su un Pokemon nemico; a 100 la prossima Q/W/E fa +40% e lo consuma) e Statico (chi colpisce in corpo a corpo: 25% di paralisi 1 s, max una volta ogni 6 s per nemico); in piu' Pichu Elettricita' Incontrollata, Raichu Parafulmine, Raichu di Alola Surfasfalto. Potenziamenti di Q/W/E ai liv.5/6/7 come tutti. Ultimate: al liv.8 si sceglie UNA volta lo stile (indice 0 = Ingaggio, 1 = Distanza); la R effettiva e' quella della forma ('keep_choice': all'evoluzione con la Pietratuono si tiene lo stesso indice, grado e ricarica). Pietratuono (oggetto attivabile, engine/pikachu.py): canalizza 1,5 s, poi requires.pika_stone = raichu / alola (nel fiume). Mosse con id propri (pichu_*, pikachu_*, raichu_*, raichualola_*).",
   "dex": 172,
   "name": "Pichu",
   "types": ["Electric"],
@@ -21,7 +21,6 @@
     {"stage": 0, "level": 1, "name": "Pichu", "dex": 172, "sprite_dir": "assets/pokemon/0172",
      "types": ["Electric"], "passive": "elettricitaincontrollata", "role": "mago mobile", "color": [250, 214, 70],
      "attack_fx": "pikaspark", "attack_range": 4.4, "ranged": true, "radius": 0.3,
-     "upgrade_levels": {"Q": 4, "W": 4, "E": 4},
      "base_stats": {"hp": 20, "attack": 40, "defense": 15, "sp_attack": 35, "sp_defense": 35, "speed": 60}},
 
     {"stage": 1, "level": 4, "name": "Pikachu", "dex": 25, "sprite_dir": "assets/pokemon/0025",

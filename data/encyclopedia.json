@@ -208,7 +208,7 @@
       }
     },
     "pichu": {
-      "summary": "Mago mobile da mid lane con danno speciale: tutto il danno, anche delle mosse fisiche, scala con l'Att. Sp. Pichu diventa Pikachu al livello 4 e sceglie subito i potenziamenti di Q, W ed E. Dal livello 8 la Pietratuono lo fa evolvere in Raichu (assassino ravvicinato) o, usata nel fiume, in Raichu di Alola (mago mobile da distanza); oppure resta Pikachu, che con l'Elettropalla diventa fortissimo.",
+      "summary": "Mago mobile da mid lane con danno speciale: tutto il danno, anche delle mosse fisiche, scala con l'Att. Sp. Pichu diventa Pikachu al livello 4; i potenziamenti di Q, W ed E arrivano ai livelli 5, 6 e 7 come per tutti. Dal livello 8 la Pietratuono lo fa evolvere in Raichu (assassino ravvicinato) o, usata nel fiume, in Raichu di Alola (mago mobile da distanza); oppure resta Pikachu, che con l'Elettropalla diventa fortissimo.",
       "tips": ["Muoviti sempre: le Guance Elettriche si caricano camminando, e a 100 la prossima Q, W o E fa il 40% in più.", "Al livello 8 scegli lo stile dell'ultimate (Ingaggio o Distanza) pensando a tutte e tre le forme: è una scelta per tutta la partita.", "La Pietratuono va usata da fermi, lontano dai controlli nemici: uno stordimento la interrompe. Nel fiume diventi Raichu di Alola.", "Restando Pikachu, Elettropalla ed Evolcondensa funzionano entrambe."],
       "passives": {
         "guanceelettriche": {"name": "Guance Elettriche (tutta la linea)", "text": "Contatore da 0 a 100: +4 ogni secondo di movimento e +10 a ogni colpo (attacco base o mossa) su un Pokémon nemico. A 100 la prossima mossa Q, W o E fa +40% di danno e lo svuota. Il contatore è accanto alla barra delle mosse."},

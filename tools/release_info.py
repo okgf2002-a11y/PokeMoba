@@ -24,18 +24,24 @@ from game import version  # noqa: E402
 
 def build_of(ver: str) -> int:
     """'3.1.2' -> 10 con SERIES "3.1", SERIES_BASE 7 e REBUILDS (8,)
-    (la patch parte da 0: 3.1.0 = 7, ricostruita come 8).
+    (la patch parte da 0: 3.1.0 = 7, ricostruita come 8); '3.4.0.1' -> 16 con
+    SERIES "3.4", SERIES_BASE 15 e HOTFIXES (16,).
     Errore se la serie non e' quella
     di game/version.py (per una serie nuova si cambiano SERIES e SERIES_BASE)."""
-    series, _, patch = ver.rpartition(".")
-    if series != version.SERIES or not patch.isdigit():
+    rest = ver[len(version.SERIES) + 1:] if ver.startswith(version.SERIES + ".") else ""
+    parts = rest.split(".")
+    if not rest or len(parts) > 2 or not all(x.isdigit() for x in parts):
         raise ValueError(f"versione {ver!r} fuori dalla serie {version.SERIES}.N "
                          "(aggiorna SERIES/SERIES_BASE in game/version.py)")
     # L'ultima build con quel nome: con le ricostruzioni (version.REBUILDS) la
     # stessa versione puo' avere piu' build, e si pubblica la piu' recente.
-    base = version.SERIES_BASE + int(patch)
-    builds = [b for b in range(base, base + len(version.REBUILDS) + 1)
-              if version.name_of(b) == ver]
+    # Le hotfix "SERIE.N.K" esistono solo se la build e' in version.HOTFIXES.
+    top = (version.SERIES_BASE + int(parts[0]) + len(version.REBUILDS)
+           + len(version.HOTFIXES) + 1)
+    builds = [b for b in range(version.SERIES_BASE, top) if version.name_of(b) == ver]
+    if not builds:
+        raise ValueError(f"versione {ver!r} senza build: una hotfix va aggiunta "
+                         "a HOTFIXES in game/version.py")
     return max(builds)
 
 

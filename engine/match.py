@@ -92,16 +92,6 @@ SHEDINJA_DEX = 292
 # Tipi superefficaci contro Coleottero/Spettro: bucano la Magidifesa (letali).
 _SHEDINJA_WEAK = {"Fire", "Flying", "Rock", "Ghost", "Dark"}
 FORZABRUTA_WILD_MULT = 1.30   # ForzaBruta (Totodile): danno ai neutrali
-def _upgrade_levels(p) -> dict:
-    """Livello a cui si offre il potenziamento di ogni slot: Q5/W6/E7/R8, salvo
-    un "upgrade_levels" in una voce delle evoluzioni (linea Pichu: Q/W/E al 4)."""
-    for st in p.evolutions or ():
-        ul = st.get("upgrade_levels")
-        if ul:
-            return {**SLOT_UPGRADE_LEVEL, **ul}
-    return SLOT_UPGRADE_LEVEL
-
-
 def _src_name(u) -> str:
     """Nome leggibile di chi infligge danno (riepilogo della morte)."""
     if isinstance(u, Pokemon):
@@ -4602,9 +4592,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             if stone and "R" in p.pending_choices and rms is not None and rms.chosen is None:
                 p.pending_choices.remove("R")
                 p.offered_slots.discard("R")
-            # Linea Pichu: potenziamenti di Q/W/E tutti al liv.4 ("upgrade_levels").
-            lv_table = _upgrade_levels(p)
-            for slot, lvl in (lv_table.items() if p.level >= min(lv_table.values()) else ()):
+            for slot, lvl in (SLOT_UPGRADE_LEVEL.items() if p.level >= 5 else ()):
                 if stone and slot == "R":
                     continue
                 if p.level >= lvl and slot not in p.offered_slots:

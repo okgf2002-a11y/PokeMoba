@@ -84,7 +84,7 @@ class TestPichuLine(unittest.TestCase):
             self.match._update_evolution(0)
 
     def to_pikachu_8(self, styles=0):
-        self.level(4)
+        self.level(7)
         for s in ("Q", "W", "E"):
             self.choose(s, 0)
         self.level(8)
@@ -99,11 +99,15 @@ class TestPichuLine(unittest.TestCase):
         self.tick(1.6)
 
     # --- evoluzioni e scelte --------------------------------------------------------
-    def test_level4_pikachu_with_all_choices(self):
+    def test_level4_pikachu_upgrades_at_5_6_7(self):
         self.assertEqual(self.u.name, "Pichu")
         self.level(4)
         self.assertEqual(self.u.name, "Pikachu")
-        self.assertEqual(sorted(self.u.pending_choices), ["E", "Q", "W"])
+        self.assertEqual(sorted(self.u.pending_choices), [])
+        # Potenziamenti come per tutti: Q al 5, W al 6, E al 7.
+        for lv, slots in ((5, ["Q"]), (6, ["Q", "W"]), (7, ["E", "Q", "W"])):
+            self.level(lv)
+            self.assertEqual(sorted(self.u.pending_choices), slots)
 
     def test_pichu_at_8_stops_at_pikachu(self):
         self.level(8)
@@ -239,7 +243,7 @@ class TestPichuLine(unittest.TestCase):
 
     # --- mosse ----------------------------------------------------------------------------
     def test_shockwave_homing(self):
-        self.level(4)
+        self.level(7)
         self.choose("Q", 1)
         self.choose("W", 0)
         self.choose("E", 0)
@@ -250,7 +254,7 @@ class TestPichuLine(unittest.TestCase):
         self.assertLess(self.e.hp, hp0)
 
     def test_thunder_delay_and_rain(self):
-        self.level(4)
+        self.level(7)
         self.choose("W", 0)
         hp0 = self.e.hp
         self.cast("W", self.e.pos.x, self.e.pos.y)
@@ -263,7 +267,7 @@ class TestPichuLine(unittest.TestCase):
         self.assertLess(self.e.hp, hp1)
 
     def test_irontail_def_down(self):
-        self.level(4)
+        self.level(7)
         self.choose("W", 1)
         self.e.pos = Vec2(21.8, 47.5)
         self.cast("W", self.e.pos.x, self.e.pos.y)
@@ -271,7 +275,7 @@ class TestPichuLine(unittest.TestCase):
         self.assertAlmostEqual(self.e.def_debuff_mult, 0.75)
 
     def test_doubleteam_clone(self):
-        self.level(4)
+        self.level(7)
         self.choose("E", 1)
         self.cast("E", 26.0, 47.5)
         self.assertTrue(any(q.is_decoy for q in self.world.pokemons()))
