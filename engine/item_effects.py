@@ -109,7 +109,8 @@ FLUTE_CD = 90.0
 EVIOLITE_MULT = 1.25       # Evolcondensa: +25% Difesa e Dif. Sp. finche' non e' completamente evoluto
 EVERSTONE_XP = 1.5         # Pietrastante: +50% esperienza...
 EVERSTONE_XP_LEVEL = 15    # ...fino al livello 15
-ORAN_REGEN = 0.003         # Baccarancia: 0,3% HP max/s
+ORAN_REGEN = 0.002         # Baccarancia: 0,2% HP max/s...
+ORAN_UNTIL = 15 * 60.0     # ...fino al minuto 15 (poi solo +100 HP, come il Mielino)
 HONEY_WILD = 1.30          # Mielino: +30% danno ai neutrali...
 HONEY_HEAL = 0.06          # ...ogni neutrale sconfitto cura il 6% HP max...
 HONEY_UNTIL = 15 * 60.0    # ...fino al minuto 15 (poi solo +100 HP)
@@ -677,7 +678,7 @@ class ItemEffectsMixin:
                           else LEFTOVERS_REGEN)
             if "black_sludge" in items:
                 regen += SLUDGE_REGEN_POISON if "Poison" in p.types else SLUDGE_REGEN
-            if "oran_berry" in items:
+            if "oran_berry" in items and self.time < ORAN_UNTIL:
                 regen += ORAN_REGEN   # Baccarancia
             if "amulet_coin" in items:
                 p.gold += AMULET_GOLD_S * dt   # Monetamuleto: +1 oro/s
