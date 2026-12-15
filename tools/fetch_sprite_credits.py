@@ -28,6 +28,9 @@ RAW = "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master"
 MINIONS = {"0010": "minion blu mischia", "0016": "minion blu a distanza",
            "0021": "minion blu cannone", "0399": "minion rosso mischia",
            "0396": "minion rosso a distanza", "0415": "minion rosso cannone"}
+# Forme regionali/alternative: cartella del gioco -> percorso in SpriteCollab
+# (sprite/<dex>/<forma>) e nome mostrato.
+FORMS = {"10100": ("0026/0001", "Raichu di Alola")}
 BEGIN, END = "<!-- SPRITE-CREDITS:BEGIN -->", "<!-- SPRITE-CREDITS:END -->"
 
 
@@ -57,7 +60,8 @@ def main() -> int:
     for folder in sorted(folders | set(MINIONS)):
         authors: list[str] = []
         try:
-            text = get(f"{RAW}/sprite/{folder}/credits.txt").decode("utf-8")
+            src = FORMS[folder][0] if folder in FORMS else folder
+            text = get(f"{RAW}/sprite/{src}/credits.txt").decode("utf-8")
         except Exception as e:
             print(f"  {folder}: credits.txt mancante ({e})")
             text = ""
@@ -67,8 +71,11 @@ def main() -> int:
                 who = who_name(cols[1].strip(), names)
                 if who not in authors:
                     authors.append(who)
-        name = tracker.get(folder, {}).get("name", folder)
+        name = (FORMS[folder][1] if folder in FORMS
+                else tracker.get(folder, {}).get("name", folder))
         credits[folder] = {"name": name, "authors": authors or ["sconosciuto"]}
+        if folder in FORMS:   # numero del Pokédex vero (la cartella è un id di forma)
+            credits[folder]["dex"] = int(FORMS[folder][0].split("/")[0])
         if folder in MINIONS:
             credits[folder]["role"] = MINIONS[folder]
         print(f"  {folder} {name}: {', '.join(credits[folder]['authors'])}")
@@ -88,7 +95,8 @@ def update_credits_md(credits: dict) -> None:
             "| N. | Pokémon | Autori dello sprite |", "|---|---|---|"]
     for d, c in sorted(credits.items()):
         role = f" ({c['role']})" if c.get("role") else ""
-        rows.append(f"| {int(d)} | {c['name']}{role} | {', '.join(c['authors'])} |")
+        num = int(FORMS[d][0].split("/")[0]) if d in FORMS else int(d)
+        rows.append(f"| {num} | {c['name']}{role} | {', '.join(c['authors'])} |")
     rows += ["", END]
     block = "\n".join(rows)
     path = ROOT / "CREDITS.md"

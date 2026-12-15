@@ -63,6 +63,8 @@ def _branch_setup(match, p, variant):
         p.fausta, p.infausta = 1000.0, 0.0        # Charcadet -> Armarouge/Ceruledge
         p.gold_wild, p.gold_minion = 1000.0, 0.0  # Sneasel -> Sneasler
         p.items.append("king_rock")               # Poliwhirl -> Politoad
+    # Pichu: forma della Pietratuono gia' decisa (Raichu / Raichu di Alola).
+    p.pika_stone = "raichu" if variant == 0 else "alola"
     # Scyther evolve SOLO con un oggetto: Metalcoperta o Augite Nera.
     p.items.append("metal_coat" if variant == 0 else "black_augurite")
     match._apply_items(p)
@@ -195,7 +197,7 @@ def _make_test(k, d):
 
 
 # Linee il cui ramo finale dipende dalla variante (vedi _branch_setup).
-BRANCHED = {"Charcadet", "Sneasel", "Poliwag", "Scyther", "Eevee"}
+BRANCHED = {"Charcadet", "Sneasel", "Poliwag", "Scyther", "Eevee", "Pichu"}
 
 for _k, _d in enumerate(DEFS):
     setattr(TestSmoke, f"test_{_d.name.lower().replace('é', 'e')}", _make_test(_k, _d))

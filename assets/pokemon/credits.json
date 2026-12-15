@@ -43,6 +43,20 @@
   ],
   "role": "minion blu cannone"
  },
+ "0025": {
+  "name": "Pikachu",
+  "authors": [
+   "CHUNSOFT"
+  ]
+ },
+ "0026": {
+  "name": "Raichu",
+  "authors": [
+   "CHUNSOFT",
+   "Grimlin",
+   "Top_Kec"
+  ]
+ },
  "0048": {
   "name": "Venonat",
   "authors": [
@@ -178,6 +192,13 @@
   "name": "Ariados",
   "authors": [
    "CHUNSOFT"
+  ]
+ },
+ "0172": {
+  "name": "Pichu",
+  "authors": [
+   "CHUNSOFT",
+   "Spikey-Valentine"
   ]
  },
  "0186": {
@@ -525,7 +546,8 @@
   "authors": [
    "avalancheman",
    "G〜",
-   "mixy:3"
+   "mixy:3",
+   "JFain"
   ]
  },
  "0821": {
@@ -619,6 +641,13 @@
   "authors": [
    "JFain"
   ]
+ },
+ "10100": {
+  "name": "Raichu di Alola",
+  "authors": [
+   "baronessfaron"
+  ],
+  "dex": 26
  },
  "1018": {
   "name": "Archaludon",

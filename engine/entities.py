@@ -508,6 +508,22 @@ class Pokemon(Unit):
     quark_stat: str = ""               # statistica potenziata (attack/defense/...)
     quark_active: bool = False
     deli_saved: object = None          # forma Delibird salvata durante Ferrosacco
+    # Linea Pichu (engine/pikachu.py): Guance Elettriche, Statico, Pietratuono,
+    # Parafulmine, Surfasfalto, Elettropalla di Pikachu, Scarica.
+    pika_cheeks: float = 0.0           # Guance Elettriche: contatore 0..100
+    pika_last_x: float = -1.0          # posizione al tick prima (movimento)
+    pika_last_y: float = -1.0
+    pika_static_cd: dict = field(default_factory=dict)   # Statico: id nemico -> pronto da
+    pika_stone: str = ""               # forma decisa dalla Pietratuono ("raichu" / "alola")
+    pika_stone_until: float = -1.0     # canalizzazione della Pietratuono fino a qui
+    pika_stone_start: float = -1.0
+    pika_stone_form: str = ""          # forma che otterra' (icona durante la canalizzazione)
+    pika_rod_until: float = -1.0       # Parafulmine: +20% Att. Sp. fino a qui
+    pika_rod_active: bool = False      # ricalcolato a ogni tick
+    pika_ball: bool = False            # Elettropalla tenuta da Pikachu (+50% Att./Att. Sp.)
+    pika_surf: bool = False            # Surfasfalto attivo (nel fiume / sotto la pioggia)
+    pika_discharge_until: float = -1.0  # Scarica in corso fino a qui
+    pika_discharge_next: float = -1.0
     # Oggetti dell'aggiornamento 3.1 (engine/item_effects.py).
     evio_mult: float = 1.0             # Evolcondensa: x1,25 Dif./Dif. Sp. se non completamente evoluto
     prism_until: float = -1.0          # Squama Bella ricevuta: +vel. d'attacco e +danno agli attacchi base
@@ -550,6 +566,8 @@ class Pokemon(Unit):
             atk *= 1.25  # Pallaneve: dopo un controllo subito
         if self.seal_earth:
             atk *= 1.0 + config.SEAL_EARTH_POWER * self.seal_earth   # Sigillo della Terra
+        if self.pika_ball:
+            atk *= 1.5   # Elettropalla di Pikachu: +50% Attacco
         return atk * self.scy_atk_mult * self.incin_atk_mult   # Troppoforte; Prepotenza/Bullo
 
     def eff_sp_attack(self) -> float:

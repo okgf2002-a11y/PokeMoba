@@ -33,6 +33,8 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 10 | Caterpie (minion blu mischia) | CHUNSOFT |
 | 16 | Pidgey (minion blu a distanza) | CHUNSOFT, JFain |
 | 21 | Spearow (minion blu cannone) | CHUNSOFT |
+| 25 | Pikachu | CHUNSOFT |
+| 26 | Raichu | CHUNSOFT, Grimlin, Top_Kec |
 | 48 | Venonat | CHUNSOFT, anomalocaris |
 | 49 | Venomoth | CHUNSOFT |
 | 60 | Poliwag | CHUNSOFT |
@@ -55,6 +57,7 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 160 | Feraligatr | CHUNSOFT |
 | 167 | Spinarak | CHUNSOFT |
 | 168 | Ariados | CHUNSOFT |
+| 172 | Pichu | CHUNSOFT, Spikey-Valentine |
 | 186 | Politoed | CHUNSOFT |
 | 187 | Hoppip | CHUNSOFT |
 | 196 | Espeon | CHUNSOFT |
@@ -107,7 +110,7 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 724 | Decidueye | Reimu\_needs\_$$$, Audino |
 | 725 | Litten | Top_Kec |
 | 726 | Torracat | baronessfaron, ◥θ┴θ◤, Kawaiitron |
-| 727 | Incineroar | avalancheman, G〜, mixy:3 |
+| 727 | Incineroar | avalancheman, G〜, mixy:3, JFain |
 | 821 | Rookidee | Michael12, Soulja, Caitemis |
 | 822 | Corvisquire | Emmuffin |
 | 823 | Corviknight | nataniel-sama, ◥θ┴θ◤, G〜, Soulja |
@@ -122,6 +125,7 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 936 | Armarouge | Soulja |
 | 937 | Ceruledge | baronessfaron |
 | 991 | Iron_Bundle | JFain |
+| 26 | Raichu di Alola | baronessfaron |
 | 1018 | Archaludon | Soulja |
 
 <!-- SPRITE-CREDITS:END -->

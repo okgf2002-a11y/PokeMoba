@@ -53,6 +53,7 @@ LANES = {
     "Gastly": ("mid",),
     "Hatenna": ("mid",),
     "Magnemite": ("mid",),
+    "Pichu": ("mid",),
     "Eevee": ("mid", "bottom", "support"),
     "Rowlet": ("bottom",),
     "Noibat": ("bottom",),

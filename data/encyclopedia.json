@@ -206,6 +206,18 @@
         "paccoinarrivo": {"name": "Pacco in Arrivo", "text": "Gli attacchi base sono palle di neve a distanza con danno speciale; l'Attacco degli oggetti diventa Att. Sp. La Q lancia il prossimo pacco di una coda: Piccolo (danno x1, 40%), Medio (x2, 30%), Grande (x3 e schizzo del 50% entro 2 tile, 10%) o Regalo (cura, 20%). Accanto alla Q si vedono i 2 pacchi successivi."},
         "propulsionequark": {"name": "Propulsione Quark (Ferrosacco)", "text": "Dentro un Campo Elettrico o dopo aver subito una mossa Elettro, la forma Ferrosacco dura 12 secondi da quel momento e la statistica più alta (la Velocità) sale del 30%. Una volta per forma."}
       }
+    },
+    "pichu": {
+      "summary": "Mago mobile da mid lane con danno speciale: tutto il danno, anche delle mosse fisiche, scala con l'Att. Sp. Pichu diventa Pikachu al livello 4 e sceglie subito i potenziamenti di Q, W ed E. Dal livello 8 la Pietratuono lo fa evolvere in Raichu (assassino ravvicinato) o, usata nel fiume, in Raichu di Alola (mago mobile da distanza); oppure resta Pikachu, che con l'Elettropalla diventa fortissimo.",
+      "tips": ["Muoviti sempre: le Guance Elettriche si caricano camminando, e a 100 la prossima Q, W o E fa il 40% in più.", "Al livello 8 scegli lo stile dell'ultimate (Ingaggio o Distanza) pensando a tutte e tre le forme: è una scelta per tutta la partita.", "La Pietratuono va usata da fermi, lontano dai controlli nemici: uno stordimento la interrompe. Nel fiume diventi Raichu di Alola.", "Restando Pikachu, Elettropalla ed Evolcondensa funzionano entrambe."],
+      "passives": {
+        "guanceelettriche": {"name": "Guance Elettriche (tutta la linea)", "text": "Contatore da 0 a 100: +4 ogni secondo di movimento e +10 a ogni colpo (attacco base o mossa) su un Pokémon nemico. A 100 la prossima mossa Q, W o E fa +40% di danno e lo svuota. Il contatore è accanto alla barra delle mosse."},
+        "statico": {"name": "Statico (tutta la linea)", "text": "Chi colpisce il Pokémon con un attacco base in corpo a corpo ha il 25% di probabilità di restare paralizzato per 1 secondo (al massimo una volta ogni 6 secondi per nemico)."},
+        "elettricitaincontrollata": {"name": "Elettricità Incontrollata (Pichu)", "text": "Ogni mossa ha il 20% di probabilità di togliere a Pichu il 3% dei suoi HP massimi. Non lo manda mai KO."},
+        "parafulmine": {"name": "Parafulmine (Raichu)", "text": "Le mosse Elettro nemiche che colpiscono entro 4 tile da Raichu colpiscono lui al posto degli altri bersagli: Raichu non subisce danno e ottiene +20% Att. Sp. per 4 secondi."},
+        "surfasfalto": {"name": "Surfasfalto (Raichu di Alola)", "text": "Nel fiume e sotto la pioggia (del meteo o di una zona di pioggia) +40% velocità di movimento e attraversa le unità."},
+        "elettropalla": {"name": "Elettropalla (solo Pikachu)", "text": "Con l'Elettropalla Pikachu ha +50% di Attacco e Att. Sp. totali, oltre alle statistiche dell'oggetto. Il +10% di danno subito dell'oggetto resta."}
+      }
     }
   },
   "moves": {
@@ -513,6 +525,21 @@
     "delibird:deli_fly_double": "Come Volo Postale, con 2 cariche (ogni carica torna in 12 secondi).",
     "delibird:deli_fly_bomb": "Come Volo Postale, ma lascia un pacco-bomba nel punto di partenza: dopo 1 secondo esplode e colpisce i nemici entro 2 tile.",
     "delibird:deli_paradox": "Per 8 secondi Delibird diventa Ferrosacco (Acqua/Ghiaccio): stessa percentuale di vita, statistiche molto più alte, +25% di velocità d'attacco e getti d'acqua come attacco base. La Q diventa Idropompa (raggio di 10 tile), la E Inversione (scatto su un nemico e ritorno di 4 tile), la W resta quella scelta. Alla fine torna Delibird con la coda dei pacchi intatta.",
-    "delibird:deli_delivery": "Consegna un pacco gigante fino a 15 tile: dopo 1 secondo cade in un'area di 4 tile, fa molto danno ai nemici e li congela per 1 secondo, e cura gli alleati dentro."
+    "delibird:deli_delivery": "Consegna un pacco gigante fino a 15 tile: dopo 1 secondo cade in un'area di 4 tile, fa molto danno ai nemici e li congela per 1 secondo, e cura gli alleati dentro.",
+    "pichu:pikachu_thundershock": "Proiettile elettrico rapido in linea retta: si ferma sul primo nemico che tocca.",
+    "pichu:pikachu_thunderbolt": "Come Tuonoshock ma con il 40% di danno in più e il 20% di probabilità di paralizzare il bersaglio per 1 secondo.",
+    "pichu:pikachu_shockwave": "Il proiettile insegue il Pokémon nemico più vicino al punto mirato (entro 3 tile) e non si può schivare. Senza Pokémon vicini vola dritto come Tuonoshock.",
+    "pichu:pikachu_thunderwave": "Piccola scarica a distanza: i nemici dentro l'area subiscono un po' di danno e restano paralizzati per 1 secondo.",
+    "pichu:pikachu_thunder": "Segna una grande area a distanza: dopo 0,75 secondi cade un fulmine con danno alto e il 30% di probabilità di paralizzare. Sotto la pioggia colpisce subito.",
+    "pichu:pikachu_irontail": "Colpo di coda d'acciaio a distanza ravvicinata: la Difesa dei nemici colpiti cala del 25% per 4 secondi. È una mossa fisica, ma scala con l'Att. Sp.",
+    "pichu:pikachu_quickattack": "Scatto rapido nella direzione scelta che danneggia i nemici sul percorso.",
+    "pichu:pikachu_agility": "Mossa di potenziamento: dà sempre velocità di movimento in più (cresce col grado) e, lanciata, fa lo scatto di Rapidattacco con +60% di velocità per 2 secondi.",
+    "pichu:pikachu_doubleteam": "Lo scatto di Rapidattacco lascia un clone esca che corre in avanti per 3 secondi e scompare se viene colpito.",
+    "pichu:pikachu_volttackle": "Ultimate di Pikachu (Ingaggio): carica in linea retta per 7 tile e si ferma sul primo Pokémon nemico, con danno molto alto e paralisi di 1 secondo. Pikachu subisce come contraccolpo il 25% del danno inflitto.",
+    "pichu:pikachu_10mvolt": "Ultimate di Pikachu (Distanza): dopo mezzo secondo di carica parte un raggio elettrico lungo 14 tile che fa danno molto alto a tutti i nemici attraversati. La carica la vedono anche i nemici.",
+    "pichu:raichu_discharge": "Ultimate di Raichu (Ingaggio): per 3 secondi Raichu scarica elettricità ogni mezzo secondo sui nemici entro 3 tile, con +30% di velocità e il 20% di probabilità di paralizzare a ogni colpo.",
+    "pichu:raichu_zapcannon": "Ultimate di Raichu (Distanza): fulmine sul Pokémon nemico più vicino al mirino entro 6 tile, con danno molto alto; +50% se il bersaglio è paralizzato. Senza un bersaglio non parte e la ricarica non si spende.",
+    "pichu:raichualola_sparksurfer": "Ultimate di Raichu di Alola (Ingaggio): scivola sulla coda per 8 tile in linea retta (12 se parte dal fiume), danneggiando e paralizzando per 1 secondo tutti i nemici sul percorso.",
+    "pichu:raichualola_psychic": "Ultimate di Raichu di Alola (Distanza): segna un'area a media distanza; dopo mezzo secondo i nemici dentro vengono sollevati in aria per 1,5 secondi e subiscono danno Psico."
   }
 }

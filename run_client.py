@@ -56,11 +56,15 @@ def main() -> None:
                         help="Sneasel: oro in vantaggio (test: forma al liv.8)")
     parser.add_argument("--colore", choices=("rosso", "giallo", "arancione", "blu", "bianco"),
                         default=None, help="Flabébé: colore dei fiori")
+    parser.add_argument("--pietra", choices=("raichu", "alola"), default=None,
+                        help="Pikachu: Pietratuono gia' usata (test: Raichu / Raichu di Alola al liv.8)")
     args = parser.parse_args()
     colore = {"rosso": "red", "giallo": "yellow", "arancione": "orange", "blu": "blue",
               "bianco": "white"}.get(args.colore)
     if args.oro:   # stesso meccanismo di --armature: un contatore in vantaggio
         args.armature = "gold_wild" if args.oro == "neutrali" else "gold_minion"
+    if args.pietra:   # idem: la forma della Pietratuono gia' decisa
+        args.armature = "pika_stone:" + args.pietra
 
     from game.app import App
     if args.single:

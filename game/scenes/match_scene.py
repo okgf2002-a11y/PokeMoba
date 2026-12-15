@@ -31,7 +31,7 @@ from ..fx import FXSystem
 from ..ingame_menu import MatchMenuMixin
 from ..input_controller import InputController
 from ..minimap import Minimap
-from .. import anim_tuning, arch_fx, eevee_fx, hatt_fx, mag_fx, moth_fx, scy_fx, spirit_fx, swine_fx
+from .. import anim_tuning, arch_fx, eevee_fx, hatt_fx, mag_fx, moth_fx, pika_fx, scy_fx, spirit_fx, swine_fx
 from ..particles import ParticleSystem
 from ..weather_fx import WeatherFx
 from ..renderer import Renderer
@@ -97,7 +97,12 @@ class MatchScene(MatchMenuMixin):
         # Charcadet (test): barra di Armature in vantaggio prima del livello, cosi'
         # al liv.8 evolve nella forma scelta (fausta -> Armarouge).
         if start_armature and self.player is not None:
-            setattr(self.player, start_armature, 1.0)
+            if start_armature.startswith("pika_stone:"):
+                # Linea Pichu (test, --pietra): forma della Pietratuono gia' decisa,
+                # cosi' al liv.8 evolve subito in Raichu / Raichu di Alola.
+                self.player.pika_stone = start_armature.split(":", 1)[1]
+            else:
+                setattr(self.player, start_armature, 1.0)
 
         # Flabébé: colore dei fiori scelto nella selezione (resta per tutta la partita).
         if flower_color and self.player is not None:
@@ -837,12 +842,19 @@ class MatchScene(MatchMenuMixin):
     def _choice_size(self, sl) -> tuple:
         if self.player.passive_id == "adattabilita" and sl in CHOICE_SLOTS:
             return 340, 64 + 22 * 2
+        if sl == "R" and pika_fx.is_pika(self.player):   # stile dell'ultimate (linea Pichu)
+            return pika_fx.choice_size(self.player)
         return hud.choice_size(sl, self.player.moveset[sl].upgrades[:2])
 
     def _draw_slot_choice(self, surface, sl, ms, panel, near_base, first=False) -> None:
         """Scelta del potenziamento di una mossa, nel rettangolo dato da layout_popups."""
         if self.player.passive_id == "adattabilita" and sl in CHOICE_SLOTS:
             self._draw_eevee_choice(surface, sl, ms, panel, near_base)
+            return
+        if sl == "R" and pika_fx.is_pika(self.player):
+            rows = pika_fx.draw_style_choice(surface, panel, self.player, near_base,
+                                             type_color, hud)
+            self._choice_rects += [(r, sl, i) for i, r in enumerate(rows)]
             return
         if near_base:
             title = f"Evolvi {sl}" + (" - clic o 1/2" if first else " - clic")

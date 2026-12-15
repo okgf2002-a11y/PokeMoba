@@ -155,7 +155,7 @@ SUN_WATER = 0.70           # ...mosse Acqua -30%
 HEAT_FIRE = 1.10           # Rocciacalda: mosse Fuoco del possessore +10%
 # Forme di mossa che colpiscono un solo bersaglio (Sabbia Soffice: -20%; le altre -10%).
 SINGLE_TARGET_SHAPES = {"projectile", "dash", "blink", "chain", "curse", "dashback",
-                        "deligift", "bolt", "leap", "throwback"}
+                        "deligift", "bolt", "leap", "throwback", "pikabolt", "pikazap"}
 
 ITEM_COOLDOWNS = {"weakness_policy": WP_CD, "red_card": REDCARD_CD, "focus_sash": SASH_CD,
                   "mental_herb": MENTAL_CD, "smoke_ball": SMOKE_CD, "eject_button": EJECT_CD,
@@ -615,6 +615,8 @@ class ItemEffectsMixin:
                 return False
             self._consume_item(p, "control_ward")
             return True
+        elif iid == "thunder_stone":   # Pietratuono (linea Pichu): canalizza e poi evolve
+            return self._pika_use_stone(p)
         elif iid == "ether":   # Etere (consumabile): -4 s alle ricariche tranne la R
             for s_, ms in p.moveset.items():
                 if s_ != "R" and ms.cooldown_remaining > 0.0:
