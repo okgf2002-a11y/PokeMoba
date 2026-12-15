@@ -136,6 +136,7 @@ PROP_SHADOW = (0, 0, 0, 90)
 COL_PATH = (255, 230, 120)
 COL_SELECT = (255, 255, 255)
 COL_HP_BG = (20, 20, 20)
+COL_AA_METER = (120, 132, 146)   # barretta del ciclo d'attacco (discreta)
 COL_HP_GOOD = (90, 210, 90)
 DEN_COLORS = {"low": (240, 150, 60), "high": (180, 120, 230)}
 
@@ -143,6 +144,8 @@ DEN_COLORS = {"low": (240, 150, 60), "high": (180, 120, 230)}
 class Renderer:
     def __init__(self, tile_size: int = config.TILE_SIZE):
         self._now = 0.0
+        self._sel = None              # id del proprio Pokemon (barretta del ciclo)
+        self.aa_meter = None          # (riempimento, bagliore) dalla scena (game/aa_feel)
         self.tile_size = tile_size
         self._tile_cache: dict = {}   # (ts, tile_type, variant) -> Surface
         self._fog_key = None          # nebbia in cache (camera + versione della visione)
@@ -639,9 +642,41 @@ class Renderer:
         cx, cy = camera.world_to_screen(pos.x * ts, pos.y * ts)
         surface.blit(ring, (cx - r - 1, cy - r - 1))
 
+    @staticmethod
+    def _aim_lane(surface, S, ts, ax, ay, bx, by, half, col, cap=False, center=True):
+        """Corsia FEDELE alla hitbox di una mossa a linea: larga 2*half (il motore
+        colpisce chi ha il cerchio del corpo che tocca la corsia, cioe' centro a
+        <= half + raggio). Velo traslucido + due bordi + linea centrale;
+        `cap` = estremi arrotondati (proiettile tondo che viaggia)."""
+        dx, dy = bx - ax, by - ay
+        ln = math.hypot(dx, dy)
+        if ln < 1e-6:
+            return
+        px, py = -dy / ln * half, dx / ln * half
+        pts = [S(ax + px, ay + py), S(bx + px, by + py), S(bx - px, by - py), S(ax - px, ay - py)]
+        hp = max(1, int(round(half * ts)))
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        x0, y0 = min(xs) - hp - 1, min(ys) - hp - 1
+        w, h = max(xs) + hp + 2 - x0, max(ys) + hp + 2 - y0
+        veil = pygame.Surface((w, h), pygame.SRCALPHA)
+        fill = (*col, 40)
+        pygame.draw.polygon(veil, fill, [(x - x0, y - y0) for x, y in pts])
+        if cap:
+            for wx, wy in ((ax, ay), (bx, by)):
+                sx, sy = S(wx, wy)
+                pygame.draw.circle(veil, fill, (sx - x0, sy - y0), hp)
+        surface.blit(veil, (x0, y0))
+        pygame.draw.line(surface, col, pts[0], pts[1], 1)
+        pygame.draw.line(surface, col, pts[3], pts[2], 1)
+        if cap:
+            pygame.draw.circle(surface, col, S(bx, by), hp, 1)
+        if center:
+            pygame.draw.line(surface, (255, 255, 255), S(ax, ay), S(bx, by), 1)
+
     # --- percorso di debug ---------------------------------------------------
     def draw_aim(self, surface, camera, origin, mouse_tile, move, hold=0.0, rain=False,
-                 ammo="Water", queue=None):
+                 ammo="Water", queue=None, body=None):
         """Indicatore di mira mentre si tiene premuto il tasto mossa.
 
         Mostra la gittata e l'area reale di colpo (linea/cono/cerchio/scatto).
@@ -692,9 +727,10 @@ class Renderer:
             return   # linea Litten
         if deli_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, queue):
             return   # linea Delibird (pacco pronto in punta alla corsia)
+        lane = self._aim_lane
         if shape == "rockwave":   # Rocciotomba: corsia dell'onda + pilastro in fondo
             ex, ey = ox + nx * rng, oy + ny * rng
-            pygame.draw.line(surface, col, S(ox, oy), S(ex, ey), max(2, int(move.radius * ts)))
+            lane(surface, S, ts, ox, oy, ex, ey, move.radius, col, cap=True)
             pygame.draw.rect(surface, (255, 255, 255),
                              pygame.Rect(S(ex, ey)[0] - ts // 2, S(ex, ey)[1] - ts // 2, ts, ts), 1)
             return
@@ -707,14 +743,15 @@ class Renderer:
         if shape == "fakeout":      # Bruciapelo: linea con il punto dolce in fondo
             ex, ey = ox + nx * rng, oy + ny * rng
             sx, sy = ox + nx * rng * 0.7, oy + ny * rng * 0.7
-            pygame.draw.line(surface, col, S(ox, oy), S(sx, sy), max(1, int(move.radius * ts)))
-            pygame.draw.line(surface, (255, 212, 84), S(sx, sy), S(ex, ey),
-                             max(2, int(move.radius * ts)))
+            lane(surface, S, ts, ox, oy, sx, sy, move.radius, col)
+            lane(surface, S, ts, sx, sy, ex, ey, move.radius, (255, 212, 84))
             return
         if shape == "rockcharge":   # Pesobomba: carica a distanza fissa
+            # Il motore colpisce chi tocca il corpo di Gigalith allargato di 0,45
+            # (_update_rock_moves), non move.radius: stessa larghezza qui.
             ex, ey = ox + nx * rng, oy + ny * rng
-            pygame.draw.line(surface, col, S(ox, oy), S(ex, ey), max(3, int(move.radius * ts)))
-            pygame.draw.circle(surface, col, S(ex, ey), int(move.radius * ts), 1)
+            half = (body + 0.45) if body is not None else move.radius
+            lane(surface, S, ts, ox, oy, ex, ey, half, col, cap=True)
             return
         if shape == "avalanche":   # Frana: punto di comparsa + percorso verso di sé
             d = max(float(move.effects.get("min_range", 4.0)), min(dist, rng))
@@ -724,8 +761,7 @@ class Renderer:
             return
         if shape == "spiritbeam":   # Stordiraggio: linea + tratto oltre il bersaglio
             ex, ey = ox + nx * rng, oy + ny * rng
-            pygame.draw.line(surface, col, S(ox, oy), S(ex, ey), max(2, int(move.radius * ts)))
-            pygame.draw.circle(surface, col, S(ex, ey), int(move.radius * ts), 1)
+            lane(surface, S, ts, ox, oy, ex, ey, move.radius, col, cap=True)
             return
         if shape == "painsplit":    # Malcomune: chi verrebbe legato e' quello vicino al mouse
             d = min(dist, rng)
@@ -775,10 +811,11 @@ class Renderer:
             shape = "projectile"
         if shape in ("projectile", "bubble"):
             ex, ey = ox + nx * rng, oy + ny * rng
-            pygame.draw.line(surface, col, S(ox, oy), S(ex, ey), max(1, int(move.radius * ts)))
-            if shape == "bubble":
-                pygame.draw.circle(surface, col, S(ex, ey), int(move.radius * ts), 1)
-        elif shape in ("dash", "sub"):
+            lane(surface, S, ts, ox, oy, ex, ey, move.radius, col, cap=shape == "bubble")
+        elif shape == "dash":
+            d = min(dist, rng)
+            lane(surface, S, ts, ox, oy, ox + nx * d, oy + ny * d, move.radius, col, cap=True)
+        elif shape == "sub":
             d = min(dist, rng)
             pygame.draw.line(surface, col, S(ox, oy), S(ox + nx * d, oy + ny * d),
                              max(2, int(move.radius * ts)))
@@ -893,6 +930,7 @@ class Renderer:
                        vision=None, player_team=0, now=1e9):
         ts = self.tile_size
         self._now = now   # per le barre della vita (mirino di Prendimira)
+        self._sel = selected_id
         # Culling: solo ciò che è nel riquadro visibile (con margine).
         x0, y0, x1, y1 = camera.visible_tile_bounds(ts, world.grid.width, world.grid.height)
 
@@ -1199,6 +1237,8 @@ class Renderer:
             top -= r // 3       # sprite alto: la barra sta sopra la testa
         w = max(14, r * 2)
         self._hp_bar(surface, gx, top, max(0.0, u.hp / u.max_hp), col, width=w)
+        if self.aa_meter is not None and u.id == self._sel:
+            self._aa_meter_line(surface, gx, top, w)
         row = 0
         if isinstance(u, Pokemon) and noivern_fx.has_echo(u):   # cariche del ping
             noivern_fx.draw_echo_pips(surface, u, gx, top, w)
@@ -1218,6 +1258,19 @@ class Renderer:
             row += 1
         scy_fx.draw_hp_extras(surface, u, gx, top, w, row)   # Spaccaroccia: armatura incrinata
         octi_fx.draw_lock(surface, u, gx, top, self._now)   # mirino di Prendimira (a tutti)
+
+    def _aa_meter_line(self, surface, cx, top_y, width):
+        """Ciclo dell'attacco base del proprio Pokemon: una riga di 1 px che si
+        riempie SUL bordo scuro sotto la barra della vita (non occupa spazio e
+        non copre nulla); quando si puo' riattaccare brilla un attimo e sparisce."""
+        frac, glow = self.aa_meter
+        x, y = cx - width // 2, top_y + 3
+        if glow > 0.0:
+            c = int(150 + 105 * glow)
+            pygame.draw.line(surface, (c, c, min(255, c + 10)), (x, y), (x + width - 1, y))
+        elif frac > 0.0:
+            n = max(1, int(width * frac))
+            pygame.draw.line(surface, COL_AA_METER, (x, y), (x + n - 1, y))
 
     def _hp_bar(self, surface, cx, top_y, frac, team_col, width):
         h = 3

@@ -15,7 +15,7 @@ scena offline ridisegna a ogni frame dallo stato del motore:
 
 Lo stesso filtro di visione dello snapshot: della squadra avversaria passa
 solo ciò che sta su un tile che la squadra vede (come `seen` in MatchScene).
-Il pacchetto (R_VIS, canale reliable) parte solo quando cambia.
+Il pacchetto (R_VIS, canale reliable) porta solo le voci cambiate (net/protocol).
 """
 from __future__ import annotations
 
@@ -92,6 +92,22 @@ def _clean(d) -> dict:
 
 
 def capture_visual(match, team: int, player=None) -> dict:
+    """Tutto ciò che vede un giocatore: parte della squadra + parte sua."""
+    return {**capture_team_visual(match, team), **capture_own_visual(match, player)}
+
+
+def capture_own_visual(match, player) -> dict:
+    """Solo per il proprietario: passive, ricariche, riepilogo della morte."""
+    out = {}
+    if isinstance(player, Pokemon):
+        out["me"] = capture_me_visual(match, player)
+        if not player.alive and player.death_recap:
+            out["recap"] = player.death_recap   # riepilogo della morte (solo a chi e' morto)
+    return out
+
+
+def capture_team_visual(match, team: int) -> dict:
+    """Uguale per tutta la squadra: l'host la calcola una volta per snapshot."""
     world, vis, now = match.world, match.vision, match.time
 
     def seen(pos, t=None):
@@ -159,9 +175,12 @@ def capture_visual(match, team: int, player=None) -> dict:
     dead = [p for p in world.pokemons() if not p.alive]
     if dead:
         out["dead"] = [p.id for p in dead]
-        # Avanzamento arrotondato: il pacchetto parte solo quando cambia davvero.
+        # L'anello avanza a scatti di RESPAWN_STEP, tutti i morti nello stesso
+        # istante: ognuno per conto suo farebbe ripartire la voce quasi a ogni tick.
+        ago = now % RESPAWN_STEP
         out["respawn"] = [(p.spawn_pos.x, p.spawn_pos.y, p.team,
-                           round(1.0 - max(0.0, p.respawn_timer) / max(0.1, p.respawn_max), 2))
+                           max(0.0, round(1.0 - (max(0.0, p.respawn_timer) + ago)
+                                          / max(0.1, p.respawn_max), 2)))
                           for p in dead]
     out["score"] = capture_score(match)
     if match.seals[0] or match.seals[1]:   # Sigilli dei leggendari: li vedono tutti
@@ -175,21 +194,17 @@ def capture_visual(match, team: int, player=None) -> dict:
         out["notices"] = notices
     if hasattr(match, "surrender_state"):
         out["surrender"] = match.surrender_state(team)   # voto di resa della squadra
-    if isinstance(player, Pokemon):
-        out["me"] = capture_me_visual(match, player)
-        if not player.alive and player.death_recap:
-            out["recap"] = player.death_recap   # riepilogo della morte (solo a chi e' morto)
     return out
 
 
+RESPAWN_STEP = 0.5  # s tra due avanzamenti dell'anello di respawn
 SCORE_EVERY = 1.0   # s tra due aggiornamenti del tabellone online
 
 
 def capture_score(match) -> list:
     """Tabellone (TAB) e fine partita: uguale per tutti, rifatto al massimo
     una volta al SECONDO (a fine partita subito). Danno arrotondato alle
-    centinaia: il pacchetto visivo (~700 B in piu') riparte solo se cambia, quindi
-    al massimo una volta al secondo per il tabellone."""
+    centinaia: online riparte solo la riga cambiata, al massimo una volta al secondo."""
     cache = getattr(match, "_score_cache", None)
     if (cache is not None and 0.0 <= match.time - cache[0] < SCORE_EVERY
             and match.winner is None):

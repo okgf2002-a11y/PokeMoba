@@ -16,8 +16,8 @@ DUE DATA CHANNEL (negotiated, id fissi, vedi CH_*)
 - reliable (id 1): ordinato e affidabile. Lobby, chat, keyframe, azioni
                    critiche (acquisti, gradi, scelte), eventi, fine partita, ping.
 
-NUMERI DI SEQUENZA a 16 bit con ARITMETICA CIRCOLARE (RFC 1982): a 20 Hz un
-contatore u16 si riavvolge dopo ~55 minuti, quindi MAI confronti con "<": si
+NUMERI DI SEQUENZA a 16 bit con ARITMETICA CIRCOLARE (RFC 1982): a 30 Hz un
+contatore u16 si riavvolge dopo ~36 minuti, quindi MAI confronti con "<": si
 usa seq_newer(). Nessun valore è riservato come sentinella: il keyframe si
 segnala con un BIT dei flag (F_KEYFRAME), non con base_seq = 0xFFFF.
 
@@ -29,12 +29,13 @@ from __future__ import annotations
 import math
 import struct
 
-PROTO_VERSION = 8       # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
+PROTO_VERSION = 9       # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
                         # 6: ping e chat rapida di squadra (R_TEAM), resa (ACT_SURRENDER)
                         # 7: custodi della tana alta (neutrali e minion nuovi, Chiave Regi),
                         #    via dallo snapshot lo stato della tana di Arceus
                         # 8: lumi (K_WARD), slot visione (ACT_VISION, ACT_TRINKET),
                         #    punto mirato in ACT_USE
+                        # 9: stato visivo a differenze
 
 # --- data channel -------------------------------------------------------------
 CH_STATE = 0
@@ -629,18 +630,110 @@ def _r_any(r, depth=0):
     return _r_value(r)
 
 
-def enc_vis(state: dict) -> bytes:
-    w = Writer().u8(R_VIS)
-    _w_any(w, state)
+# STATO VISIVO A DIFFERENZE (R_VIS, canale reliable: ordinato e senza perdite, quindi
+# la base è sempre l'ultimo pacchetto mandato e non serve nessuna conferma).
+# Lo stato si divide in VOCI indipendenti, ognuna già in byte: una per chiave, e una
+# per sotto-chiave nei dizionari grandi di VIS_SPLIT (una unità, un campo del proprio
+# Pokémon, una riga del tabellone). Si mandano solo le voci cambiate e quelle sparite.
+VIS_SPLIT = ("u", "me", "score")
+_VIS_WHOLE, _VIS_STR, _VIS_INT = 0, 1, 2
+
+
+def vis_items(state: dict) -> dict:
+    """{(chiave, sotto-chiave o None): byte} di uno stato visivo."""
+    out = {}
+    for k, v in state.items():
+        if k in VIS_SPLIT:
+            subs = v.items() if isinstance(v, dict) else enumerate(v)     # lista: indice
+            for sk, x in subs:
+                w = Writer()
+                if _w_any(w, x, 2):
+                    out[(k, sk)] = bytes(w.b)
+        else:
+            w = Writer()
+            if _w_any(w, v, 1):
+                out[(k, None)] = bytes(w.b)
+    return out
+
+
+def vis_delta(items: dict, base: dict | None) -> tuple:
+    """(voci cambiate o nuove, voci sparite) rispetto a `base` (None = tutto)."""
+    if base is None:
+        return list(items.items()), []
+    return ([(p, b) for p, b in items.items() if base.get(p) != b],
+            [p for p in base if p not in items])
+
+
+def _w_vis_path(w, path):
+    k, sk = path
+    w.s(k, 48)
+    if sk is None:
+        w.u8(_VIS_WHOLE)
+    elif isinstance(sk, str):
+        w.u8(_VIS_STR).s(sk, 48)
+    else:
+        w.u8(_VIS_INT).i32(sk)
+
+
+def _r_vis_path(r):
+    k, t = r.s(), r.u8()
+    if t == _VIS_WHOLE:
+        return k, None
+    if k not in VIS_SPLIT or t not in (_VIS_STR, _VIS_INT):
+        raise ProtocolError("voce dello stato visivo non valida")
+    return k, (r.s() if t == _VIS_STR else r.i32())
+
+
+def pack_vis(changed, removed, full=False) -> bytes:
+    w = Writer().u8(R_VIS).u8(1 if full else 0).u16(len(changed))
+    for path, b in changed:
+        _w_vis_path(w, path)
+        w.b += b
+    w.u16(len(removed))
+    for path in removed:
+        _w_vis_path(w, path)
     return w.bytes()
 
 
-def dec_vis(data) -> dict:
+def enc_vis(state: dict) -> bytes:
+    """Stato visivo intero (primo pacchetto di una connessione)."""
+    return pack_vis(*vis_delta(vis_items(state), None), full=True)
+
+
+def dec_vis(data, prev: dict | None = None) -> dict:
+    """Nuovo stato visivo: `prev` (l'ultimo ricevuto, che non si tocca) più le
+    differenze del pacchetto. Le voci non cambiate restano gli stessi oggetti."""
     r = Reader(data); r.u8()
-    v = _r_any(r)
-    if not isinstance(v, dict):
-        raise ProtocolError("stato visivo non valido")
-    return v
+    out = {} if r.u8() else dict(prev or {})
+    copied = set()
+
+    def sub(k):
+        """Sotto-dizionario da modificare: copiato la prima volta."""
+        if k not in copied:
+            copied.add(k)
+            old = out.get(k, {})
+            out[k] = dict(enumerate(old)) if isinstance(old, list) else dict(old)
+        return out[k]
+
+    for _ in range(r.u16()):
+        k, sk = _r_vis_path(r)
+        if sk is None:
+            out[k] = _r_any(r, 1)
+        else:
+            sub(k)[sk] = _r_any(r, 2)
+    for _ in range(r.u16()):
+        k, sk = _r_vis_path(r)
+        if sk is None:
+            out.pop(k, None)
+        else:
+            sub(k).pop(sk, None)
+    if "score" in copied:                        # il tabellone è una lista di righe
+        out["score"] = [out["score"][i] for i in sorted(out["score"])]
+    for k in VIS_SPLIT:
+        if k in copied and k != "u" and not out[k]:
+            del out[k]
+    out.setdefault("u", {})
+    return out
 
 
 def enc_fx(tick, events, limit=MAX_STATE_PACKET) -> list:

@@ -11,7 +11,7 @@ RENDER_SCALE = 3        # fattore di scaling della surface low-res sulla finestr
 # --- Timing ------------------------------------------------------------------
 TICK_RATE = 30          # tick di simulazione al secondo (server autoritativo)
 TICK_DT = 1.0 / TICK_RATE
-SNAPSHOT_RATE = 20      # snapshot di rete al secondo (usato dalla Fase 5)
+SNAPSHOT_RATE = 30      # snapshot di rete al secondo: uno per tick (a 20 partivano vecchi e irregolari)
 
 # --- Finestra ----------------------------------------------------------------
 WINDOW_WIDTH = 1280     # dimensione INIZIALE della finestra (ridimensionabile)

@@ -397,6 +397,8 @@ class NetMatchScene(MatchMenuMixin):
     def draw(self, surface):
         me = self.world.get(self.your_id)
         aim = self._aim_ready(me)
+        fx = getattr(self, "fx", None)   # barretta del ciclo d'attacco (game/aa_feel)
+        self.renderer.aa_meter = fx.rhythm.meter() if fx is not None and me is not None else None
         self.renderer.draw(surface, self.world, self.camera, self.animators,
                            selected_path=self._my_path(me),
                            selected_id=me.id if me else None,
@@ -423,7 +425,8 @@ class NetMatchScene(MatchMenuMixin):
                                    (wx / config.TILE_SIZE, wy / config.TILE_SIZE), aim,
                                    hold=hold, rain=getattr(me, "arch_rain", False),
                                    ammo=getattr(me, "ammo", "Water"),
-                                   queue=getattr(me, "deli_queue", None))
+                                   queue=getattr(me, "deli_queue", None),
+                                   body=me.radius)
 
     def _my_path(self, me):
         """Percorso di movimento del proprio Pokémon (la scena online lo ha)."""

@@ -21,7 +21,7 @@ import config
 
 from . import (arch_fx, char_fx, charcadet_fx, corvi_fx, deli_fx, den_fx, eevee_fx, gastly_fx, hatt_fx, mag_fx, mien_fx, noivern_fx,
                flor_fx, moth_fx, octi_fx, poli_fx, scy_fx, sneasel_fx, spirit_fx, swine_fx, totodile_fx, ursa_fx)
-from .fx import type_color
+from .fx import SHOT_LIFT, type_color
 from .roggen_fx import draw_avalanche, draw_sandstorm
 
 
@@ -238,6 +238,11 @@ def draw_projectiles(surface, camera, m, now=0.0) -> None:
         gx, gy = camera.world_to_screen(pr["pos"].x * ts, pr["pos"].y * ts)
         col = type_color(pr["mtype"])
         r = max(3, int(pr["radius"] * ts))
+        # ombra a terra sulla posizione vera (hitbox), sfera sollevata al busto
+        sh = pygame.Rect(0, 0, int(r * 1.6), max(2, int(r * 0.55)))
+        sh.center = (gx, gy + 2)
+        pygame.draw.ellipse(surface, (16, 14, 18), sh)
+        gy -= int(SHOT_LIFT * ts)
         glow = pygame.Surface((r * 4, r * 4), pygame.SRCALPHA)
         pygame.draw.circle(glow, (*col, 70), (r * 2, r * 2), r * 2)
         surface.blit(glow, (gx - r * 2, gy - r * 2))

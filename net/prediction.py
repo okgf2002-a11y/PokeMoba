@@ -22,7 +22,7 @@ COME FUNZIONA
   Se no si RIAVVOLGE: si riparte da P al tick L e si RIGIOCANO i tick da L+1
   ad adesso, riapplicando i comandi non confermati al loro tick. Nel replay
   NON si rilancia mai l'A*: si riusa il percorso salvato nel comando e si
-  rigioca solo l'avanzamento lungo di esso (a 20 snapshot/s un A* per tick
+  rigioca solo l'avanzamento lungo di esso (a 30 snapshot/s un A* per tick
   vorrebbe dire centinaia di pathfinding al secondo in Python puro).
 - La differenza fra la vecchia previsione e la nuova non si applica di colpo
   (scatto visibile) ma si smaltisce in ~100 ms (`smooth`); se è enorme
@@ -53,7 +53,14 @@ class _Input:
     def __init__(self, seq, tick, path):
         self.seq = seq
         self.tick = tick
-        self.path = path      # tuple di waypoint, () = fermati, None = non prevedibile
+        self.path = path      # tuple di waypoint, () = fermati, None = non prevedibile,
+                              # KEEP = il movimento non cambia
+
+
+# Percorso di un comando che NON cambia il movimento (lancio di una mossa): l'host
+# lascia correre il Pokémon, quindi anche la predizione prosegue per la sua strada.
+# Se la mossa invece lo ferma o lo sposta, lo dice lo snapshot e ci si corregge.
+KEEP = object()
 
 
 class Predictor:
@@ -68,6 +75,7 @@ class Predictor:
         self.speed = 0.0
         self.facing = 0
         self.moving = False
+        self._face_seq = None           # comando che ha girato il Pokémon (face)
         self.inputs: collections.deque = collections.deque()
         self.hist: dict = {}            # tick -> (pos, path, follow)
         self.tick_offset = None         # L - T (tick locale - tick host)
@@ -84,10 +92,21 @@ class Predictor:
         self.inputs.append(e)
         while len(self.inputs) > HISTORY:
             self.inputs.popleft()
-        self.path, self.follow = self._effect(e, self.path)
+        self.path, self.follow = self._effect(e, self.path, self.follow)
+
+    def face(self, seq: int, facing: int) -> None:
+        """Al lancio ci si gira subito verso il mirino; l'orientamento dell'host
+        (ancora quello vecchio) non conta finché non ha applicato il comando."""
+        self.facing, self._face_seq = facing, seq
+
+    def _host_facing(self, facing: int) -> None:
+        if not any(e.seq == self._face_seq for e in self.inputs):
+            self.facing = facing
 
     @staticmethod
-    def _effect(e, path):
+    def _effect(e, path, follow):
+        if e.path is KEEP:
+            return path, follow
         if e.path is None:
             return (), True
         return e.path, False
@@ -128,7 +147,7 @@ class Predictor:
         # 2) Casi in cui non si predice: si segue l'host.
         if not can_move:
             self._correct_to(server_pos)     # il percorso resta: riprende a CC finito
-            self.facing = server_facing
+            self._host_facing(server_facing)
             return
         if not self.inputs:
             if self.follow or self.tick_offset is None:
@@ -138,6 +157,7 @@ class Predictor:
             if not server_moving:
                 # Arrivato (o l'host ha interrotto il percorso): fermo dove dice lui.
                 self.path = ()
+                self.facing = server_facing
                 self._correct_to(server_pos)
                 return
         if self.tick_offset is None:
@@ -169,13 +189,13 @@ class Predictor:
         facing = self.facing
         for t in range(L + 1, self.tick):
             while k < len(pending) and pending[k].tick <= t:
-                path, follow = self._effect(pending[k], path)
+                path, follow = self._effect(pending[k], path, follow)
                 k += 1
             if not follow and path:
                 pos, path, facing = self.model.advance(pos, path, speed, self.dt)
             self.hist[t] = (pos, path, follow)
         while k < len(pending):          # comandi dati dopo l'ultimo tick simulato
-            path, follow = self._effect(pending[k], path)
+            path, follow = self._effect(pending[k], path, follow)
             k += 1
         self.pos, self.path, self.follow, self.facing = pos, path, follow, facing
         self._absorb(old)

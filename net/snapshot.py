@@ -170,6 +170,25 @@ def fx_visible(match, team: int, ev: dict) -> bool:
     return False
 
 
+# Eventi che il client DEVE vedere (attacco base: caricamento, colpo, a vuoto; posa di
+# lancio delle mosse, che conferma quella prevista al tasto):
+# il canale degli FX non rispedisce, e un colpo perso e' un colpo "invisibile"
+# (niente scintilla, numero, suono). L'host li ripete negli snapshot successivi
+# con un id ("rid"); il client scarta i doppioni (net/client.py).
+FX_RESEND = 3          # copie in piu', una per snapshot (30 Hz: +33, +66 e +100 ms)
+
+
+def fx_must_arrive(ev: dict) -> bool:
+    if ev.get("aa") and "anim" in ev:
+        return True                                   # inizio del caricamento
+    if "anim" in ev and ev.get("move"):
+        return True                                   # lancio di una mossa (conferma)
+    if ev.get("aa_rel") or ev.get("aa_cancel"):
+        return True
+    k = ev.get("kind")
+    return k in ("aa_hit", "attack") or (k == "miss" and "src" in ev)
+
+
 # Chiavi degli eventi FX che portano un punto (x, y) della mappa.
 FX_POINT_KEYS = ("a", "b", "c", "o")
 # Chiavi con l'id di un'unita' coinvolta (oltre a "eid", gestito sopra).

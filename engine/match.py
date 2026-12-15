@@ -22,6 +22,7 @@ from . import evolution, skills
 from .bot_direct import direct_step
 from .entities import Core, Minion, Pillar, Pokemon, Structure, Unit, Ward, Wild
 from .grid import TILE_BUSH, TILE_PILLAR, TILE_RIVER, _native
+from .hitshapes import first_contact, free_length, in_cone, line_clear, line_hit
 from .moves import Move
 from .items import ITEM_SLOTS, ItemCatalog
 from .jungle import JungleSystem
@@ -1384,6 +1385,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             chance += self._scy_crit_bonus(caster)   # Focalenergia: +40%
             if chance > 0.0 and random.random() < chance:
                 raw *= self._crit_mult(caster, CRIT_MULT)   # Cecchino: +125%
+                self._last_crit = True   # solo visivo (numero del danno dell'attacco base)
         if not isinstance(target, Pokemon):
             return max(1.0, raw)
         # Psicoshock: danno speciale mitigato dalla Difesa invece che dalla Dif. Sp.
@@ -3742,27 +3744,32 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         alive = []
         for pr in self.projectiles:
             prev = Vec2(pr["pos"].x, pr["pos"].y)
-            step = pr["speed"] * dt
-            pr["pos"] = pr["pos"] + pr["dir"] * step
+            # Passo di questo tick: non oltre la gittata rimasta né dentro un muro.
+            step = min(pr["speed"] * dt, pr["left"])
+            free = free_length(self.world.grid, prev, pr["dir"], step)
+            # Il PRIMO nemico toccato lungo il passo (non il primo della griglia
+            # spaziale), purché prima del muro.
+            hit, go = None, free
+            for e in self._combat_hash.query_radius(prev.x, prev.y, step + pr["radius"] + 2.0):
+                if e.team == pr["team"] or not getattr(e, "alive", False):
+                    continue
+                if not isinstance(e, (Pokemon, Minion, Structure, Wild)):
+                    continue
+                t = first_contact(e.pos, pr["radius"] + getattr(e, "radius", 0.0),
+                                  prev, pr["dir"], free)
+                if t is not None and (hit is None or t < go):
+                    hit, go = e, t
+            pr["pos"] = prev + pr["dir"] * go
             pr["left"] -= step
             burst = pr.get("burst", 0.0)
             if burst > 0.0:   # Fuocobomba lenta: scia di fuoco visibile mentre viaggia
                 self.fx_events.append({"kind": "projectile", "a": (prev.x, prev.y),
                                        "b": (pr["pos"].x, pr["pos"].y),
                                        "mtype": pr["mtype"], "fx": pr["mv"].fx})
-            if not self.world.grid.is_walkable_point(pr["pos"].x, pr["pos"].y):
+            if hit is None and free < step:
                 if burst > 0.0:   # Fuocobomba: esplode anche contro un muro
                     self._projectile_burst(pr)
                 continue   # colpisce un muro: svanisce
-            hit = None
-            for e in self._combat_hash.query_radius(pr["pos"].x, pr["pos"].y, pr["radius"] + 1.0):
-                if e.team == pr["team"] or not getattr(e, "alive", False):
-                    continue
-                if not isinstance(e, (Pokemon, Minion, Structure, Wild)):
-                    continue
-                if pr["pos"].dist(e.pos) <= pr["radius"] + getattr(e, "radius", 0.0):
-                    hit = e
-                    break
             if hit is not None:
                 caster = self.world.get(pr["caster_id"])
                 if burst > 0.0:        # Fuocobomba: esplosione ad area all'impatto
@@ -3800,22 +3807,18 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                                "radius": br, "mtype": pr["mtype"], "fx": pr["mv"].fx})
 
     def _cast_projectile(self, p, mv, rank, origin, dirv):
-        best, best_proj = None, mv.range + 1.0
+        best, best_proj = None, 0.0
         mid = origin + dirv * (mv.range * 0.5)
         for e in self._combat_hash.query_radius(mid.x, mid.y, mv.range + 2.0):
             if e.team == p.team or not getattr(e, "alive", False):
                 continue
-            rel = e.pos - origin
-            proj = rel.x * dirv.x + rel.y * dirv.y
-            if proj < 0 or proj > mv.range:
+            body = getattr(e, "radius", 0.0)
+            proj = line_hit(e.pos, body, origin, dirv, mv.range, mv.radius)
+            if proj is None or (best is not None and proj >= best_proj):
                 continue
-            perp = abs(rel.x * (-dirv.y) + rel.y * dirv.x)
-            if perp <= mv.radius + getattr(e, "radius", 0.0):
-                if not mv.wall_pierce and not self.world.grid.line_of_sight(
-                        origin.x, origin.y, e.pos.x, e.pos.y):
-                    continue
-                if proj < best_proj:
-                    best_proj, best = proj, e
+            if not mv.wall_pierce and not line_clear(self.world.grid, e.pos, body, origin, dirv):
+                continue
+            best_proj, best = proj, e
         end = origin + dirv * (best_proj if best else mv.range)
         if best is not None:
             self._hit(p, mv, rank, best)
@@ -3828,18 +3831,11 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
     def _cast_cone(self, p, mv, rank, origin, dirv):
         half = math.radians(mv.angle)
         hits = []   # cosmetico: dove sono i colpiti (morsi della linea Totodile)
-        for e in self._combat_hash.query_radius(origin.x, origin.y, mv.range + 1.0):
+        for e in self._combat_hash.query_radius(origin.x, origin.y, mv.range + 2.0):
             if e.team == p.team or not getattr(e, "alive", False):
                 continue
-            rel = e.pos - origin
-            d = rel.length()
-            if d > mv.range + getattr(e, "radius", 0.0) or d < 1e-6:
-                if d >= 1e-6:
-                    continue
-            if d >= 1e-6:
-                cosang = (rel.x * dirv.x + rel.y * dirv.y) / d
-                if math.acos(max(-1.0, min(1.0, cosang))) > half:
-                    continue
+            if not in_cone(e.pos, getattr(e, "radius", 0.0), origin, dirv, mv.range, half):
+                continue
             self._hit(p, mv, rank, e)
             if len(hits) < 8:   # piatta [x0, y0, x1, y1, ...]: passa online (enc_fx)
                 hits += [round(e.pos.x, 2), round(e.pos.y, 2)]

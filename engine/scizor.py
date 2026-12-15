@@ -36,6 +36,7 @@ import math
 import random
 
 from .entities import Minion, Pokemon, Structure, Wild
+from .hitshapes import in_cone
 from .moves import Move
 from .vec import Vec2
 
@@ -69,14 +70,7 @@ def _cc_now(p, now) -> bool:
 
 
 def _in_cone(pos, origin, dirv, rng, half, extra=0.0) -> bool:
-    rel = pos - origin
-    d = rel.length()
-    if d > rng + extra:
-        return False
-    if d < 1e-6:
-        return True
-    cosang = (rel.x * dirv.x + rel.y * dirv.y) / d
-    return math.acos(max(-1.0, min(1.0, cosang))) <= half
+    return in_cone(pos, extra, origin, dirv, rng, half)
 
 
 class ScizorMixin:

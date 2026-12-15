@@ -2,7 +2,7 @@
 
 Come NetWorld (stesse classi entità del motore, così renderer, minimappa e
 animatori funzionano identici), ma:
-- le ALTRE entità sono interpolate con un buffer di ~100 ms (net/interp.py);
+- le ALTRE entità sono interpolate con un buffer adattivo (net/interp.py);
 - il PROPRIO Pokémon è predetto localmente e riconciliato con l'host
   (net/prediction.py), con il movimento vero del motore (MovementModel);
 - lo STATO VISIVO (net/visual.py) rimette sulle entità gli stati (sonno,
@@ -24,7 +24,8 @@ from engine.high_den import UNOWN_FORMS
 from engine.pathfinding import plan_move
 from engine.vec import Vec2
 from net import protocol as P
-from net.interp import INTERP_DELAY, InterpBuffer
+from net.interp import InterpBuffer, RenderClock
+from net.prediction import KEEP
 from net.visual import ALL_LISTS, MOVING, UNIT_FLAGS, timer_fields
 
 from .networld import NetWorld
@@ -47,8 +48,10 @@ class MovementModel:
     def plan(self, pos, kind, target):
         if kind == P.CMD_STOP:
             return ()
+        if kind in (P.CMD_CAST, P.CMD_SMITE):
+            return KEEP              # l'host non interrompe la corsa
         if kind not in (P.CMD_MOVE, P.CMD_ATTACKMOVE) or target is None:
-            return None              # attacco/mossa/richiamo: lo decide l'host
+            return None              # attacco/richiamo: lo decide l'host
         # Stessa pianificazione dell'host (Simulation._apply_move).
         return tuple(plan_move(self.grid, pos, target))
 
@@ -68,6 +71,7 @@ class OnlineWorld(NetWorld):
         self.pred = predictor
         self.session = session
         self.interp = InterpBuffer()
+        self.render_clock = RenderClock(1.0 / config.SNAPSHOT_RATE)
         self.disconnected: set = set()
         self._last_t = None
         # Stato visivo (vedi net/visual.py).
@@ -83,11 +87,11 @@ class OnlineWorld(NetWorld):
         self._vis_units: dict = {}
         self._applied: dict = {}       # eid -> nomi di stato impostati l'ultima volta
         self._applied_for: dict = {}   # eid -> entità già aggiornata con questo stato
-        self._vis_t = 0.0
 
     # --- snapshot -> entità ------------------------------------------------------------
     def push_frame(self, frame, now):
         t = frame.tick * config.TICK_DT
+        self.render_clock.on_snapshot(t, now)
         self.disconnected = set()
         for eid, e in frame.ents.items():
             obj = self._ensure_t(eid, e)
@@ -208,18 +212,19 @@ class OnlineWorld(NetWorld):
             self.notices = v.get("notices", [])
             self._vis_units = v.get("u", {})
             self._applied_for = {}
-            self._vis_t = self.match_time
+            # Solo gli oggetti appena arrivati ripartono dalla loro posizione: gli
+            # altri (voce non cambiata) stanno già avanzando da quando li si è ricevuti.
             for name in MOVING:
                 for d in getattr(self.fxs, name):
-                    if isinstance(d.get("pos"), Vec2):
-                        d["_p0"] = d["pos"]
+                    if isinstance(d.get("pos"), Vec2) and "_p0" not in d:
+                        d["_p0"], d["_t0"] = d["pos"], self.match_time
         # Ciò che vola (bolle, valanghe, raggi, stelle) avanza tra un pacchetto e
-        # l'altro alla sua velocità: niente scatti a 20 Hz.
-        dt = min(0.25, max(0.0, self.match_time - self._vis_t))
+        # l'altro alla sua velocità: niente scatti.
         for name in MOVING:
             for d in getattr(self.fxs, name):
                 p0, dv = d.get("_p0"), d.get("dir")
                 if p0 is not None and isinstance(dv, Vec2) and self.match_time >= d.get("start", 0.0):
+                    dt = min(0.25, max(0.0, self.match_time - d["_t0"]))
                     k = float(d.get("speed", 0.0)) * dt
                     d["pos"] = Vec2(p0.x + dv.x * k, p0.y + dv.y * k)
         units = self._vis_units
@@ -244,10 +249,12 @@ class OnlineWorld(NetWorld):
         dt = 0.0 if self._last_t is None else max(0.0, local_time - self._last_t)
         self._last_t = local_time
         if self.session.clock.offset is not None:
-            # Orologio continuo per le animazioni (lo snapshot arriva a 20 Hz).
+            # Orologio continuo per le animazioni (lo snapshot arriva a 30 Hz).
             self.match_time = self.session.clock.host_time(local_time)
         self._apply_visual()
-        render_t = self.session.clock.host_time(local_time) - INTERP_DELAY
+        render_t = self.render_clock.render_time(local_time)
+        if render_t is None:
+            render_t = self.match_time
         for eid, obj in self.entities.items():
             if eid == self.your_id:
                 p = self.pred.display(dt)

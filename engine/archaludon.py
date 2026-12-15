@@ -22,9 +22,11 @@ Ferroscudo = scudo e +30% Difesa a un alleato), R Elettroraggio (carica di
 from __future__ import annotations
 
 import copy
+import math
 import random
 
 from .entities import Minion, Pokemon, Structure
+from .hitshapes import in_cone, line_clear, line_hit
 from .vec import Vec2
 
 CONDUCT_ID = "conduzione"
@@ -34,7 +36,7 @@ RAIN_TIME = 0.5               # sotto la pioggia: cariche e ritardi dimezzati
 RAIN_SLOW = 0.75              # mosse Elettro sotto la pioggia: -25% velocità
 RAIN_SLOW_DUR = 1.5
 RECAST_GAP = 0.3              # Tuono: pausa minima tra due fulmini
-TAIL_ARC = 0.55               # Codadrago: coseno minimo verso la mira (~57°)
+TAIL_ARC = math.radians(55)   # Codadrago: semiapertura del cono (come l'effetto disegnato)
 SHAKE_DUR = 0.6               # Elettroraggio: tremolio dello schermo (per tutti)
 
 
@@ -117,23 +119,18 @@ class ArchaludonMixin:
     # --- Q: Cannonflash -----------------------------------------------------------
     def _arch_line_first(self, p, origin, dirv, rng, radius, pierce=False):
         """Primo nemico sulla linea (fermato dai muri, salvo `pierce`)."""
-        best, best_proj = None, rng + 1.0
+        best, best_proj = None, 0.0
         mid = origin + dirv * (rng * 0.5)
         for e in self._combat_hash.query_radius(mid.x, mid.y, rng * 0.5 + radius + 2.0):
             if e.team == p.team or not getattr(e, "alive", False):
                 continue
-            rel = e.pos - origin
-            proj = rel.x * dirv.x + rel.y * dirv.y
-            if proj < 0 or proj > rng:
+            body = getattr(e, "radius", 0.0)
+            proj = line_hit(e.pos, body, origin, dirv, rng, radius)
+            if proj is None or (best is not None and proj >= best_proj):
                 continue
-            perp = abs(rel.x * (-dirv.y) + rel.y * dirv.x)
-            if perp > radius + getattr(e, "radius", 0.0):
+            if not pierce and not line_clear(self.world.grid, e.pos, body, origin, dirv):
                 continue
-            if not pierce and not self.world.grid.line_of_sight(origin.x, origin.y,
-                                                                e.pos.x, e.pos.y):
-                continue
-            if proj < best_proj:
-                best_proj, best = proj, e
+            best_proj, best = proj, e
         return best, best_proj
 
     def _cast_flashcannon(self, p, mv, rank, origin, tgt, dirv):
@@ -193,10 +190,9 @@ class ArchaludonMixin:
         push = float(mv.effects.get("push", 4.0))
         best, bd = None, 1e9
         for e in self._arch_enemies(p, origin, mv.range):
-            rel = e.pos - origin
-            d = rel.length()
-            if d > 1e-6 and (rel.x * dirv.x + rel.y * dirv.y) / d < TAIL_ARC:
+            if not in_cone(e.pos, e.radius, origin, dirv, mv.range, TAIL_ARC):
                 continue
+            d = origin.dist(e.pos)
             if d < bd:
                 best, bd = e, d
         self.fx_events.append({"kind": "cone", "o": (origin.x, origin.y),

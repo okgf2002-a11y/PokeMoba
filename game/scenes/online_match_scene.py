@@ -14,16 +14,21 @@ degli slot (F2) per far rientrare chi è caduto.
 """
 from __future__ import annotations
 
+import math
 import time
 
 import pygame
 
 import config
-from engine.vec import Vec2
+from engine.match import CAST_ANIMS
+from engine.vec import Vec2, direction_index
 from net import client as C
+from net import protocol as P
 from net.prediction import Predictor
 
 from .. import anim_tuning, arch_fx, hatt_fx, hud, mag_fx, match_ui, moth_fx, sfx, swine_fx
+from ..aa_predict import AAPredict
+from ..cast_predict import CastPredict, can_cast
 from ..fx import FXSystem
 from ..hud_passives import PassiveCtx, draw_passive
 from ..online_world import MovementModel, OnlineWorld
@@ -54,6 +59,8 @@ class OnlineMatchScene(NetMatchScene):
         self._sfx = sfx.Watcher()
         self.fx.pos_of = self._unit_pos   # proiettili dell attacco base che seguono il bersaglio
         self.fx.me = self.your_id         # "+oro" dell'ultimo colpo: solo il proprio
+        self.aa_pred = AAPredict()        # caricamento del proprio attacco base, subito
+        self.cast_pred = CastPredict()    # posa e suono delle proprie mosse, subito
         # Regolazioni visive dell'editor delle animazioni (partenza proiettili).
         self._fx_tuner = anim_tuning.FxTuner(config.TILE_SIZE)
         self.show_debug = True
@@ -71,6 +78,61 @@ class OnlineMatchScene(NetMatchScene):
     def _on_command(self, seq, kind, f):
         target = (f["x"], f["y"]) if "x" in f else None
         self.predictor.command(seq, kind, target)
+        self._predict_aa(kind, f.get("target_id"))
+        if kind == P.CMD_CAST:
+            self._predict_cast(seq, f["slot"], target)
+
+    def _predict_cast(self, seq, slot, target):
+        """Tasto di una mossa pronta: posa, direzione e suono partono subito, senza
+        aspettare l'host (game/cast_predict)."""
+        me, h = self.world.get(self.your_id), self.world.hud
+        if me is None or not h or me.id in self.world.dead:
+            return
+        s = h["slots"]["QWER"[slot]]
+        mv = self._aim_move(slot)
+        if (mv is None or s["rank"] <= 0 or s["cd"] > 0 or s["variant"] < 0
+                or not can_cast(me, self.world.match_time)):
+            return
+        got = self.cast_pred.try_start(mv.id, mv.shape, self.session.clock.rtt)
+        if got is None:
+            return
+        dx, dy = target[0] - me.pos.x, target[1] - me.pos.y
+        if dx or dy:
+            d = math.hypot(dx, dy)
+            self.predictor.face(seq, direction_index(dx / d, dy / d))
+        an = self.animators.get(self.your_id)
+        if an is not None and hasattr(an, "cancel_aa"):
+            an.cancel_aa()          # lanciare annulla l'attacco base in caricamento
+            an.play_once(CAST_ANIMS.get(mv.shape) or "", action=f"move:{mv.id}")
+        if got[1] is not None:
+            sfx.play_at(got[1], (me.pos.x, me.pos.y), self.camera, 0.85)
+
+    def _predict_aa(self, kind, target_id):
+        """Clic su un nemico: caricamento e suono dell'attacco base partono subito
+        se l'host lo farà partire (game/aa_predict); un altro ordine lo annulla."""
+        an = self.animators.get(self.your_id)
+        attack = kind == P.CMD_ATTACK
+        if self.aa_pred.on_command(attack, target_id):
+            if an is not None and hasattr(an, "cancel_aa"):
+                an.cancel_aa()
+        if not attack or an is None or not hasattr(an, "play_aa"):
+            return
+        me, tgt = self.world.get(self.your_id), self.world.get(int(target_id))
+        reach = self._me_vis().get("aa_range")
+        if me is None or tgt is None or reach is None or not getattr(tgt, "alive", True):
+            return
+        dist = me.pos.dist(tgt.pos)
+        reach += getattr(tgt, "radius", 0.0)
+        p = self.aa_pred.try_start(tgt.id, dist, reach, not self.fx.rhythm.active,
+                                   self.session.clock.rtt)
+        if p is None:
+            return
+        wu, cy, melee = p
+        an.play_aa(wu, cy, "Attack" if melee else "Shoot")
+        try:
+            sfx.play_windup(melee, (me.pos.x, me.pos.y), self.camera, True)
+        except Exception:
+            pass
 
     # --- input --------------------------------------------------------------------------
     def handle_events(self, events):
@@ -167,6 +229,8 @@ class OnlineMatchScene(NetMatchScene):
         super().update(dt)          # poll della sessione + interpolazione + animatori
         if self.session.fx_queue:
             events, self.session.fx_queue = self.session.fx_queue, []
+            self.aa_pred.on_events(events, self.your_id)   # conferma della previsione
+            self.cast_pred.on_events(events, self.your_id, sfx.sound_of)
             try:   # minion e mostri morti: morte rapida (death_fx)
                 self.fx.deaths.from_events(events, self.animators)
             except Exception:
@@ -176,7 +240,8 @@ class OnlineMatchScene(NetMatchScene):
             except Exception:
                 pass
             try:
-                anim_tuning.apply_unit_events(self.animators, events)
+                anim_tuning.apply_unit_events(self.animators, events, self.your_id,
+                                             self._unit_pos)
             except Exception:       # evento cosmetico incompleto: si salta
                 pass
             try:
@@ -184,6 +249,14 @@ class OnlineMatchScene(NetMatchScene):
                     events, self.animators, self._unit_pos))
             except Exception:       # evento cosmetico incompleto: si salta
                 pass
+        if self.aa_pred.update(dt):     # previsione non confermata: niente attacco
+            an = self.animators.get(self.your_id)
+            if an is not None and hasattr(an, "cancel_aa"):
+                an.cancel_aa()
+        for mid in self.cast_pred.update(dt):   # l'host non ha lanciato: posa annullata
+            an = self.animators.get(self.your_id)
+            if hasattr(an, "cancel_move"):
+                an.cancel_move(mid)
         late = self._fx_tuner.due(dt)   # proiettili in attesa del loro fotogramma
         if late:
             try:
@@ -297,7 +370,9 @@ class OnlineMatchScene(NetMatchScene):
             ping = f"{s.clock.rtt * 1000:.0f} ms" if s.clock.rtt is not None else "?"
             tick = s.latest.tick if s.latest else 0
             pr = self.predictor
-            lines.append(f"RETE  ping {ping}   perdita {s.loss.loss * 100:.1f}%   tick {tick}   "
+            buf = self.world.render_clock.buffered
+            view = (f"{(buf + (s.clock.rtt or 0.0) / 2) * 1000:.0f} ms" if buf is not None else "?")
+            lines.append(f"RETE  ping {ping}   ritardo visivo {view}   perdita {s.loss.loss * 100:.1f}%   tick {tick}   "
                          f"snapshot {s.snap_bytes.last} B (media {s.snap_bytes.value:.0f})   "
                          f"input {s.input_bytes.last} B   keyframe {s.keyframes}")
             lines.append(f"      predizione: replay {pr.replays}  scatti {pr.snaps}  "

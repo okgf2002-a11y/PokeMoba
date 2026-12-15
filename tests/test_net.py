@@ -8,7 +8,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from net import protocol as P
-from net.interp import InterpBuffer
+from net.interp import LAG_JUMP, InterpBuffer, RenderClock
 from net.prediction import Predictor
 from net.signaling import (ANSWER, OFFER, ManualSignaling, SignalingError, SignalMessage,
                            creds_from_seed)
@@ -123,6 +123,30 @@ class TestInputAndFx(unittest.TestCase):
         self.assertEqual(out[3]["eid"], 3)
         self.assertNotIn("obj", out[0])          # non rappresentabile: saltato
 
+
+    def test_aa_fx_resent_and_deduplicated(self):
+        """Gli eventi dell'attacco base arrivano in più copie (canale che perde):
+        il client ne tiene UNA; gli altri effetti passano come prima."""
+        from net import client as C
+        from net.snapshot import fx_must_arrive
+        self.assertTrue(fx_must_arrive({"eid": 3, "anim": "Attack", "aa": True}))
+        self.assertTrue(fx_must_arrive({"kind": "aa_hit", "hit": 4, "src": 3}))
+        self.assertTrue(fx_must_arrive({"kind": "miss", "src": 3, "c": (1, 1)}))
+        self.assertFalse(fx_must_arrive({"kind": "miss", "c": (1, 1)}))   # Turbosabbia ecc.
+        self.assertTrue(fx_must_arrive({"eid": 3, "anim": "Shoot", "move": "ember"}))   # lancio
+        self.assertFalse(fx_must_arrive({"eid": 3, "anim": "Hurt"}))
+        from net.transport import LoopbackTransport
+        _a, b = LoopbackTransport.pair()
+        c = C.ClientSession(b, "x")
+        c.phase = C.MATCH
+        hit = {"kind": "aa_hit", "hit": 4, "src": 3, "rid": 77}
+        other = {"kind": "projectile", "a": (1.0, 1.0)}
+        for _ in range(3):                         # originale + 2 copie
+            for pkt in P.enc_fx(1, [hit, other]):
+                c._handle(P.CH_STATE, pkt, 0.0)
+        self.assertEqual([e.get("kind") for e in c.fx_queue].count("aa_hit"), 1)
+        self.assertEqual([e.get("kind") for e in c.fx_queue].count("projectile"), 3)
+        self.assertEqual(c.fx_dups, 2)
 
 class TestSignaling(unittest.TestCase):
     def test_compact_code_under_1kb(self):
@@ -248,6 +272,115 @@ class TestInterp(unittest.TestCase):
         self.assertEqual(b.sample(1, 0.075), (1.0, 0.0))
 
 
+class TestRenderClock(unittest.TestCase):
+    """Il ritardo con cui si vedono gli altri segue la rete, non è fisso."""
+    DT = 1 / 30
+
+    def _run(self, travel, seconds=12.0, clock=None, start=0.0, loss=0.0, host0=0.0):
+        """Frame a 60 Hz, snapshot a 30 Hz. (clock, ritardi visti, frame estrapolati)"""
+        import random
+        rng = random.Random(4)
+        c = clock or RenderClock(self.DT)
+        n = int(seconds * 30)
+        arr = sorted((start + i * self.DT + travel(rng), host0 + i * self.DT)
+                     for i in range(n) if rng.random() >= loss)
+        seen, late, newest, k, last = [], 0, None, 0, None
+        for f in range(int((seconds - 0.3) * 60)):
+            now = start + f / 60
+            while k < len(arr) and arr[k][0] <= now:
+                if newest is None or arr[k][1] > newest:
+                    newest = arr[k][1]
+                    c.on_snapshot(newest, now)
+                k += 1
+            rt = c.render_time(now)
+            if rt is None:
+                continue
+            if last is not None and clock is None:
+                self.assertGreaterEqual(rt, last)          # il mondo non torna indietro
+            last = rt
+            if f > 60 * 8:
+                seen.append(host0 + now - start - rt)
+                late += rt > newest
+        return c, seen, late
+
+    def test_low_ping_is_much_faster_than_100ms(self):
+        _c, seen, late = self._run(lambda r: 0.004 * r.random())
+        self.assertLess(max(seen), 0.055)
+        self.assertEqual(late, 0)                           # mai oltre l'ultimo snapshot
+
+    def test_follows_bad_network(self):
+        _c, seen, late = self._run(lambda r: 0.08 + 0.03 * r.random(), loss=0.03)
+        self.assertGreater(min(seen), 0.10)                 # 100 ms fissi non basterebbero
+        self.assertLess(late / len(seen), 0.06)
+
+    def test_host_stall_realigns(self):
+        """Host fermo 3 s: il suo tempo resta indietro; ci si riallinea subito."""
+        c, _s, _l = self._run(lambda r: 0.01, seconds=9.0)
+        _c, seen, _l = self._run(lambda r: 0.01, seconds=9.0, clock=c, start=9.0 + 3.0, host0=9.0)
+        self.assertLess(max(seen), 0.07)
+        self.assertGreater(LAG_JUMP, 0.2)
+
+
+class TestVisualDelta(unittest.TestCase):
+    """Lo stato visivo viaggia a differenze: il client deve ricostruirlo IDENTICO."""
+
+    def _send(self, new, base, prev):
+        """Come l'host: solo le voci cambiate. (stato ricevuto, voci, byte)"""
+        items = P.vis_items(new)
+        data = P.pack_vis(*P.vis_delta(items, base), full=base is None)
+        return P.dec_vis(data, prev), items, len(data)
+
+    def test_random_history_matches_full_state(self):
+        import random
+        rng = random.Random(8)
+        state, got, base = {"u": {}, "score": []}, {}, None
+        for step in range(400):
+            s = {k: (dict(v) if isinstance(v, dict) else list(v) if isinstance(v, list) else v)
+                 for k, v in state.items()}
+            for _ in range(rng.randint(0, 3)):
+                op = rng.randrange(7)
+                if op == 0:
+                    s["u"][rng.randrange(6)] = {"stun_until": float(rng.randrange(50))}
+                elif op == 1:
+                    s["u"].pop(rng.randrange(6), None)
+                elif op == 2:
+                    s["score"] = [[i, "N%d" % i, rng.randrange(3)] for i in range(rng.randrange(5))]
+                elif op == 3:
+                    s["pillars"] = [{"tx": rng.randrange(9), "until": 2.5}]
+                elif op == 4:
+                    s.pop("pillars", None)
+                elif op == 5:
+                    s["me"] = {"aa_range": float(rng.randrange(4)), "items": [1, "x", None]}
+                else:
+                    s.pop("me", None)
+            state = s
+            before = repr(got)
+            new, base, _n = self._send(state, base, got)
+            self.assertEqual(repr(got), before)              # lo stato vecchio non si tocca
+            got = new
+            want = P.dec_vis(P.enc_vis(state))
+            self.assertEqual(got.get("score", []), want.get("score", []), step)
+            for k in (set(got) | set(want)) - {"score"}:
+                self.assertEqual(got.get(k), want.get(k), (step, k))
+
+    def test_one_change_costs_a_few_bytes(self):
+        st = {"u": {i: {"aa_until": 5.0} for i in range(40)},
+              "score": [[i, "Giocatore", 0, 25, 0, 0, 0, 12, 3, 100, ["potion"]] for i in range(10)]}
+        got, base, full = self._send(st, None, {})
+        st2 = dict(st, u=dict(st["u"], **{}))
+        st2["u"][3] = {"stun_until": 9.0}
+        got, base, n = self._send(st2, base, got)
+        self.assertLess(n, full // 10)
+        self.assertEqual(got["u"][3], {"stun_until": 9.0})
+        self.assertEqual(len(got["score"]), 10)
+
+    def test_bad_packets(self):
+        data = P.enc_vis({"u": {3: {"stun_until": 1.0}}, "me": {"a": 1}})
+        for n in range(1, len(data)):
+            with self.assertRaises(P.ProtocolError):
+                P.dec_vis(data[:n], {})
+
+
 class TestDraft(unittest.TestCase):
     def test_orders(self):
         from net.draft import pick_order
@@ -326,6 +459,13 @@ class TestHostClientLoopback(unittest.TestCase):
                     s.send_loaded()
             time.sleep(0.005)
 
+    def _pump_until(self, sessions, cond, timeout=15.0):
+        """Aspetta la CONDIZIONE, non il cronometro: con la macchina carica l'host
+        resta indietro di qualche tick e un'attesa fissa fallirebbe a caso."""
+        end = time.monotonic() + timeout
+        while not cond() and time.monotonic() < end:
+            self._pump(sessions, 0.05)
+
     def test_full_flow(self):
         from net import ClientSession, HostSession, LoopbackTransport
         from net.draft import DONE_TIME
@@ -346,6 +486,7 @@ class TestHostClientLoopback(unittest.TestCase):
             self.assertEqual(h.phase, "draft")
             self.assertEqual(me.phase, "draft")
             self._pump([me, c], DONE_TIME + 1.5)       # draft completo + caricamento
+            self._pump_until([me, c], lambda: h.phase == "match" and c.latest is not None)
             self.assertEqual(h.phase, "match")
             # Ognuno ha il SUO Pokémon e nessun doppione fra umani e bot.
             pokes = [e["poke"] for e in h.draft.entries]
@@ -370,6 +511,7 @@ class TestHostClientLoopback(unittest.TestCase):
             h.match.item_clouds.append({"center": Vec2(hp.pos.x, hp.pos.y), "radius": 1.5,
                                         "end": t + 30, "owner_id": eid, "team": hp.team})
             self._pump([me, c], 0.5)
+            self._pump_until([me, c], lambda: "sleep_until" in c.visual["u"].get(eid, {}))
             self.assertAlmostEqual(c.visual["u"][eid]["sleep_until"], t + 30, places=2)
             self.assertIn("smoke_ball", c.visual["me"]["item_cd"])
             self.assertEqual(len(c.visual["item_clouds"]), 1)
@@ -392,6 +534,7 @@ class TestHostClientLoopback(unittest.TestCase):
             h.attach_transport(1, a2)
             c2 = ClientSession(b2, "Amico")
             self._pump([me, c2], 1.0)
+            self._pump_until([me, c2], lambda: c2.latest is not None)
             self.assertEqual(c2.start_info["your_entity_id"], eid)
             self.assertIsNotNone(c2.latest)
             self.assertNotIn(eid, h.disconnected)
@@ -424,6 +567,7 @@ class TestHostClientLoopback(unittest.TestCase):
             self._pump(both, 0.3)
             h.request_start()
             self._pump(both, 1.0 + DONE_TIME + 1.5)
+            self._pump_until(both, lambda: h.phase == "match" and c.latest is not None)
             self.assertEqual(h.phase, "match")
             m = h.match
             pc = h.world.get(c.start_info["your_entity_id"])
@@ -440,6 +584,8 @@ class TestHostClientLoopback(unittest.TestCase):
             charges = pc.ward_charges
             c.send_vision(pc.pos.x + 1.0, pc.pos.y)
             self._pump(both, 1.8)
+            self._pump_until(both, lambda: ward_of(pc) and c.latest.ents.get(
+                ward_of(pc)[0].id, (0,) * 10)[P.E_EXTRA] & P.WARD_HIDDEN)
             w = ward_of(pc)[0]
             self.assertEqual(c.latest.ents[w.id][P.E_KIND], P.K_WARD)
             self.assertTrue(c.latest.ents[w.id][P.E_EXTRA] & P.WARD_HIDDEN)
@@ -487,6 +633,7 @@ class TestHostClientLoopback(unittest.TestCase):
             un = next(x for x in h.world.wilds() if x.kind == "unown")
             pc.pos = Vec2(un.pos.x + 3.0, un.pos.y)
             self._pump(both, 0.4)
+            self._pump_until(both, lambda: un.id in c.latest.ents)
             self.assertEqual(c.latest.ents[un.id][P.E_KIND], P.K_WILD)
             self.assertNotIn(un.id, me.latest.ents)          # l'host e' in base: nebbia
             form = un.form
@@ -504,9 +651,11 @@ class TestHostClientLoopback(unittest.TestCase):
             m.regi_keys.append({"pos": Vec2(pc.pos.x, pc.pos.y), "team": pc.team,
                                 "start": m.time, "end": m.time + 30.0})
             self._pump(both, 0.5)
+            self._pump_until(both, lambda: c.visual["me"]["regi_key_until"] > m.time)
             self.assertGreater(c.visual["me"]["regi_key_until"], m.time)
             c.send_vision(pc.pos.x, pc.pos.y)
             self._pump(both, 0.5)
+            self._pump_until(both, lambda: m.regis and m.regis[0]["id"] in c.latest.ents)
             self.assertEqual(len(m.regis), 1)
             regi = c.latest.ents[m.regis[0]["id"]]
             self.assertEqual(P.MINION_TYPES[regi[P.E_EXTRA]], "regigigas")
