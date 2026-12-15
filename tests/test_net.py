@@ -694,6 +694,51 @@ class TestHostClientLoopback(unittest.TestCase):
         finally:
             h.shutdown()
 
+    def test_network_outage(self):
+        """Buco di rete di 4 s a partita in corso: nessuno cade, il client vede
+        l'avviso, l'host smette di mandargli snapshot e dopo STALL_STOP ferma il
+        suo Pokémon; al ritorno la partita riprende da sola."""
+        from net import ClientSession, HostSession, LoopbackTransport
+        from net.draft import DONE_TIME
+        from net.host import STALL_STOP
+        h = HostSession(map_index=0, host_name="Host")
+        h.start()
+        try:
+            a, b = LoopbackTransport.pair(latency=0.03)
+            h.attach_transport(1, a)
+            c, me = ClientSession(b, "Amico"), h.local
+            both = [me, c]
+            self._pump(both, 0.4)
+            me.send_choice(0, 0, True)
+            c.send_choice(1, 1, True)
+            self._pump(both, 0.3)
+            h.request_start()
+            self._pump(both, 1.0 + DONE_TIME + 1.5)
+            self._pump_until(both, lambda: h.phase == "match" and c.latest is not None)
+            p = h.world.get(c.start_info["your_entity_id"])
+            c.send_move(p.pos.x + 25, p.pos.y)           # ordine lungo in corso
+            self._pump(both, 0.3)
+            seq0 = h.slots[1].snap_seq
+            b.outage(4.0)
+            self._pump(both, 2.0)
+            self.assertGreater(c.stall(), 1.0)          # avviso a schermo
+            sent = h.slots[1].snap_seq
+            self.assertLess(P.seq_diff(sent, seq0), 45)  # niente snapshot nel buco
+            self._pump(both, STALL_STOP - 2.0 + 0.4)
+            self.assertTrue(h.slots[1].halted)
+            pos = (p.pos.x, p.pos.y)
+            self._pump(both, 0.5)
+            self.assertLess(abs(p.pos.x - pos[0]) + abs(p.pos.y - pos[1]), 0.05)
+            self.assertEqual((c.phase, h.view[1]["status"]), ("match", "connected"))
+            tick = h.sim.tick_count
+            self._pump_until(both, lambda: c.latest.tick >= tick and not c.stall(), 3.0)
+            self.assertGreaterEqual(c.latest.tick, tick)
+            self.assertEqual(c.stall(), 0.0)
+            self.assertNotIn(p.id, h.disconnected)
+            self.assertFalse(h.slots[1].halted)
+        finally:
+            h.shutdown()
+
     def test_wards_and_jungle_objectives(self):
         """Lumi, Spettrosonda, Lume Rivelatore, Sigilli, Unown e Chiave Regi in una
         partita online vera: comandi dal client, effetti sull'host, stato e nebbia

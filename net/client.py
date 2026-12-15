@@ -13,6 +13,13 @@ input porta TUTTI i comandi non ancora confermati dall'host (fino a 16): se
 un pacchetto si perde, il successivo (16 ms dopo) li ripete. L'host scarta i
 numeri di sequenza già applicati. Quando non c'è niente di nuovo si manda un
 keepalive a 10 Hz (serve anche a confermare gli snapshot).
+
+BUCO DI RETE
+WebRTC regge da solo buchi di decine di secondi: la partita si dà per persa
+solo dopo HOST_TIMEOUT. Dopo STALL_AFTER s di silenzio dell'host gli input
+scendono al ritmo del keepalive (resterebbero in coda e arriverebbero tutti
+insieme) e la scena mostra l'avviso (stall()). Al ritorno l'host riparte dal
+delta sull'ultimo snapshot confermato.
 """
 from __future__ import annotations
 
@@ -26,7 +33,8 @@ from . import validation as V
 from .stats import ClockSync, LossMeter, Rate
 from .transport import CLOSED, CONNECTED, FAILED
 
-HOST_TIMEOUT = 3.0          # s senza nulla dall'host = host caduto
+HOST_TIMEOUT = 10.0         # s senza nulla dall'host = host caduto (prima: buco di rete)
+STALL_AFTER = 1.0           # s senza nulla dall'host = connessione che si è interrotta
 INPUT_DT = 1.0 / 60
 KEEPALIVE_DT = 0.1
 PING_DT = 1.0
@@ -116,8 +124,18 @@ class ClientSession:
             tr.send_reliable(P.enc_ping(self._ms(now)))
         if self.phase == MATCH:
             due = INPUT_DT if (self.unacked or self._ack_dirty) else KEEPALIVE_DT
+            if now - tr.last_rx > STALL_AFTER:
+                due = KEEPALIVE_DT               # host muto: solo il segno di vita
             if now - self._last_input >= due:
                 self._send_input(now)
+
+    def stall(self, now=None) -> float:
+        """Secondi di silenzio dell'host in partita, se oltre STALL_AFTER (se no 0)."""
+        if self.phase != MATCH or not self._connected_once:
+            return 0.0
+        now = time.monotonic() if now is None else now
+        quiet = now - self.transport.last_rx
+        return quiet if quiet > STALL_AFTER else 0.0
 
     def _ms(self, now) -> int:
         return int((now - self._t0) * 1000) & 0xFFFFFFFF

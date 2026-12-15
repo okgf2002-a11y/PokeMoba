@@ -51,7 +51,8 @@ class Transport:
 
 class LoopbackTransport(Transport):
     """Un capo di un tubo in memoria. Per i test si possono simulare latenza
-    (secondi, solo andata) e perdita (solo sul canale state, come WebRTC)."""
+    (secondi, solo andata), perdita (solo sul canale state, come WebRTC) e un
+    buco di rete (outage)."""
 
     def __init__(self, latency=0.0, loss=0.0, seed=None):
         self.state = CONNECTED
@@ -61,6 +62,7 @@ class LoopbackTransport(Transport):
         self._rng = random.Random(seed)
         self._q = collections.deque()      # (consegna_a, canale, dati)
         self._lock = threading.Lock()
+        self.mute_until = 0.0              # buco di rete in corso fino a qui
         self.last_rx = time.monotonic()
         self.bytes_in = self.bytes_out = 0
 
@@ -71,14 +73,24 @@ class LoopbackTransport(Transport):
         a.peer, b.peer = b, a
         return a, b
 
+    def outage(self, secs):
+        """Buco di rete nei due sensi per `secs` secondi, come lo vive WebRTC: il
+        canale state perde tutto, il reliable trattiene e consegna dopo."""
+        self.mute_until = time.monotonic() + secs
+        if self.peer is not None:
+            self.peer.mute_until = self.mute_until
+
     def send(self, channel, data):
         if self.state != CONNECTED or self.peer is None or self.peer.state != CONNECTED:
             return
         self.bytes_out += len(data)
-        if channel == CH_STATE and self.loss and self._rng.random() < self.loss:
+        now = time.monotonic()
+        if channel == CH_STATE and (now < self.mute_until
+                                    or (self.loss and self._rng.random() < self.loss)):
             return
+        at = max(now, self.mute_until) + self.latency
         with self.peer._lock:
-            self.peer._q.append((time.monotonic() + self.latency, channel, bytes(data)))
+            self.peer._q.append((at, channel, bytes(data)))
 
     def recv(self):
         now = time.monotonic()
@@ -92,7 +104,7 @@ class LoopbackTransport(Transport):
                 self.bytes_in += len(d)
         if out:
             self.last_rx = now
-        elif self.peer is not None and self.peer.state == CONNECTED:
+        elif self.peer is not None and self.peer.state == CONNECTED and now >= self.mute_until:
             self.last_rx = now          # in memoria il peer è vivo finché non chiude
         return out
 

@@ -23,7 +23,14 @@ ROBUSTEZZA
   cavo non salva da un gank). L'host può riaprire lo slot con una nuova
   offerta e il giocatore rientra con lo stesso Pokémon.
 - Host chiuso: manda R_END(END_HOST_QUIT) a tutti; se invece muore di colpo
-  i client se ne accorgono da soli in 3 s (net/client.py HOST_TIMEOUT).
+  i client se ne accorgono da soli in 10 s (net/client.py HOST_TIMEOUT).
+- Buco di rete (Wi-Fi che salta, router): WebRTC regge da solo decine di
+  secondi, quindi la partita NON si chiude prima di CLIENT_TIMEOUT. Dopo
+  STALL_AFTER s di silenzio l'host smette di mandare snapshot, stato visivo ed
+  effetti a quel client (resterebbero in coda nell'SCTP e arriverebbero tutti
+  insieme, già vecchi, ritardando quelli nuovi); dopo STALL_STOP s il Pokémon
+  si ferma dov'è, come faceva prima la caduta. Appena il client si rifà vivo
+  riceve un delta dall'ultimo snapshot confermato (o un keyframe).
 """
 from __future__ import annotations
 
@@ -48,7 +55,9 @@ log = logging.getLogger("pokemoba.host")
 
 ROOT = Path(__file__).resolve().parent.parent
 MAX_SLOTS = 10                 # 5v5
-CLIENT_TIMEOUT = 3.0           # s senza nulla dal client = caduto
+CLIENT_TIMEOUT = 10.0          # s senza nulla dal client = caduto (prima: buco di rete)
+STALL_AFTER = 1.0              # s senza nulla dal client: niente più snapshot finché non torna
+STALL_STOP = 3.0               # s senza nulla dal client: il suo Pokémon si ferma dov'è
 CONNECT_TIMEOUT = 45.0         # s per completare ICE dopo la risposta
 STANDIN_DELAY = 15.0          # s di assenza dopo cui un bot guida il Pokémon di chi è caduto
 LOAD_TIMEOUT = 90.0            # s massimo di attesa del caricamento mappa
@@ -113,6 +122,7 @@ class Slot:
         self.last_cmd_seq = None
         self.last_cmd_tick = 0
         self.snap_bytes = 0
+        self.halted = False           # fermato per silenzio (STALL_STOP), fino al ritorno
         self.reset_vis()
 
     def reset_vis(self):
@@ -452,10 +462,16 @@ class HostSession:
                                "simmetrico: servirebbe un server TURN.")
                     tr.close()
             elif s.status == S_CONNECTED:
+                quiet = now - tr.last_rx
                 if tr.state in (FAILED, CLOSED):
                     self._drop(s, "connessione persa")
-                elif now - tr.last_rx > CLIENT_TIMEOUT:
+                elif quiet > CLIENT_TIMEOUT:
                     self._drop(s, "non risponde")
+                elif quiet > STALL_STOP and s.loaded and not s.halted:
+                    s.halted = True                  # buco di rete lungo: resta dov'è
+                    self._halt(self.world.get(s.entity_id) if self.world else None)
+                elif quiet <= STALL_AFTER:
+                    s.halted = False
 
     def _drop(self, s, reason):
         """Un client se n'è andato (o è caduto)."""
@@ -476,19 +492,24 @@ class HostSession:
                 self._broadcast(P.enc_event(P.EV_DISCONNECT, s.index, name))
             return
         s.status, s.error = S_DISCONNECTED, reason
-        p = self.world.get(s.entity_id)
-        if p is not None:
-            # Resta dov'è: niente ritorno in base (sarebbe una fuga dai gank).
-            p.order = "stop"
-            p.order_target_id = None
-            p.order_point = None
-            p.target_id = None
-            p.pending_cast = None
-            p.stop()
+        self._halt(self.world.get(s.entity_id))
         self.disconnected.add(s.entity_id)
         self._dc_since[s.entity_id] = time.monotonic()
         self._broadcast(P.enc_event(P.EV_DISCONNECT, s.index, s.name))
         self._broadcast_lobby()
+
+    @staticmethod
+    def _halt(p):
+        """Il Pokémon di chi non risponde resta dov'è: niente ritorno in base
+        (sarebbe una fuga dai gank), niente ultimo ordine portato avanti da solo."""
+        if p is None:
+            return
+        p.order = "stop"
+        p.order_target_id = None
+        p.order_point = None
+        p.target_id = None
+        p.pending_cast = None
+        p.stop()
 
     def _strike(self, s):
         self.rejected_total += 1
@@ -896,6 +917,8 @@ class HostSession:
         for s in self.slots:
             if not (s.joined and s.loaded and s.transport is not None):
                 continue
+            if now - s.transport.last_rx > STALL_AFTER:
+                continue        # buco di rete: tutto resterebbe in coda e arriverebbe vecchio
             shared = teams.get(s.team)
             if shared is None:
                 shared = teams[s.team] = (

@@ -15,7 +15,8 @@ la risposta e la incolla nell'host. Poi verifica tutto il flusso:
   5. il client muore di colpo: il suo Pokémon resta fermo dov'è, slot "disconnected";
   6. rientro con una nuova offerta sullo STESSO slot e lo stesso Pokémon;
   7. l'host chiude: il client riceve la fine partita pulita;
-  8. l'host muore di colpo: il client se ne accorge in pochi secondi, niente freeze.
+  8. l'host muore di colpo: il client se ne accorge in ~10 s (prima un buco di
+     rete si aspetta: vedi net/host.py), niente freeze.
 """
 from __future__ import annotations
 
@@ -336,8 +337,8 @@ def run_auto():
         t = time.monotonic()
         cli.send(op="die")
         hs = wait_until(lambda: (lambda s: s if s["status"] == "disconnected" else None)(
-            host.ask(op="state")), 8, every=0.1)
-        R.check(bool(hs), "l'host segna lo slot come disconnesso entro ~3 s",
+            host.ask(op="state")), 14, every=0.1)
+        R.check(bool(hs), "l'host segna lo slot come disconnesso entro ~10 s",
                 f"dopo {time.monotonic() - t:.1f} s")
         # Da quel momento il Pokémon non riceve più ordini: resta dov'è.
         before = hs["pos"] if hs else [0, 0]
@@ -380,7 +381,7 @@ def run_auto():
         t = time.monotonic()
         host.kill()
         st = wait_until(lambda: (lambda s: s if s["phase"] == "lost" else None)(
-            cli.ask(op="state")), 8, every=0.1)
+            cli.ask(op="state")), 14, every=0.1)
         R.check(bool(st), "il client capisce che l'host è caduto",
                 f"dopo {time.monotonic() - t:.1f} s: {st and st['lost']}")
         cli.send(op="quit")
