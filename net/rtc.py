@@ -80,6 +80,7 @@ class RtcLoop:
             if cls._inst is None:
                 _patch_aioice()
                 _patch_short_codes()
+                _patch_sctp()
                 cls._inst = RtcLoop()
             return cls._inst
 
@@ -201,6 +202,44 @@ def _patch_short_codes():
             return validate(self, remoteParameters)
         short_fp_validate._pokemoba = True
         dtls.RTCDtlsTransport._validate_peer_identity = short_fp_validate
+
+
+# SCTP pensato per un gioco: vedi _patch_sctp.
+SCTP_RTO_MIN = 0.2              # s (aiortc: 1 s, come da RFC per trasferimenti di file)
+SCTP_RTO_INITIAL = 1.0          # s (aiortc: 3 s)
+SCTP_CWND_FLOOR = 16            # pacchetti (~19 KB in volo; una partita ne usa ~11 KB/s)
+
+
+def _patch_sctp():
+    """Il SCTP di aiortc (sotto ai data channel) è tarato per trasferire file:
+    - aspetta ALMENO 1 s prima di ritrasmettere un pacchetto senza risposta;
+    - dopo quell'attesa riduce la finestra a UN pacchetto per giro di ping, e
+      anche i dati del canale state (che non si ritrasmettono) ci restano in
+      coda dietro.
+    Risultato misurato (tools/net_bench.py): un singhiozzo del Wi-Fi di 400 ms
+    diventava un blocco degli snapshot di oltre 1 s, seguito da snapshot già
+    vecchi di 0,7 s. Il traffico del gioco è piccolo e costante (~11 KB/s per
+    amico), quindi: ritrasmissione dopo 0,2 s e finestra mai sotto 16 pacchetti.
+    Non si manda un byte in più del gioco: si smette solo di trattenerlo."""
+    from aiortc import rtcsctptransport as sctp
+
+    sctp.SCTP_RTO_MIN = SCTP_RTO_MIN            # letti a ogni uso: basta riassegnarli
+    sctp.SCTP_RTO_INITIAL = SCTP_RTO_INITIAL
+    cls = sctp.RTCSctpTransport
+    transmit = cls._transmit
+    if getattr(transmit, "_pokemoba", False):
+        return
+    floor = SCTP_CWND_FLOOR * sctp.USERDATA_MAX_LENGTH
+
+    async def floored_transmit(self):
+        if self._cwnd < floor:
+            self._cwnd = floor
+        if self._ssthresh < floor:
+            self._ssthresh = floor
+        return await transmit(self)
+
+    floored_transmit._pokemoba = True
+    cls._transmit = floored_transmit
 
 
 def patient_answerer(retries: int = 8) -> None:
