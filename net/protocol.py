@@ -29,7 +29,7 @@ from __future__ import annotations
 import math
 import struct
 
-PROTO_VERSION = 10      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
+PROTO_VERSION = 11      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
                         # 6: ping e chat rapida di squadra (R_TEAM), resa (ACT_SURRENDER)
                         # 7: custodi della tana alta (neutrali e minion nuovi, Chiave Regi),
                         #    via dallo snapshot lo stato della tana di Arceus
@@ -37,6 +37,7 @@ PROTO_VERSION = 10      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo 
                         #    punto mirato in ACT_USE
                         # 9: stato visivo a differenze
                         # 10: stato visivo sul canale state (S_VIS) con numero, base e conferma
+                        # 11: eventi FX compatti (campi e testi a tabella, numeri corti)
 
 # --- data channel -------------------------------------------------------------
 CH_STATE = 0
@@ -755,43 +756,251 @@ def dec_vis(data, prev: dict | None = None) -> dict:
     return out
 
 
+# Gli eventi FX sono dict piccoli e ripetitivi (30 Hz, attacchi base in più copie):
+# invece di nome del campo + valore a larghezza fissa si scrive
+# - il campo come 1 byte (indice in FX_KEYS; 0xFF + testo se non è in elenco);
+# - i testi frequenti come 1 byte (FX_STRS), quelli già scritti nello STESSO pacchetto
+#   come riferimento, gli altri per intero (e da lì in poi sono riferibili);
+# - gli interi a lunghezza variabile (zigzag), i decimali e le coppie (punti, direzioni)
+#   in 1/128 di casella su 16 bit: è solo grafica. Fuori scala si torna a f32.
+# Le tabelle si ALLUNGANO soltanto in coda: host e client devono avere la stessa.
+(_FX_NONE, _FX_TRUE, _FX_FALSE, _FX_INT, _FX_F32, _FX_Q, _FX_STR, _FX_SREF, _FX_SKNOWN,
+ _FX_NUMS, _FX_QNUMS, _FX_QPAIR) = range(12)
+FX_Q = 128                  # passo dei decimali: 1/128 (coordinate in caselle, direzioni)
+FX_Q_REL = 0.002            # un decimale isolato si arrotonda solo se l'errore è < 0,2%
+_FX_KEY_TEXT = 0xFF
+FX_KEYS = (
+    'rid', 'kind', 'a', 'b', 'big', 'c', 'team', 'melee', 'eid', 'mtype', 'src', 'fx',
+    'anim', 'aa', 'wu', 'cy', 'hit', 'move', 'aa_rel', 'tgt', 'spd', 'dmg', 'crit', 'who',
+    'radius', 'g', 'aa_cancel', 'dir', 'color', 'o', 'range', 'angle', 'hit_id', 'hits',
+    'web', 'pack', 'anim_speed', 'eid2', 'charge', 'stacks', 'dur', 'shock', 'burst',
+    'fire', 'delay', 'pts', 'sign', 'stun', 'sweet', 't', 'explosive', 'miss', 'sneak',
+    'to', 'wall', 'i', 'allies', 'ally', 'ambush', 'amount', 'at', 'attract', 'back',
+    'bloom', 'born', 'bubble', 'bud', 'bulk', 'caster_id', 'category', 'cdr', 'circle',
+    'cleared', 'cone', 'done', 'double', 'emp', 'end', 'extra', 'flame', 'foe', 'form',
+    'gap', 'id', 'interval', 'land', 'left', 'lvl', 'mult', 'mv', 'n', 'name', 'next',
+    'off', 'owner', 'pid', 'poison', 'pos', 'powder', 'power', 'projectile', 'push',
+    'rank', 'ret', 'second', 'seed', 'shape', 'speed', 'start', 'storm', 'strike',
+    'target_id', 'tele', 'tgt_id', 'total', 'tower', 'tx', 'ty', 'type', 'win', 'wind',
+    'z',
+)
+FX_STRS = (
+    # tipi di evento
+    'minion_shot', 'attack', 'aa_hit', 'unit_death', 'tower_shot', 'gold', 'projectile',
+    'area', 'buff', 'cone', 'dash', 'rockspike', 'ward_place', 'spiritburst', 'hit',
+    'spiritbeamhit', 'arcbubble', 'beam', 'spiritbind', 'zone', 'pillar', 'pillarbreak',
+    'ward_sweep', 'wishcast', 'wishheal', 'spiritpick', 'spiritwarp', 'ward_hit', 'miss',
+    'knockup', 'ward_break', 'absorb', 'blink', 'charm', 'dive', 'endure', 'freeze',
+    'futuremark', 'legionally', 'legioncast', 'legionfear', 'link', 'memento',
+    'mementocurse', 'painlink', 'painsplit', 'shake', 'spiritawaken', 'starhit', 'sync',
+    'thunderstrike', 'vortex',
+    # tipi Pokémon e pose
+    'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground',
+    'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy',
+    'Attack', 'Shoot', 'Rotate', '', 'Hop', 'Swing', 'Strike', 'Rumble', 'Charge', 'Hurt',
+    'Sleep', 'Twirl', 'Walk', 'white', 'red',
+    # effetti e mosse più frequenti (misurati in partite 5v5 di bot)
+    'slash', 'florshot', 'totonip', 'ninclaw', 'venomshot', 'octishot', 'magshot',
+    'gastorb', 'florseed', 'florstorm', 'spiritshot', 'psyshot', 'owlarrow', 'steelshot',
+    'delisnow', 'octimuzzle', 'florpick', 'octihit', 'snvleaf', 'magbolthit',
+    'totowatergun', 'charember', 'scyfury', 'polibubble', 'chargedust', 'iceshard',
+    'sleevewhip', 'flashcannon', 'gastlick', 'scyslash', 'mothsilver', 'flamecharge',
+    'charflamethrower', 'agitate', 'incinerate', 'ninscratch', 'totohydropump', 'poliarc',
+    'deligiftthrow', 'deligiftopen', 'owlgigadrain', 'octazooka', 'bodyslam', 'polimud',
+    'mothpsybeam', 'octilock', 'mothgust', 'sweetspot', 'tackle', 'scywing', 'psybeam',
+    'psycast', 'psyburst', 'snvvinelash', 'florwilt', 'peck', 'mothgustdash',
+    'florges_seed', 'scratch', 'florges_petalblizzard', 'watergun', 'lick',
+    'venomoth_silverwind', 'deli_present', 'scyther_furycutter2', 'hydropump',
+    'florges_roots', 'mudshot', 'venomoth_psybeam', 'venomoth_gust', 'octillery_watergun',
+    'octillery_burst', 'gigadrain', 'florges_quickbloom', 'octillery_octazooka',
+    'confusion', 'scyther_furycutter', 'ember', 'dragontail', 'wrap', 'vinelash',
+    'leafage', 'smackdown', 'takedown', 'iceshardplus', 'bubble', 'deli_fly',
+    'incinerateplus', 'shadowball', 'ancientpower', 'flashcannonlong',
+    'scyther_wingattack', 'energyball', 'curse_hit', 'tailwhip', 'hammerarm',
+    'thundershock', 'fakeout', 'moonblast', 'quickattack', 'hydropulse',
+)
+_FX_KEY_ID = {k: i for i, k in enumerate(FX_KEYS)}
+_FX_STR_ID = {v: i for i, v in enumerate(FX_STRS)}
+assert len(FX_KEYS) < _FX_KEY_TEXT and len(FX_STRS) <= 256 and len(_FX_KEY_ID) == len(FX_KEYS) \
+    and len(_FX_STR_ID) == len(FX_STRS)
+_FX_MAX_REFS = 256          # testi riferibili per pacchetto
+
+
+def _w_uvar(w, n):
+    while n >= 0x80:
+        w.b.append((n & 0x7F) | 0x80)
+        n >>= 7
+    w.b.append(n)
+
+
+def _r_uvar(r):
+    n = shift = 0
+    for _ in range(5):
+        b = r.u8()
+        n |= (b & 0x7F) << shift
+        if not b & 0x80:
+            return n
+        shift += 7
+    raise ProtocolError("intero troppo lungo")
+
+
+def _fx_q(x):
+    """x in passi di 1/FX_Q, o None se non sta in 16 bit."""
+    if not -256.0 < x < 256.0:            # anche NaN e infiniti
+        return None
+    return round(x * FX_Q)
+
+
+def _w_fx_value(w, v, refs: dict) -> bool:
+    """Un valore di un evento FX; `refs` (testo -> indice) sono i testi già nel pacchetto."""
+    if v is None:
+        w.u8(_FX_NONE)
+    elif v is True:
+        w.u8(_FX_TRUE)
+    elif v is False:
+        w.u8(_FX_FALSE)
+    elif isinstance(v, int):
+        v = max(-2**31, min(2**31 - 1, v))
+        w.u8(_FX_INT)
+        _w_uvar(w, v * 2 if v >= 0 else -v * 2 - 1)        # zigzag: piccoli anche i negativi
+    elif isinstance(v, float):
+        q = _fx_q(v)
+        if q is not None and abs(q / FX_Q - v) <= FX_Q_REL * abs(v):
+            w.u8(_FX_Q).i16(q)
+        else:
+            w.u8(_FX_F32).f32(v)
+    elif isinstance(v, str):
+        if v in _FX_STR_ID:
+            w.u8(_FX_SKNOWN).u8(_FX_STR_ID[v])
+        elif v in refs:
+            w.u8(_FX_SREF).u8(refs[v])
+        else:
+            w.u8(_FX_STR).s(v, 64)
+            if len(refs) < _FX_MAX_REFS:
+                refs[v] = len(refs)
+    elif isinstance(v, (tuple, list)) and len(v) <= 8 and all(
+            isinstance(x, (int, float)) and not isinstance(x, bool) for x in v):
+        qs = [_fx_q(float(x)) for x in v]
+        if None in qs:
+            w.u8(_FX_NUMS).u8(len(v))
+            for x in v:
+                w.f32(x)
+        else:
+            if len(qs) == 2:
+                w.u8(_FX_QPAIR)
+            else:
+                w.u8(_FX_QNUMS).u8(len(qs))
+            for q in qs:
+                w.i16(q)
+    elif hasattr(v, "x") and hasattr(v, "y"):     # Vec2
+        return _w_fx_value(w, (float(v.x), float(v.y)), refs)
+    else:
+        return False
+    return True
+
+
+def _r_fx_value(r, refs: list):
+    t = r.u8()
+    if t == _FX_NONE:
+        return None
+    if t == _FX_TRUE:
+        return True
+    if t == _FX_FALSE:
+        return False
+    if t == _FX_INT:
+        z = _r_uvar(r)
+        return (z >> 1) ^ -(z & 1)
+    if t == _FX_Q:
+        return r.i16() / FX_Q
+    if t == _FX_F32:
+        return r.f32()
+    if t == _FX_STR:
+        v = r.s()
+        if len(refs) < _FX_MAX_REFS:
+            refs.append(v)
+        return v
+    if t == _FX_SREF:
+        i = r.u8()
+        if i >= len(refs):
+            raise ProtocolError("riferimento a un testo FX inesistente")
+        return refs[i]
+    if t == _FX_SKNOWN:
+        i = r.u8()
+        if i >= len(FX_STRS):
+            raise ProtocolError("testo FX sconosciuto")
+        return FX_STRS[i]
+    if t == _FX_QPAIR:
+        return (r.i16() / FX_Q, r.i16() / FX_Q)
+    if t in (_FX_NUMS, _FX_QNUMS):
+        n = r.u8()
+        if n > 8:
+            raise ProtocolError("tupla troppo lunga")
+        if t == _FX_NUMS:
+            return tuple(r.f32() for _ in range(n))
+        return tuple(r.i16() / FX_Q for _ in range(n))
+    raise ProtocolError(f"tipo valore FX sconosciuto {t}")
+
+
+def _enc_fx_event(ev, refs: dict) -> tuple:
+    """(byte dell'evento, testi riferibili dopo l'evento). `refs` non si tocca: se
+    l'evento non entra nel pacchetto si ricodifica nel successivo."""
+    refs = dict(refs)
+    items = []
+    for k, v in ev.items():
+        vw = Writer()
+        if _w_fx_value(vw, v, refs):
+            items.append((k, vw.b))
+    ew = Writer().u8(len(items))
+    for k, vb in items:
+        i = _FX_KEY_ID.get(k)
+        if i is None:
+            ew.u8(_FX_KEY_TEXT).s(k, 32)
+        else:
+            ew.u8(i)
+        ew.b += vb
+    return ew.b, refs
+
+
 def enc_fx(tick, events, limit=MAX_STATE_PACKET) -> list:
     """Eventi FX -> lista di pacchetti, ognuno sotto `limit` byte. I campi con
     valori non rappresentabili (oggetti complessi) si saltano: sono cosmetici."""
     packets = []
-    cur, n = Writer(), 0
+    cur, n, refs = Writer(), 0, {}
+
+    def flush():
+        packets.append(Writer().u8(S_FX).u32(tick).u8(n).bytes() + cur.bytes())
+
     for ev in events:
-        ew = Writer()
-        items = []
-        for k, v in ev.items():
-            vw = Writer()
-            if _w_value(vw, v):
-                items.append((k, vw.b))
-        ew.u8(len(items))
-        for k, vb in items:
-            ew.s(k, 32)
-            ew.b += vb
-        if n and len(cur.b) + len(ew.b) + 6 > limit:
-            packets.append(Writer().u8(S_FX).u32(tick).u8(n).bytes() + cur.bytes())
-            cur, n = Writer(), 0
-        if len(ew.b) + 6 > limit or n >= 255:
+        eb, new_refs = _enc_fx_event(ev, refs)
+        if n and (len(cur.b) + len(eb) + 6 > limit or n >= 255):
+            flush()
+            cur, n, refs = Writer(), 0, {}
+            eb, new_refs = _enc_fx_event(ev, refs)
+        if len(eb) + 6 > limit:
             continue
-        cur.b += ew.b
+        cur.b += eb
+        refs = new_refs
         n += 1
     if n:
-        packets.append(Writer().u8(S_FX).u32(tick).u8(n).bytes() + cur.bytes())
+        flush()
     return packets
 
 
 def dec_fx(data) -> tuple:
     r = Reader(data); r.u8()
     tick = r.u32()
-    out = []
+    out, refs = [], []
     for _ in range(r.u8()):
         ev = {}
         for _ in range(r.u8()):
-            k = r.s()
-            ev[k] = _r_value(r)
+            i = r.u8()
+            if i == _FX_KEY_TEXT:
+                k = r.s()
+            elif i < len(FX_KEYS):
+                k = FX_KEYS[i]
+            else:
+                raise ProtocolError("campo FX sconosciuto")
+            ev[k] = _r_fx_value(r, refs)
         out.append(ev)
     return tick, out
 

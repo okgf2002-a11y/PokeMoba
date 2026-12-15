@@ -1,5 +1,6 @@
 """Test del multiplayer online (net/): protocollo, delta, signaling, validazione,
 predizione e un flusso host+client completo in memoria (senza WebRTC)."""
+import math
 import os
 import sys
 import time
@@ -122,6 +123,49 @@ class TestInputAndFx(unittest.TestCase):
         self.assertEqual(len(out), 80)
         self.assertEqual(out[3]["eid"], 3)
         self.assertNotIn("obj", out[0])          # non rappresentabile: saltato
+
+    def test_fx_compact_values(self):
+        """Campi e testi a tabella, riferimenti nel pacchetto, numeri corti: tornano uguali
+        (i decimali entro 1/128, o esatti quando non stanno in 16 bit)."""
+        ev = {"kind": "attack", "a": (74.39, 75.55), "dir": (0.687, -0.726), "mtype": "Bug",
+              "melee": True, "crit": False, "none": None, "src": 21, "neg": -5,
+              "rid": 1_000_000, "huge": 2**40, "spd": 20.0, "r": 2.6, "tiny": 0.003,
+              "far": (300.5, 1.0), "nan": float("nan"), "big": float(1e6),
+              "campo_nuovo": "testo_mai_visto", "again": "testo_mai_visto", "e": ""}
+        out = P.dec_fx(P.enc_fx(3, [ev])[0])[1][0]
+        self.assertEqual(set(out), set(ev))
+        for k in ("kind", "mtype", "melee", "crit", "none", "src", "neg", "rid", "spd",
+                  "campo_nuovo", "again", "e"):
+            self.assertEqual(out[k], ev[k], k)
+        self.assertEqual(out["huge"], 2**31 - 1)                  # come prima: 32 bit
+        for k in ("a", "dir"):
+            for x, y in zip(out[k], ev[k]):
+                self.assertLessEqual(abs(x - y), 0.5 / P.FX_Q)
+        self.assertAlmostEqual(out["r"], 2.6, delta=0.004)
+        self.assertAlmostEqual(out["tiny"], 0.003, places=6)    # troppo piccolo per 1/128
+        self.assertAlmostEqual(out["far"][0], 300.5, places=3)  # fuori scala: f32
+        self.assertEqual(out["big"], 1e6)
+        self.assertTrue(math.isnan(out["nan"]))
+        # Un attacco base tipico: meno della metà dei byte di prima (107).
+        aa = {"kind": "attack", "a": (74.39, 75.55), "b": (73.78, 76.0), "mtype": "Bug",
+              "melee": True, "src": 21, "tgt": 28, "spd": 20.0, "fx": "ninclaw", "rid": 11}
+        self.assertLess(len(P.enc_fx(1, [aa])[0]) - 6, 45)
+
+    def test_fx_text_refs_across_packets(self):
+        """I riferimenti ai testi valgono solo nel loro pacchetto: un evento che non entra
+        si ricodifica nel successivo; troppi testi diversi restano scritti per intero."""
+        events = [{"fx": f"effetto_{i % 300}", "move": f"effetto_{i % 300}", "c": (i, i)}
+                  for i in range(900)]
+        pkts = P.enc_fx(5, events)
+        self.assertGreater(len(pkts), 1)
+        out = []
+        for p in pkts:
+            self.assertLessEqual(len(p), P.MAX_STATE_PACKET)
+            out += P.dec_fx(p)[1]
+        self.assertEqual([e["fx"] for e in out], [e["fx"] for e in events])
+        self.assertEqual([e["move"] for e in out], [e["fx"] for e in events])
+        with self.assertRaises(P.ProtocolError):           # riferimento senza testo
+            P.dec_fx(bytes([P.S_FX, 0, 0, 0, 0, 1, 1, P.FX_KEYS.index("fx"), 7, 0]))
 
 
     def test_aa_fx_resent_and_deduplicated(self):
