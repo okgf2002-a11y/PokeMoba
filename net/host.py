@@ -55,6 +55,9 @@ LOAD_TIMEOUT = 90.0            # s massimo di attesa del caricamento mappa
 SNAP_EVERY = max(1, round(config.TICK_RATE / config.SNAPSHOT_RATE))   # tick fra due snapshot
 SNAP_HISTORY = 96              # snapshot inviati tenuti come basi (~3.2 s)
 KEY_RESEND = 1.0               # s: keyframe non confermato -> se ne manda un altro
+VIS_HISTORY = 64               # stati visivi inviati e non ancora superati da una conferma
+VIS_RESEND = 0.05               # s: stato visivo non confermato -> si ripete
+VIS_FULL_RESEND = 1.0          # s: stato visivo intero non confermato -> se ne manda un altro
 LANES = ["top", "mid", "bot"]
 
 # Stato di uno slot, mostrato in lobby.
@@ -110,7 +113,15 @@ class Slot:
         self.last_cmd_seq = None
         self.last_cmd_tick = 0
         self.snap_bytes = 0
-        self.last_vis = None          # ultimo stato visivo mandato: (voci squadra, voci sue)
+        self.reset_vis()
+
+    def reset_vis(self):
+        """Stato visivo (S_VIS): si riparte da uno stato intero."""
+        self.vis_seq = 0
+        self.vis_hist: collections.OrderedDict = collections.OrderedDict()   # vseq -> (squadra, sue)
+        self.vis_ack = None           # ultimo vseq confermato dal client (base delle differenze)
+        self.vis_full = None          # (vseq, istante) dell'ultimo stato intero (reliable)
+        self.vis_sent_at = -1e9       # ultimo invio (per le ripetizioni)
 
 
 class HostSession:
@@ -548,7 +559,7 @@ class HostSession:
         elif t == P.R_LOADED:
             if s.entity_id:
                 s.loaded = True
-                s.last_vis = None        # comincia da uno stato visivo intero
+                s.reset_vis()            # comincia da uno stato visivo intero
         elif t == P.R_ACTION:
             self._on_action(s, P.dec_action(data))
         elif t == P.R_CHAT:
@@ -618,6 +629,12 @@ class HostSession:
         ack = m["ack"]
         if ack is not None and ack in s.history and (s.ack is None or P.seq_newer(ack, s.ack)):
             s.ack = ack
+        va = m["ack_vis"]
+        if (va is not None and va in s.vis_hist
+                and (s.vis_ack is None or P.seq_newer(va, s.vis_ack))):
+            s.vis_ack = va
+            while next(iter(s.vis_hist)) != va:      # le basi più vecchie non servono più
+                s.vis_hist.popitem(last=False)
         if self.phase != "match" or not s.loaded:
             return
         p = self.world.get(s.entity_id)
@@ -900,21 +917,54 @@ class HostSession:
             # riassembla da sé; il canale state resta per i delta piccoli.
             self._send(s, data, reliable=base is None or len(data) > P.MAX_STATE_PACKET)
             s.snap_bytes = len(data)
-            # Stato visivo (stati, effetti che durano, ricariche): solo se è cambiato.
-            # Si mandano solo le voci cambiate dall'ultimo pacchetto di questo client;
-            # di solito la base è la stessa per tutta la squadra: differenza in comune.
-            own_vis = P.vis_items(capture_own_visual(self.match, p))
-            last_team, last_own = s.last_vis or (None, None)
-            key = (s.team, id(last_team))
-            if key not in deltas:
-                deltas[key] = P.vis_delta(team_vis, last_team)
-            changed, removed = deltas[key]
-            mine, gone = P.vis_delta(own_vis, last_own)
-            if s.last_vis is None or changed or removed or mine or gone:
-                self._send(s, P.pack_vis(changed + mine, removed + gone, full=s.last_vis is None))
-            s.last_vis = (team_vis, own_vis)
+            self._send_vis(s, p, team_vis, deltas, now)
             for pkt in fx_pkts:
                 self._send(s, pkt, reliable=False)
+
+    def _send_vis(self, s, p, team_vis, deltas, now):
+        """Stato visivo (stati, effetti che durano, ricariche) sul canale state.
+        Le differenze sono sempre rispetto all'ultimo stato CONFERMATO dal client:
+        un pacchetto perso non conta, e finché la conferma non arriva l'ultimo
+        stato si ripete ogni VIS_RESEND. Di solito la base è la stessa per tutta la
+        squadra: la differenza della parte di squadra si calcola una volta sola."""
+        from .visual import capture_own_visual
+        own_vis = P.vis_items(capture_own_visual(self.match, p))
+        last = s.vis_hist[next(reversed(s.vis_hist))] if s.vis_hist else None
+        if last is None or last[0] != team_vis or last[1] != own_vis:
+            s.vis_seq = P.seq_next(s.vis_seq)
+            s.vis_hist[s.vis_seq] = (team_vis, own_vis)
+            while len(s.vis_hist) > VIS_HISTORY:
+                old, _ = s.vis_hist.popitem(last=False)
+                if old == s.vis_ack:
+                    s.vis_ack = None
+        elif s.vis_ack == s.vis_seq or now - s.vis_sent_at < VIS_RESEND:
+            return                                   # confermato, o ripetuto da poco
+        base_seq = s.vis_ack
+        if base_seq is None and s.vis_full is not None and now - s.vis_full[1] < VIS_FULL_RESEND \
+                and s.vis_full[0] in s.vis_hist:
+            base_seq = s.vis_full[0]                 # lo stato intero arriva di sicuro (reliable)
+        if base_seq == s.vis_seq:
+            return                                   # il client ha già questo stato
+        base = s.vis_hist.get(base_seq) if base_seq is not None else None
+        team_vis, own_vis = s.vis_hist[s.vis_seq]
+        if base is None:
+            data = P.pack_vis(*P.vis_delta({**team_vis, **own_vis}, None), full=True,
+                              vseq=s.vis_seq)
+            s.vis_full = (s.vis_seq, now)
+            self._send(s, data)
+        else:
+            key = (s.team, id(base[0]), id(team_vis))
+            if key not in deltas:
+                deltas[key] = P.vis_delta(team_vis, base[0])
+            ch, rm = deltas[key]
+            mine, gone = P.vis_delta(own_vis, base[1])
+            data = P.pack_vis(ch + mine, rm + gone, vseq=s.vis_seq, base=base_seq, state=True)
+            if len(data) > P.MAX_STATE_PACKET:
+                data = P.pack_vis(ch + mine, rm + gone, vseq=s.vis_seq, base=base_seq)
+                self._send(s, data)
+            else:
+                self._send(s, data, reliable=False)
+        s.vis_sent_at = now
 
     def _close_all(self):
         for s in self.slots:

@@ -29,13 +29,14 @@ from __future__ import annotations
 import math
 import struct
 
-PROTO_VERSION = 9       # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
+PROTO_VERSION = 10      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
                         # 6: ping e chat rapida di squadra (R_TEAM), resa (ACT_SURRENDER)
                         # 7: custodi della tana alta (neutrali e minion nuovi, Chiave Regi),
                         #    via dallo snapshot lo stato della tana di Arceus
                         # 8: lumi (K_WARD), slot visione (ACT_VISION, ACT_TRINKET),
                         #    punto mirato in ACT_USE
                         # 9: stato visivo a differenze
+                        # 10: stato visivo sul canale state (S_VIS) con numero, base e conferma
 
 # --- data channel -------------------------------------------------------------
 CH_STATE = 0
@@ -46,8 +47,10 @@ HEARTBEAT = 0x01        # trasporto: tiene viva la connessione (filtrato da rtc.
 
 # canale state
 C_INPUT = 0x10          # client -> host: comandi non confermati (ridondanti) + ack snapshot
+                        # e ack dello stato visivo
 S_SNAP = 0x20           # host -> client: snapshot (delta; keyframe sul canale reliable)
 S_FX = 0x21             # host -> client: eventi visivi cosmetici (persi = pazienza)
+S_VIS = 0x22            # host -> client: stato visivo a differenze (come R_VIS, vedi pack_vis)
 
 # canale reliable
 R_HELLO = 0x40          # client -> host: versione protocollo + nome + avatar
@@ -290,13 +293,14 @@ def msg_type(data) -> int:
 # ==================================================================================
 # CANALE STATE
 # ==================================================================================
-def enc_input(ack_snap, cmds) -> bytes:
+def enc_input(ack_snap, cmds, ack_vis=None) -> bytes:
     """ack_snap: ultimo snapshot applicato (None = nessuno ancora).
     cmds: lista di dict {seq, kind, ...} NON ancora confermati, dal più vecchio.
     Ogni pacchetto li ripete tutti: se un pacchetto si perde, il successivo
     porta gli stessi comandi e l'host scarta quelli già applicati."""
     cmds = cmds[-MAX_CMDS_PER_INPUT:]
-    w = Writer().u8(C_INPUT).u8(0 if ack_snap is None else 1).u16(ack_snap or 0).u8(len(cmds))
+    flags = (0 if ack_snap is None else 1) | (0 if ack_vis is None else 2)
+    w = Writer().u8(C_INPUT).u8(flags).u16(ack_snap or 0).u16(ack_vis or 0).u8(len(cmds))
     for c in cmds:
         k = c["kind"]
         w.u16(c["seq"]).u8(k)
@@ -315,8 +319,9 @@ def enc_input(ack_snap, cmds) -> bytes:
 
 def dec_input(data) -> dict:
     r = Reader(data); r.u8()
-    has_ack = r.u8() & 1
+    flags = r.u8()
     ack = r.u16()
+    ack_vis = r.u16()
     n = r.u8()
     if n > MAX_CMDS_PER_INPUT:
         raise ProtocolError("troppi comandi")
@@ -338,7 +343,8 @@ def dec_input(data) -> dict:
         else:
             raise ProtocolError(f"comando sconosciuto {k}")
         cmds.append(c)
-    return {"ack": ack if has_ack else None, "cmds": cmds}
+    return {"ack": ack if flags & 1 else None, "ack_vis": ack_vis if flags & 2 else None,
+            "cmds": cmds}
 
 
 # --- snapshot ------------------------------------------------------------------------
@@ -630,8 +636,11 @@ def _r_any(r, depth=0):
     return _r_value(r)
 
 
-# STATO VISIVO A DIFFERENZE (R_VIS, canale reliable: ordinato e senza perdite, quindi
-# la base è sempre l'ultimo pacchetto mandato e non serve nessuna conferma).
+# STATO VISIVO A DIFFERENZE. Di solito viaggia sul canale state (S_VIS), che non
+# ritrasmette: ogni pacchetto ha un numero (vseq) e porta le differenze rispetto a uno
+# stato già CONFERMATO dal client (base, ack in C_INPUT), così un pacchetto perso non
+# rompe i successivi e l'host lo ripete finché non arriva la conferma. Lo stato intero
+# (full) e le differenze troppo grandi vanno sul reliable (R_VIS), stesso formato.
 # Lo stato si divide in VOCI indipendenti, ognuna già in byte: una per chiave, e una
 # per sotto-chiave nei dizionari grandi di VIS_SPLIT (una unità, un campo del proprio
 # Pokémon, una riga del tabellone). Si mandano solo le voci cambiate e quelle sparite.
@@ -684,8 +693,9 @@ def _r_vis_path(r):
     return k, (r.s() if t == _VIS_STR else r.i32())
 
 
-def pack_vis(changed, removed, full=False) -> bytes:
-    w = Writer().u8(R_VIS).u8(1 if full else 0).u16(len(changed))
+def pack_vis(changed, removed, full=False, vseq=0, base=0, state=False) -> bytes:
+    w = (Writer().u8(S_VIS if state else R_VIS).u8(1 if full else 0)
+         .u16(vseq).u16(0 if full else base).u16(len(changed)))
     for path, b in changed:
         _w_vis_path(w, path)
         w.b += b
@@ -700,11 +710,20 @@ def enc_vis(state: dict) -> bytes:
     return pack_vis(*vis_delta(vis_items(state), None), full=True)
 
 
+def peek_vis(data) -> tuple:
+    """(vseq, base, full) di un pacchetto S_VIS / R_VIS."""
+    r = Reader(data); r.u8()
+    full = bool(r.u8())
+    return r.u16(), r.u16(), full
+
+
 def dec_vis(data, prev: dict | None = None) -> dict:
-    """Nuovo stato visivo: `prev` (l'ultimo ricevuto, che non si tocca) più le
+    """Nuovo stato visivo: `prev` (lo stato base, che non si tocca) più le
     differenze del pacchetto. Le voci non cambiate restano gli stessi oggetti."""
     r = Reader(data); r.u8()
-    out = {} if r.u8() else dict(prev or {})
+    full = r.u8()
+    r.u16(); r.u16()
+    out = {} if full else dict(prev or {})
     copied = set()
 
     def sub(k):

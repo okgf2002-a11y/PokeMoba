@@ -31,6 +31,7 @@ INPUT_DT = 1.0 / 60
 KEEPALIVE_DT = 0.1
 PING_DT = 1.0
 FRAME_HISTORY = 96          # snapshot tenuti come possibili basi del delta
+VIS_HISTORY = 96            # stati visivi tenuti come possibili basi (host: 64)
 
 CONNECTING, LOBBY, DRAFT, LOADING, MATCH, ENDED, LOST = (
     "connecting", "lobby", "draft", "loading", "match", "ended", "lost")
@@ -59,6 +60,9 @@ class ClientSession:
         self._fx_seen: collections.deque = collections.deque(maxlen=256)   # rid già ricevuti
         self.fx_dups = 0
         self.visual: dict = {}           # ultimo stato visivo (net/visual.py)
+        self.vis_seq = None              # suo numero (S_VIS/R_VIS), confermato all'host
+        self.vis_hist: collections.OrderedDict = collections.OrderedDict()   # basi possibili
+        self.vis_missing = 0             # differenze scartate: base non più disponibile
         self.on_frame = None
         self.on_command = None
         self.unacked: collections.deque = collections.deque()
@@ -124,7 +128,7 @@ class ClientSession:
 
     def _send_input(self, now) -> None:
         ack = self.latest.seq if self.latest is not None else None
-        data = P.enc_input(ack, list(self.unacked))
+        data = P.enc_input(ack, list(self.unacked), self.vis_seq)
         self.transport.send_state(data)
         self.input_bytes.add(len(data))
         self._last_input = now
@@ -135,6 +139,8 @@ class ClientSession:
         t = P.msg_type(data)
         if t == P.S_SNAP:
             self._on_snapshot(data, now)
+        elif t == P.S_VIS:
+            self._on_vis(data)
         elif t == P.S_FX:
             if self.phase == MATCH:
                 for ev in P.dec_fx(data)[1]:
@@ -172,11 +178,12 @@ class ClientSession:
             self.frames.clear()
             self.latest = None
             self.visual = {}
+            self.vis_seq = None
+            self.vis_hist.clear()
             self.unacked.clear()
             self.phase = LOADING
         elif t == P.R_VIS:
-            if self.phase == MATCH:
-                self.visual = P.dec_vis(data, self.visual)
+            self._on_vis(data)
         elif t == P.R_EVENT:
             e = P.dec_event(data)
             txt = {P.EV_DISCONNECT: "si è disconnesso", P.EV_RECONNECT: "è rientrato",
@@ -211,6 +218,28 @@ class ClientSession:
             if p["slot"] == slot:
                 return p["name"]
         return f"Slot {slot}"
+
+    def _on_vis(self, data) -> None:
+        """Stato visivo: differenze rispetto a una base già ricevuta (o stato intero).
+        Arriva anche fuori ordine o in copia: si tiene solo il più recente."""
+        if self.phase != MATCH:
+            return
+        vseq, base, full = P.peek_vis(data)
+        if self.vis_seq is not None and not P.seq_newer(vseq, self.vis_seq):
+            return                               # vecchio o duplicato
+        if full:
+            prev = None
+        else:
+            prev = self.vis_hist.get(base)
+            if prev is None:
+                self.vis_missing += 1            # l'host ripeterà da una base confermata
+                return
+        self.visual = P.dec_vis(data, prev)
+        self.vis_seq = vseq
+        self.vis_hist[vseq] = self.visual
+        while len(self.vis_hist) > VIS_HISTORY:
+            self.vis_hist.popitem(last=False)
+        self._ack_dirty = True
 
     def _on_snapshot(self, data, now) -> None:
         seq, _base, key = P.peek_snapshot(data)

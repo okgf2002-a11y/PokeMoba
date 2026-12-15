@@ -106,7 +106,7 @@ class TestInputAndFx(unittest.TestCase):
         self.assertIsNone(P.dec_input(P.enc_input(None, []))["ack"])
 
     def test_unknown_command_rejected(self):
-        bad = bytes([P.C_INPUT, 0, 0, 0, 1, 1, 0, 99])
+        bad = bytes([P.C_INPUT, 0, 0, 0, 0, 0, 1, 1, 0, 99])
         with self.assertRaises(P.ProtocolError):
             P.dec_input(bad)
 
@@ -379,6 +379,63 @@ class TestVisualDelta(unittest.TestCase):
         for n in range(1, len(data)):
             with self.assertRaises(P.ProtocolError):
                 P.dec_vis(data[:n], {})
+
+
+class TestVisualOverStateChannel(unittest.TestCase):
+    """S_VIS sul canale che perde e riordina: base confermata, ripetizioni, e alla
+    fine il client ha lo stato IDENTICO a quello dell'host."""
+
+    def test_lossy_reordered_converges(self):
+        import random
+        from unittest import mock
+        from net import host as H
+        from net.client import MATCH, ClientSession
+        from net.transport import LoopbackTransport
+
+        rng = random.Random(11)
+        sent = []                                     # (reliable, dati)
+
+        class Tr:
+            def send_reliable(self, d): sent.append((True, d))
+            def send_state(self, d): sent.append((False, d))
+
+        h = H.HostSession.__new__(H.HostSession)
+        h.match = object()
+        s = H.Slot(1)
+        s.transport, s.team = Tr(), 0
+        s.guard.packets = mock.Mock(take=lambda: True)
+        h.phase = "lobby"                             # _on_input legge solo le conferme
+        _a, b = LoopbackTransport.pair()
+        c = ClientSession(b, "x")
+        c.phase = MATCH
+        state = {"u": {}, "me": {"hp": 1}}
+        own = {"cd": 0}
+        in_flight = []                                # (istante di consegna, reliable, dati)
+        now = 0.0
+        with mock.patch("net.visual.capture_own_visual", lambda m, p: own):
+            for step in range(600):
+                now += 1 / 30
+                if step < 500 and rng.random() < 0.3:
+                    if rng.random() < 0.5:
+                        state["u"][rng.randrange(8)] = {"stun_until": float(step)}
+                    else:
+                        state["u"].pop(rng.randrange(8), None)
+                    own["cd"] = step
+                h._send_vis(s, None, P.vis_items(state), {}, now)
+                for rel, d in sent:
+                    if rel or rng.random() > 0.2:     # 20% di perdita sul canale state
+                        in_flight.append((now + 0.05 + (0 if rel else rng.random() * 0.1), rel, d))
+                sent.clear()
+                due = sorted([x for x in in_flight if x[0] <= now], key=lambda x: x[0])
+                in_flight = [x for x in in_flight if x[0] > now]
+                for _t, _rel, d in due:
+                    c._on_vis(d)
+                if rng.random() > 0.2:                # anche le conferme si perdono
+                    h._on_input(s, P.enc_input(None, [], c.vis_seq))
+        want = P.dec_vis(P.enc_vis({**state, **own}))
+        self.assertEqual(c.visual, want)
+        self.assertEqual(s.vis_ack, s.vis_seq)
+        self.assertEqual(len(s.vis_hist), 1)          # le basi superate sono sparite
 
 
 class TestDraft(unittest.TestCase):

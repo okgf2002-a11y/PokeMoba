@@ -15,7 +15,8 @@ scena offline ridisegna a ogni frame dallo stato del motore:
 
 Lo stesso filtro di visione dello snapshot: della squadra avversaria passa
 solo ciò che sta su un tile che la squadra vede (come `seen` in MatchScene).
-Il pacchetto (R_VIS, canale reliable) porta solo le voci cambiate (net/protocol).
+Il pacchetto (S_VIS sul canale state, R_VIS sul reliable se intero o grande) porta
+solo le voci cambiate rispetto a uno stato confermato dal client (net/protocol).
 """
 from __future__ import annotations
 

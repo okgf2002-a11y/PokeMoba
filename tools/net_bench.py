@@ -4,10 +4,14 @@ con una rete degradata simulata (ritardo, irregolarità, perdita, interruzione).
     python tools/net_bench.py                          # 40 ms, 1% perdita, buco di 400 ms
     python tools/net_bench.py --delay 80 --loss 0.05 --jitter 30 --outage 0
     python tools/net_bench.py --stock                  # SCTP di aiortc senza _patch_sctp
+    python tools/net_bench.py --vis-reliable           # stato visivo come prima (R_VIS)
 
 Il traffico imita una partita 5v5 misurata (~11 KB/s per amico): host->client
 snapshot a 30 Hz (~250 B, canale state), effetti (~160 B, state), stato visivo
-(~70 B, reliable, 6/s); client->host input a 60 Hz (~30 B, state) e ping 1/s.
+(~70 B, 6 cambi/s: S_VIS sul canale state, ripetuto ogni VIS_RESEND finché il client
+non lo conferma nell'input, come net/host.py; con --vis-reliable sul reliable come
+prima); client->host input a 60 Hz (~30 B, state) e ping 1/s. Il ritardo dello
+stato visivo va dal cambio al primo pacchetto arrivato che lo contiene.
 Stampa il ritardo di consegna di ogni tipo e i buchi fra snapshot: è il numero
 che si sente in partita (scatti e unità "in ritardo").
 
@@ -32,7 +36,10 @@ from net import ice_config, rtc  # noqa: E402
 from net.protocol import CH_RELIABLE, CH_STATE  # noqa: E402
 from net.transport import CONNECTED  # noqa: E402
 
-KINDS = {0x20: "snapshot", 0x21: "effetti", 0x4F: "visivo", 0x10: "input", 0x50: "ping"}
+from net.host import VIS_RESEND  # noqa: E402
+
+KINDS = {0x20: "snapshot", 0x21: "effetti", 0x22: "visivo", 0x4F: "visivo", 0x10: "input",
+         0x50: "ping"}
 
 
 def main():
@@ -43,6 +50,8 @@ def main():
     ap.add_argument("--outage", type=float, default=400, help="ms di rete muta a metà prova")
     ap.add_argument("--secs", type=float, default=40)
     ap.add_argument("--stock", action="store_true", help="SCTP di aiortc senza correzioni")
+    ap.add_argument("--vis-reliable", action="store_true",
+                    help="stato visivo sul canale reliable (come prima di S_VIS)")
     a = ap.parse_args()
 
     ice_config.ICE_SERVERS = []
@@ -82,12 +91,22 @@ def main():
     lat = {k: [] for k in KINDS.values()}
     arrivals = []
     stop = [False]
+    born = {}            # versione dello stato visivo -> istante del cambio
+    vis = {"seq": 0, "ack": 0, "got": 0, "sent_at": -1e9, "bytes": 0}
 
     def reader(peer):
         while not stop[0]:
             for _ch, d in peer.recv():
                 now = time.perf_counter()
                 k = KINDS[d[0]]
+                if d[0] == 0x22:                 # copre tutte le versioni fino alla sua
+                    v = struct.unpack("<I", d[9:13])[0]
+                    for x in range(vis["got"] + 1, v + 1):
+                        lat[k].append(now - born[x])
+                    vis["got"] = max(vis["got"], v)
+                    continue
+                if d[0] == 0x10:
+                    vis["ack"] = max(vis["ack"], struct.unpack("<I", d[9:13])[0])
                 lat[k].append(now - struct.unpack("<d", d[1:9])[0])
                 if k == "snapshot":
                     arrivals.append(now)
@@ -108,9 +127,24 @@ def main():
             host.send(CH_STATE, msg(0x20, rng.choice([200, 240, 260, 330, 560, 840])))
             if rng.random() < 0.58:
                 host.send(CH_STATE, msg(0x21, 160))
-            if rng.random() < 0.2:
-                host.send(CH_RELIABLE, msg(0x4F, 70))
-        cli.send(CH_STATE, msg(0x10, 30))
+            changed = rng.random() < 0.2
+            now = time.perf_counter()
+            if a.vis_reliable:
+                if changed:
+                    host.send(CH_RELIABLE, msg(0x4F, 70))
+                    vis["bytes"] += 70
+            else:
+                if changed:
+                    vis["seq"] += 1
+                    born[vis["seq"]] = now
+                if vis["ack"] < vis["seq"] and (changed or now - vis["sent_at"] >= VIS_RESEND):
+                    # differenze dall'ultima versione confermata: più cambi, più byte
+                    size = 50 + 20 * min(5, vis["seq"] - vis["ack"])
+                    host.send(CH_STATE, msg(0x22, size)[:9] + struct.pack("<I", vis["seq"])
+                              + bytes(size - 13))
+                    vis["sent_at"] = now
+                    vis["bytes"] += size
+        cli.send(CH_STATE, msg(0x10, 30)[:9] + struct.pack("<I", vis["got"]) + bytes(17))
         if frame % 60 == 0:
             cli.send(CH_RELIABLE, msg(0x50, 17))
         frame += 1
@@ -128,6 +162,8 @@ def main():
         if v:
             print(f"  {k:9s} n={len(v):5d}  p50 {q(v, .5):5.0f}  p95 {q(v, .95):5.0f}  "
                   f"p99 {q(v, .99):5.0f}  max {max(v) * 1000:5.0f} ms")
+    print(f"  stato visivo: {vis['bytes'] / a.secs / 1000:.2f} KB/s "
+          f"({'reliable' if a.vis_reliable else 'S_VIS con conferme'})")
     gaps = [b - a_ for a_, b in zip(arrivals, arrivals[1:])]
     print(f"  buchi fra snapshot: >100 ms {sum(g > 0.1 for g in gaps)}, "
           f">250 ms {sum(g > 0.25 for g in gaps)}, il più lungo {max(gaps) * 1000:.0f} ms")
