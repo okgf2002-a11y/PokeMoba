@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.4.0.1",
+    "date": "2026-12-15",
+    "title": "Hotfix: potenziamenti di Pichu",
+    "items": [
+      "Linea Pichu: i potenziamenti di Q, W ed E arrivano ai livelli 5, 6 e 7 come per tutti gli altri Pokémon, non più tutti insieme al livello 4. L'evoluzione in Pikachu resta al livello 4."
+    ]
+  },
+  {
     "version": "3.4.0",
     "date": "2026-12-15",
     "title": "Un elettrizzante avvento",

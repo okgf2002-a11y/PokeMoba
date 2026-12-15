@@ -12,9 +12,12 @@
 #ifndef AppVersion
   #define AppVersion "3.0 dev"
 #endif
-; Numero per le proprieta' del file: "3.0.N" -> "3.0.N.0" ("3.0 dev" -> "0.0.0.0").
+; Numero per le proprieta' del file: "3.0.N" -> "3.0.N.0" ("3.0 dev" -> "0.0.0.0");
+; le hotfix "3.4.0.1" hanno gia' quattro numeri.
 #if Pos(" ", AppVersion) > 0
   #define FileVersion "0.0.0.0"
+#elif Len(AppVersion) - Len(StringChange(AppVersion, ".", "")) >= 3
+  #define FileVersion AppVersion
 #else
   #define FileVersion AppVersion + ".0"
 #endif
