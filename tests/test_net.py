@@ -80,6 +80,52 @@ class TestSnapshotDelta(unittest.TestCase):
         self.assertLess(len(delta), len(key) // 4)
         self.assertLess(len(delta), P.MAX_STATE_PACKET)
 
+    def test_shared_entity_blocks(self):
+        """La parte delle entità condivisa tra compagni (stessa base, stesso stato)
+        dà gli stessi byte del calcolo separato; basi diverse non si confondono."""
+        glob = (6000, 6000, -1, 0)
+        ents0 = {i: _ent(i, 1) for i in range(1, 20)}
+        ents1 = {**ents0, 3: _ent(3.5, 1)}
+        ents2 = {i: _ent(i, 2) for i in range(5, 25)}          # stato condiviso del tick
+        f0 = P.Frame(1, 10, ents0, glob, None, None)
+        f1 = P.Frame(2, 11, ents1, glob, None, None)
+        f1b = P.Frame(7, 11, ents1, glob, None, None)          # compagno: stessa base, altro seq
+        blocks = {}
+        for seq, base, hud in ((3, f1, None), (8, f1b, (1,) * 4 + (0, 1, 0) * 4 + (5, ())),
+                               (4, f0, None), (9, None, None), (5, f1, None)):
+            me = (P.q_pos(seq), 0, 900, P.ME_ALIVE, seq, 11)
+            shared = P.enc_snapshot(seq, 12, ents2, glob, hud, me, base, blocks)
+            alone = P.enc_snapshot(seq, 12, ents2, glob, hud, me, base)
+            self.assertEqual(shared, alone)
+            fr = P.dec_snapshot(shared, {1: f0, 2: f1, 7: f1b}.get)
+            self.assertEqual(fr.ents, ents2)
+            self.assertEqual(fr.me, me)
+        self.assertEqual(len(blocks), 3)                       # base f1 (=f1b), f0, keyframe
+
+    def test_vis_items_fast_path(self):
+        """vis_items scrive direttamente nel buffer: stessi byte di _w_any per voce,
+        e i valori non rappresentabili spariscono senza lasciare traccia."""
+        from engine.vec import Vec2
+        st = {"me": {"hp": 3, "cd": 1.5, "route": ((1.0, 2.0), (3.0, 4.0)), "bad": object()},
+              "u": {7: {"pos": Vec2(1, 2), "fx": ["a", None, True, {1: [1, 2, 3]}, {9}]}},
+              "big": 2**40, "obj": object(), "nums": (1, 2.5), "txt": "x" * 100}
+        items = P.vis_items(st)
+        self.assertNotIn(("obj", None), items)
+        self.assertNotIn(("me", "bad"), items)
+        for (k, sk), b in items.items():
+            v = st[k] if sk is None else st[k][sk]
+            w = P.Writer()
+            self.assertTrue(P._w_any(w, v, 1 if sk is None else 2))
+            self.assertEqual(bytes(w.b), b)
+            r = P.Reader(b)
+            P._r_any(r)
+            self.assertEqual(r.i, len(b))
+        r = P.Reader(items[("u", 7)])
+        u = P._r_any(r)
+        self.assertEqual((u["pos"].x, u["pos"].y), (1.0, 2.0))
+        self.assertEqual(u["fx"], ["a", None, True, {1: (1.0, 2.0, 3.0)}])
+        self.assertEqual(P._r_any(P.Reader(items[("big", None)])), 2**31 - 1)
+
     def test_missing_base(self):
         base = P.Frame(4, 1, {}, (0, 0, -1, 0, 0), None, None)
         data = P.enc_snapshot(5, 2, {}, base.glob, None, None, base=base)

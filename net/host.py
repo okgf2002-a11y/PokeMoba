@@ -878,6 +878,7 @@ class HostSession:
         tick = self.sim.tick_count
         glob = capture_global(self.match)
         deltas = {}         # stato visivo: differenze già calcolate per squadra e base
+        blocks = {}         # snapshot: parte delle entità già codificata per base e stato
         teams = {}          # per squadra: entità, stato visivo e pacchetti FX già codificati
         fx = self._fx
         self._fx = []
@@ -907,7 +908,7 @@ class HostSession:
             me = capture_me(self.match, p, s.last_cmd_seq, s.last_cmd_tick)
             base = self._base_for(s, now)
             s.snap_seq = P.seq_next(s.snap_seq)
-            data = P.enc_snapshot(s.snap_seq, tick, ents, glob, hud, me, base)
+            data = P.enc_snapshot(s.snap_seq, tick, ents, glob, hud, me, base, blocks)
             s.history[s.snap_seq] = P.Frame(s.snap_seq, tick, ents, glob, hud, me)
             while len(s.history) > SNAP_HISTORY:
                 s.history.popitem(last=False)

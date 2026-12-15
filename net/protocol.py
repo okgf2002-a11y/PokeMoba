@@ -399,32 +399,11 @@ def _r_hud(r):
     return tuple(out)
 
 
-def enc_snapshot(seq, tick, ents, glob, hud, me, base=None) -> bytes:
-    """Codifica uno snapshot. base = Frame confermato dal client (None = keyframe).
-
-    DELTA ENCODING: per ogni entità si scrivono solo i gruppi di campi cambiati
-    rispetto alla base; le entità uguali non si scrivono affatto; quelle che
-    nella base c'erano e ora no finiscono nella lista "rimosse"."""
-    key = base is None
-    flags = F_KEYFRAME if key else 0
-    if key or glob != base.glob:
-        flags |= F_GLOBAL
-    if hud is not None and (key or hud != base.hud):
-        flags |= F_HUD
-    if me is not None:
-        flags |= F_ME
-    w = Writer().u8(S_SNAP).u16(seq).u16(0 if key else base.seq).u8(flags).u32(tick)
-    if flags & F_ME:
-        x, y, spd, mf, aseq, atick = me
-        w.i16(x).i16(y).u16(spd).u8(mf).u16(aseq).u32(atick)
-    if flags & F_GLOBAL:
-        w.u16(glob[0]).u16(glob[1]).i8(glob[2]).u8(glob[3])
-    if flags & F_HUD:
-        _w_hud(w, hud)
-
+def _ents_block(ents, bents) -> bytes:
+    """Parte delle entità di uno snapshot: aggiornate (solo i gruppi di campi
+    cambiati rispetto a `bents`) e rimosse."""
     upd = Writer()
     n_upd = 0
-    bents = {} if key else base.ents
     for eid, e in ents.items():
         b = bents.get(eid)
         if b is None or b[E_KIND] != e[E_KIND]:
@@ -458,11 +437,49 @@ def enc_snapshot(seq, tick, ents, glob, hud, me, base=None) -> bytes:
             upd.u8(e[E_TEAM]).u16(e[E_EXTRA])
         n_upd += 1
     removed = [eid for eid in bents if eid not in ents]
-    w.u16(n_upd)
+    w = Writer().u16(n_upd)
     w.b += upd.b
     w.u16(len(removed))
     for eid in removed:
         w.u16(eid)
+    return bytes(w.b)
+
+
+def enc_snapshot(seq, tick, ents, glob, hud, me, base=None, blocks=None) -> bytes:
+    """Codifica uno snapshot. base = Frame confermato dal client (None = keyframe).
+    blocks: dict facoltativo, valido per UN solo giro di invio, dove la parte delle
+    entità si ricorda per (base, stato): i compagni di squadra che hanno confermato
+    lo stesso snapshot ricevono le stesse differenze, calcolate una volta sola.
+
+    DELTA ENCODING: per ogni entità si scrivono solo i gruppi di campi cambiati
+    rispetto alla base; le entità uguali non si scrivono affatto; quelle che
+    nella base c'erano e ora no finiscono nella lista "rimosse"."""
+    key = base is None
+    flags = F_KEYFRAME if key else 0
+    if key or glob != base.glob:
+        flags |= F_GLOBAL
+    if hud is not None and (key or hud != base.hud):
+        flags |= F_HUD
+    if me is not None:
+        flags |= F_ME
+    w = Writer().u8(S_SNAP).u16(seq).u16(0 if key else base.seq).u8(flags).u32(tick)
+    if flags & F_ME:
+        x, y, spd, mf, aseq, atick = me
+        w.i16(x).i16(y).u16(spd).u8(mf).u16(aseq).u32(atick)
+    if flags & F_GLOBAL:
+        w.u16(glob[0]).u16(glob[1]).i8(glob[2]).u8(glob[3])
+    if flags & F_HUD:
+        _w_hud(w, hud)
+
+    bents = {} if key else base.ents
+    if blocks is None:
+        w.b += _ents_block(ents, bents)
+    else:
+        k = (id(bents) if not key else None, id(ents))
+        blk = blocks.get(k)
+        if blk is None:
+            blk = blocks[k] = _ents_block(ents, bents)
+        w.b += blk
     return w.bytes()
 
 
@@ -580,40 +597,124 @@ MAX_NEST = 6
 def _w_any(w, v, depth=0) -> bool:
     """Come _w_value, più dict (chiavi str/int), liste e Vec2. Ciò che non si
     sa rappresentare (oggetti del motore, set) si salta: è solo grafica."""
+    return _any_into(w.b, v, depth)
+
+
+_PK_B = struct.Struct("<B").pack
+_PK_H = struct.Struct("<H").pack
+_PK_i = struct.Struct("<i").pack
+_PK_f = struct.Struct("<f").pack
+_PK_TT = struct.Struct("<BB").pack
+_B_NONE, _B_TRUE, _B_FALSE = bytes([_T_NONE]), bytes([_T_TRUE]), bytes([_T_FALSE])
+_B_INT, _B_FLOAT, _B_STR = bytes([_T_INT]), bytes([_T_FLOAT]), bytes([_T_STR])
+_B_DICT, _B_LIST, _B_VEC = bytes([_T_DICT]), bytes([_T_LIST]), bytes([_T_VEC])
+_B_KSTR, _B_KINT = b"\x00", b"\x01"
+_I32_MIN, _I32_MAX = -2**31, 2**31 - 1
+
+
+def _is_nums(v) -> bool:
+    """Tupla/lista corta di soli numeri (si scrive come _T_NUMS)."""
+    if len(v) > 8:
+        return False
+    for x in v:
+        t = type(x)
+        if t is not int and t is not float and (
+                not isinstance(x, (int, float)) or isinstance(x, bool)):
+            return False
+    return True
+
+
+def _any_into(b, v, depth) -> bool:
+    """_w_any scritto direttamente in un bytearray (stato visivo: ogni tick, per
+    ogni giocatore). Stessi byte della versione con un Writer per valore: ciò che
+    non si sa scrivere non lascia traccia (si tronca)."""
     if depth > MAX_NEST:
         return False
-    if isinstance(v, dict):
-        items = []
-        for k, x in v.items():
-            if not isinstance(k, (str, int)) or isinstance(k, bool):
-                continue
-            xw = Writer()
-            if _w_any(xw, x, depth + 1):
-                items.append((k, xw.b))
-        w.u8(_T_DICT).u16(len(items))
-        for k, xb in items:
-            if isinstance(k, str):
-                w.u8(0).s(k, 48)
-            else:
-                w.u8(1).i32(k)
-            w.b += xb
+    t = type(v)
+    if t is float:
+        b += _B_FLOAT
+        b += _PK_f(v)
         return True
-    if isinstance(v, (list, tuple)) and not (
-            len(v) <= 8 and all(isinstance(x, (int, float)) and not isinstance(x, bool)
-                                for x in v)):
-        parts = []
+    if t is int:
+        b += _B_INT
+        b += _PK_i(_I32_MIN if v < _I32_MIN else _I32_MAX if v > _I32_MAX else v)
+        return True
+    if t is str:
+        data = v.encode("utf-8")[:64]
+        b += _B_STR
+        b += _PK_B(len(data))
+        b += data
+        return True
+    if t is bool:
+        b += _B_TRUE if v else _B_FALSE
+        return True
+    if v is None:
+        b += _B_NONE
+        return True
+    if t is dict or isinstance(v, dict):
+        b += _B_DICT
+        at = len(b)
+        b += b"\x00\x00"
+        n = 0
+        d1 = depth + 1
+        for k, x in v.items():
+            tk = type(k)
+            mark = len(b)
+            if tk is str:
+                kd = k.encode("utf-8")[:48]
+                b += _B_KSTR
+                b += _PK_B(len(kd))
+                b += kd
+            elif tk is int or (isinstance(k, int) and not isinstance(k, bool)):
+                b += _B_KINT
+                b += _PK_i(max(_I32_MIN, min(_I32_MAX, int(k))))
+            elif isinstance(k, str):
+                kd = (k or "").encode("utf-8")[:48]
+                b += _B_KSTR
+                b += _PK_B(len(kd))
+                b += kd
+            else:
+                continue
+            if _any_into(b, x, d1):
+                n += 1
+            else:
+                del b[mark:]
+        b[at:at + 2] = _PK_H(n & 0xFFFF)
+        return True
+    if t is list or t is tuple or isinstance(v, (list, tuple)):
+        if _is_nums(v):
+            if t is not list and t is not tuple and hasattr(v, "x") and hasattr(v, "y"):
+                b += _B_VEC                      # tupla con nome (x, y): come prima
+                b += _PK_f(float(v.x))
+                b += _PK_f(float(v.y))
+                return True
+            b += _PK_TT(_T_NUMS, len(v))
+            for x in v:
+                b += _PK_f(float(x))
+            return True
+        b += _B_LIST
+        at = len(b)
+        b += b"\x00\x00"
+        n = 0
+        d1 = depth + 1
         for x in v:
-            xw = Writer()
-            if _w_any(xw, x, depth + 1):
-                parts.append(xw.b)
-        w.u8(_T_LIST).u16(len(parts))
-        for xb in parts:
-            w.b += xb
+            mark = len(b)
+            if _any_into(b, x, d1):
+                n += 1
+            else:
+                del b[mark:]
+        b[at:at + 2] = _PK_H(n & 0xFFFF)
         return True
     if hasattr(v, "x") and hasattr(v, "y") and not isinstance(v, (int, float, str)):
-        w.u8(_T_VEC).f32(v.x).f32(v.y)
+        b += _B_VEC
+        b += _PK_f(float(v.x))
+        b += _PK_f(float(v.y))
         return True
-    return _w_value(w, v)
+    w = Writer()                    # sottoclassi di int/float/str e casi rari
+    if _w_value(w, v):
+        b += w.b
+        return True
+    return False
 
 
 def _r_any(r, depth=0):
@@ -656,13 +757,13 @@ def vis_items(state: dict) -> dict:
         if k in VIS_SPLIT:
             subs = v.items() if isinstance(v, dict) else enumerate(v)     # lista: indice
             for sk, x in subs:
-                w = Writer()
-                if _w_any(w, x, 2):
-                    out[(k, sk)] = bytes(w.b)
+                b = bytearray()
+                if _any_into(b, x, 2):
+                    out[(k, sk)] = bytes(b)
         else:
-            w = Writer()
-            if _w_any(w, v, 1):
-                out[(k, None)] = bytes(w.b)
+            b = bytearray()
+            if _any_into(b, v, 1):
+                out[(k, None)] = bytes(b)
     return out
 
 
