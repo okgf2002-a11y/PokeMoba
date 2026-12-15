@@ -17,7 +17,7 @@ CONFIRM_SLACK = 0.15   # s oltre il ping prima di dare la previsione per sbaglia
 # Forme con un "precheck" nel motore che può rifiutare il lancio (engine/*.py).
 NEEDS_TARGET = frozenset({
     "nightshade", "grudgeblade", "swift", "florsolar", "incingrab", "incinropes", "magfield",
-    "octigrab", "beatup", "cliffambush", "painsplit", "spiritcall"})
+    "octigrab", "beatup", "cliffambush", "painsplit", "spiritcall", "pikazap"})
 # Stati che nel motore impediscono il lancio (Match._update_casts / _cast).
 BLOCKERS = ("stun_until", "sleep_until", "frozen_until", "airborne_until", "fear_until",
             "memento_until", "puddle_until", "charm_until", "taunt_until", "silence_until",

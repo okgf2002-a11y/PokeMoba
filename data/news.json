@@ -1,5 +1,20 @@
 [
   {
+    "version": "3.4.0",
+    "date": "2026-12-15",
+    "title": "Un elettrizzante avvento",
+    "items": [
+      "Nuovo Pokémon: Pichu, mago mobile da mid lane. Diventa Pikachu al livello 4. Dal livello 8 la Pietratuono (350 oro) lo fa evolvere in Raichu, o in Raichu di Alola se la usi nel fiume. Puoi anche restare Pikachu e prendere Elettropalla. Lo stile dell'ultimate (Ingaggio o Distanza) si sceglie una volta e resta dopo l'evoluzione.",
+      "Attacco base più pieno: suono del caricamento, impatto più pesante, barretta del ciclo e numeri del danno. Una volta partito il colpo va a segno anche se il bersaglio si allontana camminando.",
+      "Mosse più precise: skillshot, coni e proiettili contano il corpo del bersaglio e non solo il centro. I proiettili colpiscono il primo nemico che toccano e l'anteprima delle mosse a linea segue la hitbox vera.",
+      "Online più fluido: la latenza visiva si adatta alla rete invece di 100 ms fissi, le mosse partono al tasto e chi ospita manda molti meno dati.",
+      "Online più robusto: un buco di rete fino a 10 secondi non chiude più la partita, che riprende appena torna la connessione. Intanto il tuo Pokémon si ferma e un avviso a schermo ti dice cosa succede.",
+      "Baccarancia indebolita: rigenera lo 0,2% degli HP al secondo invece dello 0,3%, e dopo il minuto 15 tiene solo i +100 HP.",
+      "Nuovo sfondo del menu principale: giungla innevata per le feste.",
+      "Online: aggiornate tutti il gioco, la 3.4.0 non può giocare con le versioni 3.3."
+    ]
+  },
+  {
     "version": "3.3.1",
     "date": "2026-12-02",
     "title": "Partite più fluide",

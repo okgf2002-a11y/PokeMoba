@@ -23,7 +23,14 @@ ROBUSTEZZA
   cavo non salva da un gank). L'host può riaprire lo slot con una nuova
   offerta e il giocatore rientra con lo stesso Pokémon.
 - Host chiuso: manda R_END(END_HOST_QUIT) a tutti; se invece muore di colpo
-  i client se ne accorgono da soli in 3 s (net/client.py HOST_TIMEOUT).
+  i client se ne accorgono da soli in 10 s (net/client.py HOST_TIMEOUT).
+- Buco di rete (Wi-Fi che salta, router): WebRTC regge da solo decine di
+  secondi, quindi la partita NON si chiude prima di CLIENT_TIMEOUT. Dopo
+  STALL_AFTER s di silenzio l'host smette di mandare snapshot, stato visivo ed
+  effetti a quel client (resterebbero in coda nell'SCTP e arriverebbero tutti
+  insieme, già vecchi, ritardando quelli nuovi); dopo STALL_STOP s il Pokémon
+  si ferma dov'è, come faceva prima la caduta. Appena il client si rifà vivo
+  riceve un delta dall'ultimo snapshot confermato (o un keyframe).
 """
 from __future__ import annotations
 
@@ -48,13 +55,18 @@ log = logging.getLogger("pokemoba.host")
 
 ROOT = Path(__file__).resolve().parent.parent
 MAX_SLOTS = 10                 # 5v5
-CLIENT_TIMEOUT = 3.0           # s senza nulla dal client = caduto
+CLIENT_TIMEOUT = 10.0          # s senza nulla dal client = caduto (prima: buco di rete)
+STALL_AFTER = 1.0              # s senza nulla dal client: niente più snapshot finché non torna
+STALL_STOP = 3.0               # s senza nulla dal client: il suo Pokémon si ferma dov'è
 CONNECT_TIMEOUT = 45.0         # s per completare ICE dopo la risposta
 STANDIN_DELAY = 15.0          # s di assenza dopo cui un bot guida il Pokémon di chi è caduto
 LOAD_TIMEOUT = 90.0            # s massimo di attesa del caricamento mappa
 SNAP_EVERY = max(1, round(config.TICK_RATE / config.SNAPSHOT_RATE))   # tick fra due snapshot
 SNAP_HISTORY = 96              # snapshot inviati tenuti come basi (~3.2 s)
 KEY_RESEND = 1.0               # s: keyframe non confermato -> se ne manda un altro
+VIS_HISTORY = 64               # stati visivi inviati e non ancora superati da una conferma
+VIS_RESEND = 0.05               # s: stato visivo non confermato -> si ripete
+VIS_FULL_RESEND = 1.0          # s: stato visivo intero non confermato -> se ne manda un altro
 LANES = ["top", "mid", "bot"]
 
 # Stato di uno slot, mostrato in lobby.
@@ -110,7 +122,16 @@ class Slot:
         self.last_cmd_seq = None
         self.last_cmd_tick = 0
         self.snap_bytes = 0
-        self.last_vis = None          # ultimo stato visivo mandato: (voci squadra, voci sue)
+        self.halted = False           # fermato per silenzio (STALL_STOP), fino al ritorno
+        self.reset_vis()
+
+    def reset_vis(self):
+        """Stato visivo (S_VIS): si riparte da uno stato intero."""
+        self.vis_seq = 0
+        self.vis_hist: collections.OrderedDict = collections.OrderedDict()   # vseq -> (squadra, sue)
+        self.vis_ack = None           # ultimo vseq confermato dal client (base delle differenze)
+        self.vis_full = None          # (vseq, istante) dell'ultimo stato intero (reliable)
+        self.vis_sent_at = -1e9       # ultimo invio (per le ripetizioni)
 
 
 class HostSession:
@@ -441,10 +462,16 @@ class HostSession:
                                "simmetrico: servirebbe un server TURN.")
                     tr.close()
             elif s.status == S_CONNECTED:
+                quiet = now - tr.last_rx
                 if tr.state in (FAILED, CLOSED):
                     self._drop(s, "connessione persa")
-                elif now - tr.last_rx > CLIENT_TIMEOUT:
+                elif quiet > CLIENT_TIMEOUT:
                     self._drop(s, "non risponde")
+                elif quiet > STALL_STOP and s.loaded and not s.halted:
+                    s.halted = True                  # buco di rete lungo: resta dov'è
+                    self._halt(self.world.get(s.entity_id) if self.world else None)
+                elif quiet <= STALL_AFTER:
+                    s.halted = False
 
     def _drop(self, s, reason):
         """Un client se n'è andato (o è caduto)."""
@@ -465,19 +492,24 @@ class HostSession:
                 self._broadcast(P.enc_event(P.EV_DISCONNECT, s.index, name))
             return
         s.status, s.error = S_DISCONNECTED, reason
-        p = self.world.get(s.entity_id)
-        if p is not None:
-            # Resta dov'è: niente ritorno in base (sarebbe una fuga dai gank).
-            p.order = "stop"
-            p.order_target_id = None
-            p.order_point = None
-            p.target_id = None
-            p.pending_cast = None
-            p.stop()
+        self._halt(self.world.get(s.entity_id))
         self.disconnected.add(s.entity_id)
         self._dc_since[s.entity_id] = time.monotonic()
         self._broadcast(P.enc_event(P.EV_DISCONNECT, s.index, s.name))
         self._broadcast_lobby()
+
+    @staticmethod
+    def _halt(p):
+        """Il Pokémon di chi non risponde resta dov'è: niente ritorno in base
+        (sarebbe una fuga dai gank), niente ultimo ordine portato avanti da solo."""
+        if p is None:
+            return
+        p.order = "stop"
+        p.order_target_id = None
+        p.order_point = None
+        p.target_id = None
+        p.pending_cast = None
+        p.stop()
 
     def _strike(self, s):
         self.rejected_total += 1
@@ -548,7 +580,7 @@ class HostSession:
         elif t == P.R_LOADED:
             if s.entity_id:
                 s.loaded = True
-                s.last_vis = None        # comincia da uno stato visivo intero
+                s.reset_vis()            # comincia da uno stato visivo intero
         elif t == P.R_ACTION:
             self._on_action(s, P.dec_action(data))
         elif t == P.R_CHAT:
@@ -618,6 +650,12 @@ class HostSession:
         ack = m["ack"]
         if ack is not None and ack in s.history and (s.ack is None or P.seq_newer(ack, s.ack)):
             s.ack = ack
+        va = m["ack_vis"]
+        if (va is not None and va in s.vis_hist
+                and (s.vis_ack is None or P.seq_newer(va, s.vis_ack))):
+            s.vis_ack = va
+            while next(iter(s.vis_hist)) != va:      # le basi più vecchie non servono più
+                s.vis_hist.popitem(last=False)
         if self.phase != "match" or not s.loaded:
             return
         p = self.world.get(s.entity_id)
@@ -861,6 +899,7 @@ class HostSession:
         tick = self.sim.tick_count
         glob = capture_global(self.match)
         deltas = {}         # stato visivo: differenze già calcolate per squadra e base
+        blocks = {}         # snapshot: parte delle entità già codificata per base e stato
         teams = {}          # per squadra: entità, stato visivo e pacchetti FX già codificati
         fx = self._fx
         self._fx = []
@@ -878,6 +917,8 @@ class HostSession:
         for s in self.slots:
             if not (s.joined and s.loaded and s.transport is not None):
                 continue
+            if now - s.transport.last_rx > STALL_AFTER:
+                continue        # buco di rete: tutto resterebbe in coda e arriverebbe vecchio
             shared = teams.get(s.team)
             if shared is None:
                 shared = teams[s.team] = (
@@ -890,7 +931,7 @@ class HostSession:
             me = capture_me(self.match, p, s.last_cmd_seq, s.last_cmd_tick)
             base = self._base_for(s, now)
             s.snap_seq = P.seq_next(s.snap_seq)
-            data = P.enc_snapshot(s.snap_seq, tick, ents, glob, hud, me, base)
+            data = P.enc_snapshot(s.snap_seq, tick, ents, glob, hud, me, base, blocks)
             s.history[s.snap_seq] = P.Frame(s.snap_seq, tick, ents, glob, hud, me)
             while len(s.history) > SNAP_HISTORY:
                 s.history.popitem(last=False)
@@ -900,21 +941,54 @@ class HostSession:
             # riassembla da sé; il canale state resta per i delta piccoli.
             self._send(s, data, reliable=base is None or len(data) > P.MAX_STATE_PACKET)
             s.snap_bytes = len(data)
-            # Stato visivo (stati, effetti che durano, ricariche): solo se è cambiato.
-            # Si mandano solo le voci cambiate dall'ultimo pacchetto di questo client;
-            # di solito la base è la stessa per tutta la squadra: differenza in comune.
-            own_vis = P.vis_items(capture_own_visual(self.match, p))
-            last_team, last_own = s.last_vis or (None, None)
-            key = (s.team, id(last_team))
-            if key not in deltas:
-                deltas[key] = P.vis_delta(team_vis, last_team)
-            changed, removed = deltas[key]
-            mine, gone = P.vis_delta(own_vis, last_own)
-            if s.last_vis is None or changed or removed or mine or gone:
-                self._send(s, P.pack_vis(changed + mine, removed + gone, full=s.last_vis is None))
-            s.last_vis = (team_vis, own_vis)
+            self._send_vis(s, p, team_vis, deltas, now)
             for pkt in fx_pkts:
                 self._send(s, pkt, reliable=False)
+
+    def _send_vis(self, s, p, team_vis, deltas, now):
+        """Stato visivo (stati, effetti che durano, ricariche) sul canale state.
+        Le differenze sono sempre rispetto all'ultimo stato CONFERMATO dal client:
+        un pacchetto perso non conta, e finché la conferma non arriva l'ultimo
+        stato si ripete ogni VIS_RESEND. Di solito la base è la stessa per tutta la
+        squadra: la differenza della parte di squadra si calcola una volta sola."""
+        from .visual import capture_own_visual
+        own_vis = P.vis_items(capture_own_visual(self.match, p))
+        last = s.vis_hist[next(reversed(s.vis_hist))] if s.vis_hist else None
+        if last is None or last[0] != team_vis or last[1] != own_vis:
+            s.vis_seq = P.seq_next(s.vis_seq)
+            s.vis_hist[s.vis_seq] = (team_vis, own_vis)
+            while len(s.vis_hist) > VIS_HISTORY:
+                old, _ = s.vis_hist.popitem(last=False)
+                if old == s.vis_ack:
+                    s.vis_ack = None
+        elif s.vis_ack == s.vis_seq or now - s.vis_sent_at < VIS_RESEND:
+            return                                   # confermato, o ripetuto da poco
+        base_seq = s.vis_ack
+        if base_seq is None and s.vis_full is not None and now - s.vis_full[1] < VIS_FULL_RESEND \
+                and s.vis_full[0] in s.vis_hist:
+            base_seq = s.vis_full[0]                 # lo stato intero arriva di sicuro (reliable)
+        if base_seq == s.vis_seq:
+            return                                   # il client ha già questo stato
+        base = s.vis_hist.get(base_seq) if base_seq is not None else None
+        team_vis, own_vis = s.vis_hist[s.vis_seq]
+        if base is None:
+            data = P.pack_vis(*P.vis_delta({**team_vis, **own_vis}, None), full=True,
+                              vseq=s.vis_seq)
+            s.vis_full = (s.vis_seq, now)
+            self._send(s, data)
+        else:
+            key = (s.team, id(base[0]), id(team_vis))
+            if key not in deltas:
+                deltas[key] = P.vis_delta(team_vis, base[0])
+            ch, rm = deltas[key]
+            mine, gone = P.vis_delta(own_vis, base[1])
+            data = P.pack_vis(ch + mine, rm + gone, vseq=s.vis_seq, base=base_seq, state=True)
+            if len(data) > P.MAX_STATE_PACKET:
+                data = P.pack_vis(ch + mine, rm + gone, vseq=s.vis_seq, base=base_seq)
+                self._send(s, data)
+            else:
+                self._send(s, data, reliable=False)
+        s.vis_sent_at = now
 
     def _close_all(self):
         for s in self.slots:

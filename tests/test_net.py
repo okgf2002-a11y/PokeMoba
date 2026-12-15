@@ -1,5 +1,6 @@
 """Test del multiplayer online (net/): protocollo, delta, signaling, validazione,
 predizione e un flusso host+client completo in memoria (senza WebRTC)."""
+import math
 import os
 import sys
 import time
@@ -79,6 +80,52 @@ class TestSnapshotDelta(unittest.TestCase):
         self.assertLess(len(delta), len(key) // 4)
         self.assertLess(len(delta), P.MAX_STATE_PACKET)
 
+    def test_shared_entity_blocks(self):
+        """La parte delle entità condivisa tra compagni (stessa base, stesso stato)
+        dà gli stessi byte del calcolo separato; basi diverse non si confondono."""
+        glob = (6000, 6000, -1, 0)
+        ents0 = {i: _ent(i, 1) for i in range(1, 20)}
+        ents1 = {**ents0, 3: _ent(3.5, 1)}
+        ents2 = {i: _ent(i, 2) for i in range(5, 25)}          # stato condiviso del tick
+        f0 = P.Frame(1, 10, ents0, glob, None, None)
+        f1 = P.Frame(2, 11, ents1, glob, None, None)
+        f1b = P.Frame(7, 11, ents1, glob, None, None)          # compagno: stessa base, altro seq
+        blocks = {}
+        for seq, base, hud in ((3, f1, None), (8, f1b, (1,) * 4 + (0, 1, 0) * 4 + (5, ())),
+                               (4, f0, None), (9, None, None), (5, f1, None)):
+            me = (P.q_pos(seq), 0, 900, P.ME_ALIVE, seq, 11)
+            shared = P.enc_snapshot(seq, 12, ents2, glob, hud, me, base, blocks)
+            alone = P.enc_snapshot(seq, 12, ents2, glob, hud, me, base)
+            self.assertEqual(shared, alone)
+            fr = P.dec_snapshot(shared, {1: f0, 2: f1, 7: f1b}.get)
+            self.assertEqual(fr.ents, ents2)
+            self.assertEqual(fr.me, me)
+        self.assertEqual(len(blocks), 3)                       # base f1 (=f1b), f0, keyframe
+
+    def test_vis_items_fast_path(self):
+        """vis_items scrive direttamente nel buffer: stessi byte di _w_any per voce,
+        e i valori non rappresentabili spariscono senza lasciare traccia."""
+        from engine.vec import Vec2
+        st = {"me": {"hp": 3, "cd": 1.5, "route": ((1.0, 2.0), (3.0, 4.0)), "bad": object()},
+              "u": {7: {"pos": Vec2(1, 2), "fx": ["a", None, True, {1: [1, 2, 3]}, {9}]}},
+              "big": 2**40, "obj": object(), "nums": (1, 2.5), "txt": "x" * 100}
+        items = P.vis_items(st)
+        self.assertNotIn(("obj", None), items)
+        self.assertNotIn(("me", "bad"), items)
+        for (k, sk), b in items.items():
+            v = st[k] if sk is None else st[k][sk]
+            w = P.Writer()
+            self.assertTrue(P._w_any(w, v, 1 if sk is None else 2))
+            self.assertEqual(bytes(w.b), b)
+            r = P.Reader(b)
+            P._r_any(r)
+            self.assertEqual(r.i, len(b))
+        r = P.Reader(items[("u", 7)])
+        u = P._r_any(r)
+        self.assertEqual((u["pos"].x, u["pos"].y), (1.0, 2.0))
+        self.assertEqual(u["fx"], ["a", None, True, {1: (1.0, 2.0, 3.0)}])
+        self.assertEqual(P._r_any(P.Reader(items[("big", None)])), 2**31 - 1)
+
     def test_missing_base(self):
         base = P.Frame(4, 1, {}, (0, 0, -1, 0, 0), None, None)
         data = P.enc_snapshot(5, 2, {}, base.glob, None, None, base=base)
@@ -106,7 +153,7 @@ class TestInputAndFx(unittest.TestCase):
         self.assertIsNone(P.dec_input(P.enc_input(None, []))["ack"])
 
     def test_unknown_command_rejected(self):
-        bad = bytes([P.C_INPUT, 0, 0, 0, 1, 1, 0, 99])
+        bad = bytes([P.C_INPUT, 0, 0, 0, 0, 0, 1, 1, 0, 99])
         with self.assertRaises(P.ProtocolError):
             P.dec_input(bad)
 
@@ -122,6 +169,49 @@ class TestInputAndFx(unittest.TestCase):
         self.assertEqual(len(out), 80)
         self.assertEqual(out[3]["eid"], 3)
         self.assertNotIn("obj", out[0])          # non rappresentabile: saltato
+
+    def test_fx_compact_values(self):
+        """Campi e testi a tabella, riferimenti nel pacchetto, numeri corti: tornano uguali
+        (i decimali entro 1/128, o esatti quando non stanno in 16 bit)."""
+        ev = {"kind": "attack", "a": (74.39, 75.55), "dir": (0.687, -0.726), "mtype": "Bug",
+              "melee": True, "crit": False, "none": None, "src": 21, "neg": -5,
+              "rid": 1_000_000, "huge": 2**40, "spd": 20.0, "r": 2.6, "tiny": 0.003,
+              "far": (300.5, 1.0), "nan": float("nan"), "big": float(1e6),
+              "campo_nuovo": "testo_mai_visto", "again": "testo_mai_visto", "e": ""}
+        out = P.dec_fx(P.enc_fx(3, [ev])[0])[1][0]
+        self.assertEqual(set(out), set(ev))
+        for k in ("kind", "mtype", "melee", "crit", "none", "src", "neg", "rid", "spd",
+                  "campo_nuovo", "again", "e"):
+            self.assertEqual(out[k], ev[k], k)
+        self.assertEqual(out["huge"], 2**31 - 1)                  # come prima: 32 bit
+        for k in ("a", "dir"):
+            for x, y in zip(out[k], ev[k]):
+                self.assertLessEqual(abs(x - y), 0.5 / P.FX_Q)
+        self.assertAlmostEqual(out["r"], 2.6, delta=0.004)
+        self.assertAlmostEqual(out["tiny"], 0.003, places=6)    # troppo piccolo per 1/128
+        self.assertAlmostEqual(out["far"][0], 300.5, places=3)  # fuori scala: f32
+        self.assertEqual(out["big"], 1e6)
+        self.assertTrue(math.isnan(out["nan"]))
+        # Un attacco base tipico: meno della metà dei byte di prima (107).
+        aa = {"kind": "attack", "a": (74.39, 75.55), "b": (73.78, 76.0), "mtype": "Bug",
+              "melee": True, "src": 21, "tgt": 28, "spd": 20.0, "fx": "ninclaw", "rid": 11}
+        self.assertLess(len(P.enc_fx(1, [aa])[0]) - 6, 45)
+
+    def test_fx_text_refs_across_packets(self):
+        """I riferimenti ai testi valgono solo nel loro pacchetto: un evento che non entra
+        si ricodifica nel successivo; troppi testi diversi restano scritti per intero."""
+        events = [{"fx": f"effetto_{i % 300}", "move": f"effetto_{i % 300}", "c": (i, i)}
+                  for i in range(900)]
+        pkts = P.enc_fx(5, events)
+        self.assertGreater(len(pkts), 1)
+        out = []
+        for p in pkts:
+            self.assertLessEqual(len(p), P.MAX_STATE_PACKET)
+            out += P.dec_fx(p)[1]
+        self.assertEqual([e["fx"] for e in out], [e["fx"] for e in events])
+        self.assertEqual([e["move"] for e in out], [e["fx"] for e in events])
+        with self.assertRaises(P.ProtocolError):           # riferimento senza testo
+            P.dec_fx(bytes([P.S_FX, 0, 0, 0, 0, 1, 1, P.FX_KEYS.index("fx"), 7, 0]))
 
 
     def test_aa_fx_resent_and_deduplicated(self):
@@ -381,6 +471,63 @@ class TestVisualDelta(unittest.TestCase):
                 P.dec_vis(data[:n], {})
 
 
+class TestVisualOverStateChannel(unittest.TestCase):
+    """S_VIS sul canale che perde e riordina: base confermata, ripetizioni, e alla
+    fine il client ha lo stato IDENTICO a quello dell'host."""
+
+    def test_lossy_reordered_converges(self):
+        import random
+        from unittest import mock
+        from net import host as H
+        from net.client import MATCH, ClientSession
+        from net.transport import LoopbackTransport
+
+        rng = random.Random(11)
+        sent = []                                     # (reliable, dati)
+
+        class Tr:
+            def send_reliable(self, d): sent.append((True, d))
+            def send_state(self, d): sent.append((False, d))
+
+        h = H.HostSession.__new__(H.HostSession)
+        h.match = object()
+        s = H.Slot(1)
+        s.transport, s.team = Tr(), 0
+        s.guard.packets = mock.Mock(take=lambda: True)
+        h.phase = "lobby"                             # _on_input legge solo le conferme
+        _a, b = LoopbackTransport.pair()
+        c = ClientSession(b, "x")
+        c.phase = MATCH
+        state = {"u": {}, "me": {"hp": 1}}
+        own = {"cd": 0}
+        in_flight = []                                # (istante di consegna, reliable, dati)
+        now = 0.0
+        with mock.patch("net.visual.capture_own_visual", lambda m, p: own):
+            for step in range(600):
+                now += 1 / 30
+                if step < 500 and rng.random() < 0.3:
+                    if rng.random() < 0.5:
+                        state["u"][rng.randrange(8)] = {"stun_until": float(step)}
+                    else:
+                        state["u"].pop(rng.randrange(8), None)
+                    own["cd"] = step
+                h._send_vis(s, None, P.vis_items(state), {}, now)
+                for rel, d in sent:
+                    if rel or rng.random() > 0.2:     # 20% di perdita sul canale state
+                        in_flight.append((now + 0.05 + (0 if rel else rng.random() * 0.1), rel, d))
+                sent.clear()
+                due = sorted([x for x in in_flight if x[0] <= now], key=lambda x: x[0])
+                in_flight = [x for x in in_flight if x[0] > now]
+                for _t, _rel, d in due:
+                    c._on_vis(d)
+                if rng.random() > 0.2:                # anche le conferme si perdono
+                    h._on_input(s, P.enc_input(None, [], c.vis_seq))
+        want = P.dec_vis(P.enc_vis({**state, **own}))
+        self.assertEqual(c.visual, want)
+        self.assertEqual(s.vis_ack, s.vis_seq)
+        self.assertEqual(len(s.vis_hist), 1)          # le basi superate sono sparite
+
+
 class TestDraft(unittest.TestCase):
     def test_orders(self):
         from net.draft import pick_order
@@ -544,6 +691,51 @@ class TestHostClientLoopback(unittest.TestCase):
             self._pump([me, c2], 0.3)
             self.assertEqual(c2.phase, "ended")
             self.assertEqual(c2.end_info["reason"], P.END_HOST_QUIT)
+        finally:
+            h.shutdown()
+
+    def test_network_outage(self):
+        """Buco di rete di 4 s a partita in corso: nessuno cade, il client vede
+        l'avviso, l'host smette di mandargli snapshot e dopo STALL_STOP ferma il
+        suo Pokémon; al ritorno la partita riprende da sola."""
+        from net import ClientSession, HostSession, LoopbackTransport
+        from net.draft import DONE_TIME
+        from net.host import STALL_STOP
+        h = HostSession(map_index=0, host_name="Host")
+        h.start()
+        try:
+            a, b = LoopbackTransport.pair(latency=0.03)
+            h.attach_transport(1, a)
+            c, me = ClientSession(b, "Amico"), h.local
+            both = [me, c]
+            self._pump(both, 0.4)
+            me.send_choice(0, 0, True)
+            c.send_choice(1, 1, True)
+            self._pump(both, 0.3)
+            h.request_start()
+            self._pump(both, 1.0 + DONE_TIME + 1.5)
+            self._pump_until(both, lambda: h.phase == "match" and c.latest is not None)
+            p = h.world.get(c.start_info["your_entity_id"])
+            c.send_move(p.pos.x + 25, p.pos.y)           # ordine lungo in corso
+            self._pump(both, 0.3)
+            seq0 = h.slots[1].snap_seq
+            b.outage(4.0)
+            self._pump(both, 2.0)
+            self.assertGreater(c.stall(), 1.0)          # avviso a schermo
+            sent = h.slots[1].snap_seq
+            self.assertLess(P.seq_diff(sent, seq0), 45)  # niente snapshot nel buco
+            self._pump(both, STALL_STOP - 2.0 + 0.4)
+            self.assertTrue(h.slots[1].halted)
+            pos = (p.pos.x, p.pos.y)
+            self._pump(both, 0.5)
+            self.assertLess(abs(p.pos.x - pos[0]) + abs(p.pos.y - pos[1]), 0.05)
+            self.assertEqual((c.phase, h.view[1]["status"]), ("match", "connected"))
+            tick = h.sim.tick_count
+            self._pump_until(both, lambda: c.latest.tick >= tick and not c.stall(), 3.0)
+            self.assertGreaterEqual(c.latest.tick, tick)
+            self.assertEqual(c.stall(), 0.0)
+            self.assertNotIn(p.id, h.disconnected)
+            self.assertFalse(h.slots[1].halted)
         finally:
             h.shutdown()
 

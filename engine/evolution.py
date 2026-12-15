@@ -49,6 +49,11 @@ def _requires_met(p, st) -> bool:
         first = next((i for i in getattr(p, "items", []) if i in among), None)
         if first != evo:
             return False
+    # Linea Pichu: {"pika_stone": "raichu" | "alola"} -> vera se la Pietratuono
+    # canalizzata (engine/pikachu.py) ha deciso quella forma.
+    stone = req.get("pika_stone")
+    if stone is not None and getattr(p, "pika_stone", "") != stone:
+        return False
     choices = req.get("choices")
     if choices:
         for slot, idx in choices.items():
@@ -73,18 +78,22 @@ def check_evolution(p) -> bool:
         return False
     if "everstone" in getattr(p, "items", ()):
         return False   # Pietrastante: evoluzione rimandata finche' non la vende
+    # Stadi raggiungibili col livello, dal piu' alto: vince il primo con un ramo
+    # possibile (Pichu al liv.8 senza Pietratuono si ferma a Pikachu).
+    stages = sorted({int(st.get("stage", 0)) for st in p.evolutions
+                     if p.level >= st.get("level", 1) and st.get("stage", 0) > p.stage},
+                    reverse=True)
+    st = None
     target = p.stage
-    for st in p.evolutions:
-        if p.level >= st.get("level", 1) and st.get("stage", 0) > target:
-            target = st["stage"]
-    if target == p.stage:
-        return False
-    # Tra le voci dello stadio bersaglio, scegli il ramo adatto: prima una
-    # ramificazione con `requires` soddisfatta, altrimenti il default.
-    cands = [st for st in p.evolutions if st.get("stage", 0) == target]
-    st = next((c for c in cands if c.get("requires") and _requires_met(p, c)), None)
-    if st is None:
-        st = next((c for c in cands if _requires_met(p, c)), None)
+    for target in stages:
+        # Tra le voci dello stadio bersaglio, scegli il ramo adatto: prima una
+        # ramificazione con `requires` soddisfatta, altrimenti il default.
+        cands = [c for c in p.evolutions if c.get("stage", 0) == target]
+        st = next((c for c in cands if c.get("requires") and _requires_met(p, c)), None)
+        if st is None:
+            st = next((c for c in cands if _requires_met(p, c)), None)
+        if st is not None:
+            break
     if st is None:
         return False
     p.stage = target
@@ -114,6 +123,12 @@ def check_evolution(p) -> bool:
                 slot_obj.rank = old.rank
                 slot_obj.unlocked = old.unlocked
                 slot_obj.cooldown_remaining = old.cooldown_remaining
+                # Linea Pichu ("keep_choice"): la variante resta quella con lo
+                # stesso indice (stile dell'ultimate), senza una nuova scelta.
+                if (st.get("keep_choice") and old.chosen is not None
+                        and old.chosen in old.upgrades and slot_obj.upgrades):
+                    i = min(old.upgrades.index(old.chosen), len(slot_obj.upgrades) - 1)
+                    slot_obj.chosen = slot_obj.upgrades[i]
                 # La vecchia variante era gia' scelta (es. la R fissa di Scyther
                 # al liv.8) ma la forma nuova ha solo varianti: si sceglie di nuovo.
                 if (old.chosen is not None and slot_obj.chosen is None

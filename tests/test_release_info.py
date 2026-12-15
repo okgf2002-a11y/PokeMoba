@@ -20,29 +20,29 @@ def test_versione_fuori_serie(bad):
         R.build_of(bad)
 
 
-def test_serie_33_parte_da_zero():
-    # 3.3.0 = build 13: piu' alta dell'ultima della serie 3.2 (3.2.2 = 12),
+def test_serie_34_parte_da_zero():
+    # 3.4.0 = build 15: piu' alta dell'ultima della serie 3.3 (3.3.1 = 14),
     # cosi' gli exe installati la vedono come aggiornamento.
-    assert version.SERIES == "3.3"
-    assert version.name_of(13) == "3.3.0"
-    assert R.build_of("3.3.0") == 13 and R.build_of("3.3.1") == 14
+    assert version.SERIES == "3.4"
+    assert version.name_of(15) == "3.4.0"
+    assert R.build_of("3.4.0") == 15 and R.build_of("3.4.1") == 16
 
 
 def test_ricostruzione_tiene_il_nome(monkeypatch):
-    # Una build ricostruita (es. 14 = 3.3.0 ricostruita): l'updater la vede
-    # (14 > 13) ma il nome non cambia, e la patch dopo slitta di uno.
-    monkeypatch.setattr(version, "REBUILDS", (14,))
-    assert version.name_of(13) == version.name_of(14) == "3.3.0"
-    assert R.build_of("3.3.0") == 14
-    assert R.build_of("3.3.1") == 15 and version.name_of(15) == "3.3.1"
+    # Una build ricostruita (es. 16 = 3.4.0 ricostruita): l'updater la vede
+    # (16 > 15) ma il nome non cambia, e la patch dopo slitta di uno.
+    monkeypatch.setattr(version, "REBUILDS", (16,))
+    assert version.name_of(15) == version.name_of(16) == "3.4.0"
+    assert R.build_of("3.4.0") == 16
+    assert R.build_of("3.4.1") == 17 and version.name_of(17) == "3.4.1"
 
 
 def test_nome_release_delle_ricostruzioni(monkeypatch):
     # Su GitHub le ricostruzioni dicono la build; la Release originale e le patch no.
-    monkeypatch.setattr(version, "REBUILDS", (14,))
-    assert version.release_name_of(13) == "3.3.0"
-    assert version.release_name_of(14) == "3.3.0 (build 14)"
-    assert version.release_name_of(15) == "3.3.1"
+    monkeypatch.setattr(version, "REBUILDS", (16,))
+    assert version.release_name_of(15) == "3.4.0"
+    assert version.release_name_of(16) == "3.4.0 (build 16)"
+    assert version.release_name_of(17) == "3.4.1"
 
 
 def test_info_dalla_voce_in_cima(tmp_path):

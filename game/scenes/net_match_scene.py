@@ -19,7 +19,7 @@ from engine.vec import Vec2
 from engine.vision import VisionSystem
 from net.validation import allowed_map, valid_roster_index
 
-from .. import hud, mag_fx, scy_fx
+from .. import hud, mag_fx, pika_fx, scy_fx
 from ..camera import Camera
 from ..fx import type_color
 from .. import keybinds, match_ui, target_pick
@@ -318,6 +318,15 @@ class NetMatchScene(MatchMenuMixin):
         me = self.world.get(self.your_id)
         return me is not None and me.pos.dist(self.base) <= config.SHOP_RANGE
 
+    def _pika_view(self):
+        """Linea Pichu: oggetto minimo per pika_fx.style_rows (moveset mostrato,
+        evoluzioni del JSON), oppure None per le altre linee."""
+        if self.pdef.passive not in pika_fx.PIKA_PASSIVES:
+            return None
+        from types import SimpleNamespace
+        return SimpleNamespace(moveset=self.disp_moveset, evolutions=self.pdef.evolutions,
+                               passive_id="guanceelettriche")
+
     def _pending(self):
         h = self.world.hud
         if not h:
@@ -604,7 +613,9 @@ class NetMatchScene(MatchMenuMixin):
         pend = [sl for sl in pend if self.disp_moveset.get(sl) and self.disp_moveset[sl].upgrades]
         if pend:
             near = self._near_base()
-            sizes = [hud.choice_size(sl, self.disp_moveset[sl].upgrades[:2]) for sl in pend]
+            pika = self._pika_view()   # linea Pichu: stile dell'ultimate con le 3 forme
+            sizes = [pika_fx.choice_size(pika) if (pika is not None and sl == "R")
+                     else hud.choice_size(sl, self.disp_moveset[sl].upgrades[:2]) for sl in pend]
             anchors = [self._bar.slot_rects[sl].centerx for sl in pend]
             bottom = self._bar.rect.y - (30 if h["points"] > 0 else 8)
             for k, (sl, r) in enumerate(zip(pend, hud.layout_popups(sizes, anchors, bottom,
@@ -615,8 +626,11 @@ class NetMatchScene(MatchMenuMixin):
                     title, col = f"Evolvi {sl} - clic o 1/2", hud.GOLD
                 else:
                     title, col = f"Evolvi {sl} - clic", hud.GOLD
-                rows = hud.draw_choice(surface, r, title, self.disp_moveset[sl].upgrades[:2],
-                                       type_color, near, col)
+                if pika is not None and sl == "R":
+                    rows = pika_fx.draw_style_choice(surface, r, pika, near, type_color, hud)
+                else:
+                    rows = hud.draw_choice(surface, r, title, self.disp_moveset[sl].upgrades[:2],
+                                           type_color, near, col)
                 slot = "QWER".index(sl)
                 self._choice_rects += [(rr, slot, i) for i, rr in enumerate(rows)]
         top = hud.CENTER_Y

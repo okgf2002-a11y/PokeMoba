@@ -70,7 +70,7 @@ def sprite_credits() -> dict:
 def credit_lines():
     lines = list(INTRO)
     for dex, c in sorted(sprite_credits().items()):
-        lines.append(("t", f"  #{int(dex):<4} {c['name']:<12} {', '.join(c['authors'])}"
+        lines.append(("t", f"  #{int(c.get('dex', dex)):<4} {c['name']:<12} {', '.join(c['authors'])}"
                       + (f"  [{c['role']}]" if c.get("role") else "")))
     lines += SPRITES_END
     credits = A.load_credits()

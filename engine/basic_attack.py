@@ -281,6 +281,7 @@ class BasicAttackMixin:
         self._octi_after_aa(u, tgt, snap, dmg)   # munizioni: Ghiaccio, Fuoco, Erba
         self._scy_after_aa(u, tgt)    # Doppiocolpo, Chele d'Acciaio, Asce di Pietra, Spaccaroccia
         self._incin_after_aa(u, tgt)  # Corsa alle Corde: stordimento del colpo potenziato
+        self._pika_after_aa(u, tgt)   # Statico, Guance Elettriche (linea Pichu)
         self._spirit_wander(u, tgt)   # Spirito Vagante (Spiritomb)
         self._cute_charm(u, tgt)      # Incantevole (Sylveon)
 

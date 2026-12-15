@@ -32,6 +32,7 @@ from .noivern import ECHO_ID
 from .mienshao import PROJ_SHAPES
 from .venomoth import MOTH_PASSIVES
 from .delibird import DELI_PASSIVES
+from .pikachu import PIKA_PASSIVES
 from .item_effects import (ACRO_SLOW, EVERSTONE_XP, EVERSTONE_XP_LEVEL, EVIOLITE_MULT,
                            SNOWBALL_TEN, ItemEffectsMixin, cdr_to_haste)
 from .bot_plan import BotPlanMixin
@@ -91,6 +92,16 @@ SHEDINJA_DEX = 292
 # Tipi superefficaci contro Coleottero/Spettro: bucano la Magidifesa (letali).
 _SHEDINJA_WEAK = {"Fire", "Flying", "Rock", "Ghost", "Dark"}
 FORZABRUTA_WILD_MULT = 1.30   # ForzaBruta (Totodile): danno ai neutrali
+def _upgrade_levels(p) -> dict:
+    """Livello a cui si offre il potenziamento di ogni slot: Q5/W6/E7/R8, salvo
+    un "upgrade_levels" in una voce delle evoluzioni (linea Pichu: Q/W/E al 4)."""
+    for st in p.evolutions or ():
+        ul = st.get("upgrade_levels")
+        if ul:
+            return {**SLOT_UPGRADE_LEVEL, **ul}
+    return SLOT_UPGRADE_LEVEL
+
+
 def _src_name(u) -> str:
     """Nome leggibile di chi infligge danno (riepilogo della morte)."""
     if isinstance(u, Pokemon):
@@ -194,7 +205,11 @@ CAST_ANIMS = {"projectile": "Shoot", "bubble": "Shoot",
             "kleaaxe": "Attack", "kleachop": "Charge", "kleasmash": "Charge",
             "incinkick": "Double", "incinfang": "Attack", "incincross": "Swing",
             "incinbully": "Charge", "incinropes": "Hop", "incinlariat": "Rotate",
-            "incingrab": "Swing"}
+            "incingrab": "Swing",
+            "pikabolt": "Shock", "pikawave": "Shock", "pikathunder": "Charge",
+            "pikatail": "Attack", "pikadash": "Attack", "pikavolt": "Attack",
+            "pikabeam": "Charge", "pikadischarge": "Shock", "pikazap": "Shoot",
+            "pikasurf": "Rotate", "pikapsychic": "Charge"}
 
 class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsMixin, BotPlanMixin,
             BotUtilityMixin, SurrenderMixin, SealsMixin, HighDenMixin):
@@ -1328,6 +1343,9 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         if attacker.passive_id in MOTH_PASSIVES:
             # Scaglie Velenose (Venonat/Venomoth): scaglie a distanza, danno speciale.
             return self._moth_aa_power(attacker) * self._seal_power(attacker), True
+        if attacker.passive_id in PIKA_PASSIVES:
+            # Linea Pichu: scintille elettriche, danno speciale (Att. Sp.).
+            return self._pika_aa_power(attacker) * self._seal_power(attacker), True
         if attacker.passive_id in DELI_PASSIVES:
             # Pacco in Arrivo / Propulsione Quark: palle di neve e getti, danno speciale.
             return self._deli_aa_power(attacker) * self._seal_power(attacker), True
@@ -1875,6 +1893,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         self._echo_convert(p)   # Ecolocalizzazione: Attacco degli oggetti -> Att. Sp.
         self._moth_convert(p)   # Scaglie Velenose: idem
         self._deli_convert(p)   # Pacco in Arrivo (Delibird): idem
+        p.pika_ball = self._pika_has_ball(p)   # Elettropalla di Pikachu
         p.evio_mult = (EVIOLITE_MULT if "eviolite" in p.items and not self._is_final_form(p)
                        else 1.0)   # Evolcondensa
         self._octi_convert(p)   # linea Remoraid: Att. Sp. degli oggetti -> Attacco
@@ -3983,6 +4002,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             return
         if self._mien_parry(caster, target, mv.shape in PROJ_SHAPES):   # Individua
             return
+        if self._pika_lightning_rod(caster, target, mv):   # Parafulmine (Raichu)
+            return
         fx = mv.effects
         power = mv.power_at(rank)
         if power > 0:
@@ -3997,12 +4018,18 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                 # con l'Attacco né con l'AP); niente moltiplicatore SpA. La
                 # categoria (fisica/speciale) decide solo la difesa che la mitiga.
                 raw = power + mv.ratio * caster.eff_defense()
+            elif mv.d.get("scale") == "sp_attack" and isinstance(caster, Pokemon):
+                # Linea Pichu: anche le mosse FISICHE (Codacciaio, Rapidattacco,
+                # Locomovolt) scalano con l'Att. Sp.; la Difesa le mitiga.
+                raw = (power + mv.ratio * caster.eff_sp_attack()) * caster.ability_mult
+                raw *= self._pika_spa_mult(caster)   # Elettropalla di Pikachu, Parafulmine
             else:
                 raw = power + mv.ratio * (caster.eff_sp_attack() if magic
                                           else caster.eff_attack())
                 if magic and isinstance(caster, Pokemon):
                     raw *= caster.ability_mult * self._calm_mult(caster)   # Calmamente
                     raw *= self._spa_down_mult(caster)   # Dragobolide: Att. Sp. ridotta
+                    raw *= self._pika_spa_mult(caster)   # Elettropalla di Pikachu, Parafulmine
             eff = (self.types.moba_multiplier(mv.type, target.types)
                    if isinstance(target, Pokemon) else 1.0)
             eff = self._moth_eff(caster, eff)   # Lentifume' (Venomoth): mai poco efficace
@@ -4047,6 +4074,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             raw *= self._swine_dmg_mult(caster, target, mv)   # Valanga: x2 su chi l'ha colpito
             raw *= self._scy_move_mult(caster, mv, rank)   # Tecnico (Scizor): +40%
             raw *= self._deli_move_mult(caster, target, mv)   # pacchi di Delibird, Liofilizzazione
+            raw *= self._pika_move_mult(caster, target, mv)   # Megavolt sui paralizzati
             raw *= self._sun_mult(caster, mv)   # sole locale (Rocciacalda): Fuoco +30%, Acqua -30%
             raw *= self._item_move_mult(caster, mv, target, eff)   # Scelta, Metronomo, ...
             crit_bonus = HIGH_CRIT_CHANCE if mv.d.get("high_crit") else 0.0
@@ -4095,6 +4123,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         self._sneasel_on_hit(caster, target)   # Arraffalesto, colpo d'agguato di Notte Fonda
         self._swine_on_hit(caster, target, mv)   # Gelo (accumuli), Frana (stordimento)
         self._deli_on_hit(caster, target, mv)    # Propulsione Quark: mossa Elettro subita
+        self._pika_on_hit(caster, target, mv)    # Guance Elettriche: +10 a colpo su un Pokémon
 
     def _apply_hit_effects(self, caster, target, fx) -> None:
         """Controlli e debuff di una mossa sul Pokémon colpito."""
@@ -4535,6 +4564,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             p.ghost = p.sky_rush_until > now   # Mega Rayquaza
             if p.ghost:
                 speed *= config.SKY_RUSH_SPEED
+            elif p.pika_surf:
+                p.ghost = True   # Surfasfalto (Raichu di Alola): attraversa le unità
             for h in speed_hooks:   # Distortozona, Scia Ghiacciata...
                 m = h(p)
                 if m != 1.0:
@@ -4571,7 +4602,9 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             if stone and "R" in p.pending_choices and rms is not None and rms.chosen is None:
                 p.pending_choices.remove("R")
                 p.offered_slots.discard("R")
-            for slot, lvl in (SLOT_UPGRADE_LEVEL.items() if p.level >= 5 else ()):
+            # Linea Pichu: potenziamenti di Q/W/E tutti al liv.4 ("upgrade_levels").
+            lv_table = _upgrade_levels(p)
+            for slot, lvl in (lv_table.items() if p.level >= min(lv_table.values()) else ()):
                 if stone and slot == "R":
                     continue
                 if p.level >= lvl and slot not in p.offered_slots:

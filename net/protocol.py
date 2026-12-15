@@ -29,13 +29,15 @@ from __future__ import annotations
 import math
 import struct
 
-PROTO_VERSION = 9       # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
+PROTO_VERSION = 11      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
                         # 6: ping e chat rapida di squadra (R_TEAM), resa (ACT_SURRENDER)
                         # 7: custodi della tana alta (neutrali e minion nuovi, Chiave Regi),
                         #    via dallo snapshot lo stato della tana di Arceus
                         # 8: lumi (K_WARD), slot visione (ACT_VISION, ACT_TRINKET),
                         #    punto mirato in ACT_USE
                         # 9: stato visivo a differenze
+                        # 10: stato visivo sul canale state (S_VIS) con numero, base e conferma
+                        # 11: eventi FX compatti (campi e testi a tabella, numeri corti)
 
 # --- data channel -------------------------------------------------------------
 CH_STATE = 0
@@ -46,8 +48,10 @@ HEARTBEAT = 0x01        # trasporto: tiene viva la connessione (filtrato da rtc.
 
 # canale state
 C_INPUT = 0x10          # client -> host: comandi non confermati (ridondanti) + ack snapshot
+                        # e ack dello stato visivo
 S_SNAP = 0x20           # host -> client: snapshot (delta; keyframe sul canale reliable)
 S_FX = 0x21             # host -> client: eventi visivi cosmetici (persi = pazienza)
+S_VIS = 0x22            # host -> client: stato visivo a differenze (come R_VIS, vedi pack_vis)
 
 # canale reliable
 R_HELLO = 0x40          # client -> host: versione protocollo + nome + avatar
@@ -290,13 +294,14 @@ def msg_type(data) -> int:
 # ==================================================================================
 # CANALE STATE
 # ==================================================================================
-def enc_input(ack_snap, cmds) -> bytes:
+def enc_input(ack_snap, cmds, ack_vis=None) -> bytes:
     """ack_snap: ultimo snapshot applicato (None = nessuno ancora).
     cmds: lista di dict {seq, kind, ...} NON ancora confermati, dal più vecchio.
     Ogni pacchetto li ripete tutti: se un pacchetto si perde, il successivo
     porta gli stessi comandi e l'host scarta quelli già applicati."""
     cmds = cmds[-MAX_CMDS_PER_INPUT:]
-    w = Writer().u8(C_INPUT).u8(0 if ack_snap is None else 1).u16(ack_snap or 0).u8(len(cmds))
+    flags = (0 if ack_snap is None else 1) | (0 if ack_vis is None else 2)
+    w = Writer().u8(C_INPUT).u8(flags).u16(ack_snap or 0).u16(ack_vis or 0).u8(len(cmds))
     for c in cmds:
         k = c["kind"]
         w.u16(c["seq"]).u8(k)
@@ -315,8 +320,9 @@ def enc_input(ack_snap, cmds) -> bytes:
 
 def dec_input(data) -> dict:
     r = Reader(data); r.u8()
-    has_ack = r.u8() & 1
+    flags = r.u8()
     ack = r.u16()
+    ack_vis = r.u16()
     n = r.u8()
     if n > MAX_CMDS_PER_INPUT:
         raise ProtocolError("troppi comandi")
@@ -338,7 +344,8 @@ def dec_input(data) -> dict:
         else:
             raise ProtocolError(f"comando sconosciuto {k}")
         cmds.append(c)
-    return {"ack": ack if has_ack else None, "cmds": cmds}
+    return {"ack": ack if flags & 1 else None, "ack_vis": ack_vis if flags & 2 else None,
+            "cmds": cmds}
 
 
 # --- snapshot ------------------------------------------------------------------------
@@ -392,32 +399,11 @@ def _r_hud(r):
     return tuple(out)
 
 
-def enc_snapshot(seq, tick, ents, glob, hud, me, base=None) -> bytes:
-    """Codifica uno snapshot. base = Frame confermato dal client (None = keyframe).
-
-    DELTA ENCODING: per ogni entità si scrivono solo i gruppi di campi cambiati
-    rispetto alla base; le entità uguali non si scrivono affatto; quelle che
-    nella base c'erano e ora no finiscono nella lista "rimosse"."""
-    key = base is None
-    flags = F_KEYFRAME if key else 0
-    if key or glob != base.glob:
-        flags |= F_GLOBAL
-    if hud is not None and (key or hud != base.hud):
-        flags |= F_HUD
-    if me is not None:
-        flags |= F_ME
-    w = Writer().u8(S_SNAP).u16(seq).u16(0 if key else base.seq).u8(flags).u32(tick)
-    if flags & F_ME:
-        x, y, spd, mf, aseq, atick = me
-        w.i16(x).i16(y).u16(spd).u8(mf).u16(aseq).u32(atick)
-    if flags & F_GLOBAL:
-        w.u16(glob[0]).u16(glob[1]).i8(glob[2]).u8(glob[3])
-    if flags & F_HUD:
-        _w_hud(w, hud)
-
+def _ents_block(ents, bents) -> bytes:
+    """Parte delle entità di uno snapshot: aggiornate (solo i gruppi di campi
+    cambiati rispetto a `bents`) e rimosse."""
     upd = Writer()
     n_upd = 0
-    bents = {} if key else base.ents
     for eid, e in ents.items():
         b = bents.get(eid)
         if b is None or b[E_KIND] != e[E_KIND]:
@@ -451,11 +437,49 @@ def enc_snapshot(seq, tick, ents, glob, hud, me, base=None) -> bytes:
             upd.u8(e[E_TEAM]).u16(e[E_EXTRA])
         n_upd += 1
     removed = [eid for eid in bents if eid not in ents]
-    w.u16(n_upd)
+    w = Writer().u16(n_upd)
     w.b += upd.b
     w.u16(len(removed))
     for eid in removed:
         w.u16(eid)
+    return bytes(w.b)
+
+
+def enc_snapshot(seq, tick, ents, glob, hud, me, base=None, blocks=None) -> bytes:
+    """Codifica uno snapshot. base = Frame confermato dal client (None = keyframe).
+    blocks: dict facoltativo, valido per UN solo giro di invio, dove la parte delle
+    entità si ricorda per (base, stato): i compagni di squadra che hanno confermato
+    lo stesso snapshot ricevono le stesse differenze, calcolate una volta sola.
+
+    DELTA ENCODING: per ogni entità si scrivono solo i gruppi di campi cambiati
+    rispetto alla base; le entità uguali non si scrivono affatto; quelle che
+    nella base c'erano e ora no finiscono nella lista "rimosse"."""
+    key = base is None
+    flags = F_KEYFRAME if key else 0
+    if key or glob != base.glob:
+        flags |= F_GLOBAL
+    if hud is not None and (key or hud != base.hud):
+        flags |= F_HUD
+    if me is not None:
+        flags |= F_ME
+    w = Writer().u8(S_SNAP).u16(seq).u16(0 if key else base.seq).u8(flags).u32(tick)
+    if flags & F_ME:
+        x, y, spd, mf, aseq, atick = me
+        w.i16(x).i16(y).u16(spd).u8(mf).u16(aseq).u32(atick)
+    if flags & F_GLOBAL:
+        w.u16(glob[0]).u16(glob[1]).i8(glob[2]).u8(glob[3])
+    if flags & F_HUD:
+        _w_hud(w, hud)
+
+    bents = {} if key else base.ents
+    if blocks is None:
+        w.b += _ents_block(ents, bents)
+    else:
+        k = (id(bents) if not key else None, id(ents))
+        blk = blocks.get(k)
+        if blk is None:
+            blk = blocks[k] = _ents_block(ents, bents)
+        w.b += blk
     return w.bytes()
 
 
@@ -573,40 +597,124 @@ MAX_NEST = 6
 def _w_any(w, v, depth=0) -> bool:
     """Come _w_value, più dict (chiavi str/int), liste e Vec2. Ciò che non si
     sa rappresentare (oggetti del motore, set) si salta: è solo grafica."""
+    return _any_into(w.b, v, depth)
+
+
+_PK_B = struct.Struct("<B").pack
+_PK_H = struct.Struct("<H").pack
+_PK_i = struct.Struct("<i").pack
+_PK_f = struct.Struct("<f").pack
+_PK_TT = struct.Struct("<BB").pack
+_B_NONE, _B_TRUE, _B_FALSE = bytes([_T_NONE]), bytes([_T_TRUE]), bytes([_T_FALSE])
+_B_INT, _B_FLOAT, _B_STR = bytes([_T_INT]), bytes([_T_FLOAT]), bytes([_T_STR])
+_B_DICT, _B_LIST, _B_VEC = bytes([_T_DICT]), bytes([_T_LIST]), bytes([_T_VEC])
+_B_KSTR, _B_KINT = b"\x00", b"\x01"
+_I32_MIN, _I32_MAX = -2**31, 2**31 - 1
+
+
+def _is_nums(v) -> bool:
+    """Tupla/lista corta di soli numeri (si scrive come _T_NUMS)."""
+    if len(v) > 8:
+        return False
+    for x in v:
+        t = type(x)
+        if t is not int and t is not float and (
+                not isinstance(x, (int, float)) or isinstance(x, bool)):
+            return False
+    return True
+
+
+def _any_into(b, v, depth) -> bool:
+    """_w_any scritto direttamente in un bytearray (stato visivo: ogni tick, per
+    ogni giocatore). Stessi byte della versione con un Writer per valore: ciò che
+    non si sa scrivere non lascia traccia (si tronca)."""
     if depth > MAX_NEST:
         return False
-    if isinstance(v, dict):
-        items = []
-        for k, x in v.items():
-            if not isinstance(k, (str, int)) or isinstance(k, bool):
-                continue
-            xw = Writer()
-            if _w_any(xw, x, depth + 1):
-                items.append((k, xw.b))
-        w.u8(_T_DICT).u16(len(items))
-        for k, xb in items:
-            if isinstance(k, str):
-                w.u8(0).s(k, 48)
-            else:
-                w.u8(1).i32(k)
-            w.b += xb
+    t = type(v)
+    if t is float:
+        b += _B_FLOAT
+        b += _PK_f(v)
         return True
-    if isinstance(v, (list, tuple)) and not (
-            len(v) <= 8 and all(isinstance(x, (int, float)) and not isinstance(x, bool)
-                                for x in v)):
-        parts = []
+    if t is int:
+        b += _B_INT
+        b += _PK_i(_I32_MIN if v < _I32_MIN else _I32_MAX if v > _I32_MAX else v)
+        return True
+    if t is str:
+        data = v.encode("utf-8")[:64]
+        b += _B_STR
+        b += _PK_B(len(data))
+        b += data
+        return True
+    if t is bool:
+        b += _B_TRUE if v else _B_FALSE
+        return True
+    if v is None:
+        b += _B_NONE
+        return True
+    if t is dict or isinstance(v, dict):
+        b += _B_DICT
+        at = len(b)
+        b += b"\x00\x00"
+        n = 0
+        d1 = depth + 1
+        for k, x in v.items():
+            tk = type(k)
+            mark = len(b)
+            if tk is str:
+                kd = k.encode("utf-8")[:48]
+                b += _B_KSTR
+                b += _PK_B(len(kd))
+                b += kd
+            elif tk is int or (isinstance(k, int) and not isinstance(k, bool)):
+                b += _B_KINT
+                b += _PK_i(max(_I32_MIN, min(_I32_MAX, int(k))))
+            elif isinstance(k, str):
+                kd = (k or "").encode("utf-8")[:48]
+                b += _B_KSTR
+                b += _PK_B(len(kd))
+                b += kd
+            else:
+                continue
+            if _any_into(b, x, d1):
+                n += 1
+            else:
+                del b[mark:]
+        b[at:at + 2] = _PK_H(n & 0xFFFF)
+        return True
+    if t is list or t is tuple or isinstance(v, (list, tuple)):
+        if _is_nums(v):
+            if t is not list and t is not tuple and hasattr(v, "x") and hasattr(v, "y"):
+                b += _B_VEC                      # tupla con nome (x, y): come prima
+                b += _PK_f(float(v.x))
+                b += _PK_f(float(v.y))
+                return True
+            b += _PK_TT(_T_NUMS, len(v))
+            for x in v:
+                b += _PK_f(float(x))
+            return True
+        b += _B_LIST
+        at = len(b)
+        b += b"\x00\x00"
+        n = 0
+        d1 = depth + 1
         for x in v:
-            xw = Writer()
-            if _w_any(xw, x, depth + 1):
-                parts.append(xw.b)
-        w.u8(_T_LIST).u16(len(parts))
-        for xb in parts:
-            w.b += xb
+            mark = len(b)
+            if _any_into(b, x, d1):
+                n += 1
+            else:
+                del b[mark:]
+        b[at:at + 2] = _PK_H(n & 0xFFFF)
         return True
     if hasattr(v, "x") and hasattr(v, "y") and not isinstance(v, (int, float, str)):
-        w.u8(_T_VEC).f32(v.x).f32(v.y)
+        b += _B_VEC
+        b += _PK_f(float(v.x))
+        b += _PK_f(float(v.y))
         return True
-    return _w_value(w, v)
+    w = Writer()                    # sottoclassi di int/float/str e casi rari
+    if _w_value(w, v):
+        b += w.b
+        return True
+    return False
 
 
 def _r_any(r, depth=0):
@@ -630,8 +738,11 @@ def _r_any(r, depth=0):
     return _r_value(r)
 
 
-# STATO VISIVO A DIFFERENZE (R_VIS, canale reliable: ordinato e senza perdite, quindi
-# la base è sempre l'ultimo pacchetto mandato e non serve nessuna conferma).
+# STATO VISIVO A DIFFERENZE. Di solito viaggia sul canale state (S_VIS), che non
+# ritrasmette: ogni pacchetto ha un numero (vseq) e porta le differenze rispetto a uno
+# stato già CONFERMATO dal client (base, ack in C_INPUT), così un pacchetto perso non
+# rompe i successivi e l'host lo ripete finché non arriva la conferma. Lo stato intero
+# (full) e le differenze troppo grandi vanno sul reliable (R_VIS), stesso formato.
 # Lo stato si divide in VOCI indipendenti, ognuna già in byte: una per chiave, e una
 # per sotto-chiave nei dizionari grandi di VIS_SPLIT (una unità, un campo del proprio
 # Pokémon, una riga del tabellone). Si mandano solo le voci cambiate e quelle sparite.
@@ -646,13 +757,13 @@ def vis_items(state: dict) -> dict:
         if k in VIS_SPLIT:
             subs = v.items() if isinstance(v, dict) else enumerate(v)     # lista: indice
             for sk, x in subs:
-                w = Writer()
-                if _w_any(w, x, 2):
-                    out[(k, sk)] = bytes(w.b)
+                b = bytearray()
+                if _any_into(b, x, 2):
+                    out[(k, sk)] = bytes(b)
         else:
-            w = Writer()
-            if _w_any(w, v, 1):
-                out[(k, None)] = bytes(w.b)
+            b = bytearray()
+            if _any_into(b, v, 1):
+                out[(k, None)] = bytes(b)
     return out
 
 
@@ -684,8 +795,9 @@ def _r_vis_path(r):
     return k, (r.s() if t == _VIS_STR else r.i32())
 
 
-def pack_vis(changed, removed, full=False) -> bytes:
-    w = Writer().u8(R_VIS).u8(1 if full else 0).u16(len(changed))
+def pack_vis(changed, removed, full=False, vseq=0, base=0, state=False) -> bytes:
+    w = (Writer().u8(S_VIS if state else R_VIS).u8(1 if full else 0)
+         .u16(vseq).u16(0 if full else base).u16(len(changed)))
     for path, b in changed:
         _w_vis_path(w, path)
         w.b += b
@@ -700,11 +812,20 @@ def enc_vis(state: dict) -> bytes:
     return pack_vis(*vis_delta(vis_items(state), None), full=True)
 
 
+def peek_vis(data) -> tuple:
+    """(vseq, base, full) di un pacchetto S_VIS / R_VIS."""
+    r = Reader(data); r.u8()
+    full = bool(r.u8())
+    return r.u16(), r.u16(), full
+
+
 def dec_vis(data, prev: dict | None = None) -> dict:
-    """Nuovo stato visivo: `prev` (l'ultimo ricevuto, che non si tocca) più le
+    """Nuovo stato visivo: `prev` (lo stato base, che non si tocca) più le
     differenze del pacchetto. Le voci non cambiate restano gli stessi oggetti."""
     r = Reader(data); r.u8()
-    out = {} if r.u8() else dict(prev or {})
+    full = r.u8()
+    r.u16(); r.u16()
+    out = {} if full else dict(prev or {})
     copied = set()
 
     def sub(k):
@@ -736,43 +857,251 @@ def dec_vis(data, prev: dict | None = None) -> dict:
     return out
 
 
+# Gli eventi FX sono dict piccoli e ripetitivi (30 Hz, attacchi base in più copie):
+# invece di nome del campo + valore a larghezza fissa si scrive
+# - il campo come 1 byte (indice in FX_KEYS; 0xFF + testo se non è in elenco);
+# - i testi frequenti come 1 byte (FX_STRS), quelli già scritti nello STESSO pacchetto
+#   come riferimento, gli altri per intero (e da lì in poi sono riferibili);
+# - gli interi a lunghezza variabile (zigzag), i decimali e le coppie (punti, direzioni)
+#   in 1/128 di casella su 16 bit: è solo grafica. Fuori scala si torna a f32.
+# Le tabelle si ALLUNGANO soltanto in coda: host e client devono avere la stessa.
+(_FX_NONE, _FX_TRUE, _FX_FALSE, _FX_INT, _FX_F32, _FX_Q, _FX_STR, _FX_SREF, _FX_SKNOWN,
+ _FX_NUMS, _FX_QNUMS, _FX_QPAIR) = range(12)
+FX_Q = 128                  # passo dei decimali: 1/128 (coordinate in caselle, direzioni)
+FX_Q_REL = 0.002            # un decimale isolato si arrotonda solo se l'errore è < 0,2%
+_FX_KEY_TEXT = 0xFF
+FX_KEYS = (
+    'rid', 'kind', 'a', 'b', 'big', 'c', 'team', 'melee', 'eid', 'mtype', 'src', 'fx',
+    'anim', 'aa', 'wu', 'cy', 'hit', 'move', 'aa_rel', 'tgt', 'spd', 'dmg', 'crit', 'who',
+    'radius', 'g', 'aa_cancel', 'dir', 'color', 'o', 'range', 'angle', 'hit_id', 'hits',
+    'web', 'pack', 'anim_speed', 'eid2', 'charge', 'stacks', 'dur', 'shock', 'burst',
+    'fire', 'delay', 'pts', 'sign', 'stun', 'sweet', 't', 'explosive', 'miss', 'sneak',
+    'to', 'wall', 'i', 'allies', 'ally', 'ambush', 'amount', 'at', 'attract', 'back',
+    'bloom', 'born', 'bubble', 'bud', 'bulk', 'caster_id', 'category', 'cdr', 'circle',
+    'cleared', 'cone', 'done', 'double', 'emp', 'end', 'extra', 'flame', 'foe', 'form',
+    'gap', 'id', 'interval', 'land', 'left', 'lvl', 'mult', 'mv', 'n', 'name', 'next',
+    'off', 'owner', 'pid', 'poison', 'pos', 'powder', 'power', 'projectile', 'push',
+    'rank', 'ret', 'second', 'seed', 'shape', 'speed', 'start', 'storm', 'strike',
+    'target_id', 'tele', 'tgt_id', 'total', 'tower', 'tx', 'ty', 'type', 'win', 'wind',
+    'z',
+)
+FX_STRS = (
+    # tipi di evento
+    'minion_shot', 'attack', 'aa_hit', 'unit_death', 'tower_shot', 'gold', 'projectile',
+    'area', 'buff', 'cone', 'dash', 'rockspike', 'ward_place', 'spiritburst', 'hit',
+    'spiritbeamhit', 'arcbubble', 'beam', 'spiritbind', 'zone', 'pillar', 'pillarbreak',
+    'ward_sweep', 'wishcast', 'wishheal', 'spiritpick', 'spiritwarp', 'ward_hit', 'miss',
+    'knockup', 'ward_break', 'absorb', 'blink', 'charm', 'dive', 'endure', 'freeze',
+    'futuremark', 'legionally', 'legioncast', 'legionfear', 'link', 'memento',
+    'mementocurse', 'painlink', 'painsplit', 'shake', 'spiritawaken', 'starhit', 'sync',
+    'thunderstrike', 'vortex',
+    # tipi Pokémon e pose
+    'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground',
+    'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy',
+    'Attack', 'Shoot', 'Rotate', '', 'Hop', 'Swing', 'Strike', 'Rumble', 'Charge', 'Hurt',
+    'Sleep', 'Twirl', 'Walk', 'white', 'red',
+    # effetti e mosse più frequenti (misurati in partite 5v5 di bot)
+    'slash', 'florshot', 'totonip', 'ninclaw', 'venomshot', 'octishot', 'magshot',
+    'gastorb', 'florseed', 'florstorm', 'spiritshot', 'psyshot', 'owlarrow', 'steelshot',
+    'delisnow', 'octimuzzle', 'florpick', 'octihit', 'snvleaf', 'magbolthit',
+    'totowatergun', 'charember', 'scyfury', 'polibubble', 'chargedust', 'iceshard',
+    'sleevewhip', 'flashcannon', 'gastlick', 'scyslash', 'mothsilver', 'flamecharge',
+    'charflamethrower', 'agitate', 'incinerate', 'ninscratch', 'totohydropump', 'poliarc',
+    'deligiftthrow', 'deligiftopen', 'owlgigadrain', 'octazooka', 'bodyslam', 'polimud',
+    'mothpsybeam', 'octilock', 'mothgust', 'sweetspot', 'tackle', 'scywing', 'psybeam',
+    'psycast', 'psyburst', 'snvvinelash', 'florwilt', 'peck', 'mothgustdash',
+    'florges_seed', 'scratch', 'florges_petalblizzard', 'watergun', 'lick',
+    'venomoth_silverwind', 'deli_present', 'scyther_furycutter2', 'hydropump',
+    'florges_roots', 'mudshot', 'venomoth_psybeam', 'venomoth_gust', 'octillery_watergun',
+    'octillery_burst', 'gigadrain', 'florges_quickbloom', 'octillery_octazooka',
+    'confusion', 'scyther_furycutter', 'ember', 'dragontail', 'wrap', 'vinelash',
+    'leafage', 'smackdown', 'takedown', 'iceshardplus', 'bubble', 'deli_fly',
+    'incinerateplus', 'shadowball', 'ancientpower', 'flashcannonlong',
+    'scyther_wingattack', 'energyball', 'curse_hit', 'tailwhip', 'hammerarm',
+    'thundershock', 'fakeout', 'moonblast', 'quickattack', 'hydropulse',
+)
+_FX_KEY_ID = {k: i for i, k in enumerate(FX_KEYS)}
+_FX_STR_ID = {v: i for i, v in enumerate(FX_STRS)}
+assert len(FX_KEYS) < _FX_KEY_TEXT and len(FX_STRS) <= 256 and len(_FX_KEY_ID) == len(FX_KEYS) \
+    and len(_FX_STR_ID) == len(FX_STRS)
+_FX_MAX_REFS = 256          # testi riferibili per pacchetto
+
+
+def _w_uvar(w, n):
+    while n >= 0x80:
+        w.b.append((n & 0x7F) | 0x80)
+        n >>= 7
+    w.b.append(n)
+
+
+def _r_uvar(r):
+    n = shift = 0
+    for _ in range(5):
+        b = r.u8()
+        n |= (b & 0x7F) << shift
+        if not b & 0x80:
+            return n
+        shift += 7
+    raise ProtocolError("intero troppo lungo")
+
+
+def _fx_q(x):
+    """x in passi di 1/FX_Q, o None se non sta in 16 bit."""
+    if not -256.0 < x < 256.0:            # anche NaN e infiniti
+        return None
+    return round(x * FX_Q)
+
+
+def _w_fx_value(w, v, refs: dict) -> bool:
+    """Un valore di un evento FX; `refs` (testo -> indice) sono i testi già nel pacchetto."""
+    if v is None:
+        w.u8(_FX_NONE)
+    elif v is True:
+        w.u8(_FX_TRUE)
+    elif v is False:
+        w.u8(_FX_FALSE)
+    elif isinstance(v, int):
+        v = max(-2**31, min(2**31 - 1, v))
+        w.u8(_FX_INT)
+        _w_uvar(w, v * 2 if v >= 0 else -v * 2 - 1)        # zigzag: piccoli anche i negativi
+    elif isinstance(v, float):
+        q = _fx_q(v)
+        if q is not None and abs(q / FX_Q - v) <= FX_Q_REL * abs(v):
+            w.u8(_FX_Q).i16(q)
+        else:
+            w.u8(_FX_F32).f32(v)
+    elif isinstance(v, str):
+        if v in _FX_STR_ID:
+            w.u8(_FX_SKNOWN).u8(_FX_STR_ID[v])
+        elif v in refs:
+            w.u8(_FX_SREF).u8(refs[v])
+        else:
+            w.u8(_FX_STR).s(v, 64)
+            if len(refs) < _FX_MAX_REFS:
+                refs[v] = len(refs)
+    elif isinstance(v, (tuple, list)) and len(v) <= 8 and all(
+            isinstance(x, (int, float)) and not isinstance(x, bool) for x in v):
+        qs = [_fx_q(float(x)) for x in v]
+        if None in qs:
+            w.u8(_FX_NUMS).u8(len(v))
+            for x in v:
+                w.f32(x)
+        else:
+            if len(qs) == 2:
+                w.u8(_FX_QPAIR)
+            else:
+                w.u8(_FX_QNUMS).u8(len(qs))
+            for q in qs:
+                w.i16(q)
+    elif hasattr(v, "x") and hasattr(v, "y"):     # Vec2
+        return _w_fx_value(w, (float(v.x), float(v.y)), refs)
+    else:
+        return False
+    return True
+
+
+def _r_fx_value(r, refs: list):
+    t = r.u8()
+    if t == _FX_NONE:
+        return None
+    if t == _FX_TRUE:
+        return True
+    if t == _FX_FALSE:
+        return False
+    if t == _FX_INT:
+        z = _r_uvar(r)
+        return (z >> 1) ^ -(z & 1)
+    if t == _FX_Q:
+        return r.i16() / FX_Q
+    if t == _FX_F32:
+        return r.f32()
+    if t == _FX_STR:
+        v = r.s()
+        if len(refs) < _FX_MAX_REFS:
+            refs.append(v)
+        return v
+    if t == _FX_SREF:
+        i = r.u8()
+        if i >= len(refs):
+            raise ProtocolError("riferimento a un testo FX inesistente")
+        return refs[i]
+    if t == _FX_SKNOWN:
+        i = r.u8()
+        if i >= len(FX_STRS):
+            raise ProtocolError("testo FX sconosciuto")
+        return FX_STRS[i]
+    if t == _FX_QPAIR:
+        return (r.i16() / FX_Q, r.i16() / FX_Q)
+    if t in (_FX_NUMS, _FX_QNUMS):
+        n = r.u8()
+        if n > 8:
+            raise ProtocolError("tupla troppo lunga")
+        if t == _FX_NUMS:
+            return tuple(r.f32() for _ in range(n))
+        return tuple(r.i16() / FX_Q for _ in range(n))
+    raise ProtocolError(f"tipo valore FX sconosciuto {t}")
+
+
+def _enc_fx_event(ev, refs: dict) -> tuple:
+    """(byte dell'evento, testi riferibili dopo l'evento). `refs` non si tocca: se
+    l'evento non entra nel pacchetto si ricodifica nel successivo."""
+    refs = dict(refs)
+    items = []
+    for k, v in ev.items():
+        vw = Writer()
+        if _w_fx_value(vw, v, refs):
+            items.append((k, vw.b))
+    ew = Writer().u8(len(items))
+    for k, vb in items:
+        i = _FX_KEY_ID.get(k)
+        if i is None:
+            ew.u8(_FX_KEY_TEXT).s(k, 32)
+        else:
+            ew.u8(i)
+        ew.b += vb
+    return ew.b, refs
+
+
 def enc_fx(tick, events, limit=MAX_STATE_PACKET) -> list:
     """Eventi FX -> lista di pacchetti, ognuno sotto `limit` byte. I campi con
     valori non rappresentabili (oggetti complessi) si saltano: sono cosmetici."""
     packets = []
-    cur, n = Writer(), 0
+    cur, n, refs = Writer(), 0, {}
+
+    def flush():
+        packets.append(Writer().u8(S_FX).u32(tick).u8(n).bytes() + cur.bytes())
+
     for ev in events:
-        ew = Writer()
-        items = []
-        for k, v in ev.items():
-            vw = Writer()
-            if _w_value(vw, v):
-                items.append((k, vw.b))
-        ew.u8(len(items))
-        for k, vb in items:
-            ew.s(k, 32)
-            ew.b += vb
-        if n and len(cur.b) + len(ew.b) + 6 > limit:
-            packets.append(Writer().u8(S_FX).u32(tick).u8(n).bytes() + cur.bytes())
-            cur, n = Writer(), 0
-        if len(ew.b) + 6 > limit or n >= 255:
+        eb, new_refs = _enc_fx_event(ev, refs)
+        if n and (len(cur.b) + len(eb) + 6 > limit or n >= 255):
+            flush()
+            cur, n, refs = Writer(), 0, {}
+            eb, new_refs = _enc_fx_event(ev, refs)
+        if len(eb) + 6 > limit:
             continue
-        cur.b += ew.b
+        cur.b += eb
+        refs = new_refs
         n += 1
     if n:
-        packets.append(Writer().u8(S_FX).u32(tick).u8(n).bytes() + cur.bytes())
+        flush()
     return packets
 
 
 def dec_fx(data) -> tuple:
     r = Reader(data); r.u8()
     tick = r.u32()
-    out = []
+    out, refs = [], []
     for _ in range(r.u8()):
         ev = {}
         for _ in range(r.u8()):
-            k = r.s()
-            ev[k] = _r_value(r)
+            i = r.u8()
+            if i == _FX_KEY_TEXT:
+                k = r.s()
+            elif i < len(FX_KEYS):
+                k = FX_KEYS[i]
+            else:
+                raise ProtocolError("campo FX sconosciuto")
+            ev[k] = _r_fx_value(r, refs)
         out.append(ev)
     return tick, out
 

@@ -383,6 +383,7 @@ class OnlineMatchScene(NetMatchScene):
         super().draw_fullres(surface, font)
         self._draw_passive(surface, font)
         self._draw_disconnected(surface, font)
+        self._draw_stall(surface)
         if self.slot_panel is not None:
             self.slot_panel.draw(surface, font)
         winner = self.world.winner
@@ -472,6 +473,28 @@ class OnlineMatchScene(NetMatchScene):
             name = self._names.get(eid, "")
             t = font.render(f"{name} DISCONNESSO", True, (250, 120, 110))
             surface.blit(t, (sx - t.get_width() // 2, sy - 70))
+
+    def _draw_stall(self, surface):
+        """Buco di rete: avviso in alto finché l'host non torna a farsi sentire
+        (la partita si dà per persa solo dopo HOST_TIMEOUT)."""
+        quiet = self.session.stall()
+        if not quiet or self.host is not None:
+            return
+        left = max(0, int(C.HOST_TIMEOUT - quiet + 0.999))
+        big = hud.font(18)
+        small = hud.font(13)
+        t1 = big.render(f"Connessione con l'host interrotta da {int(quiet)} s", True, (255, 220, 120))
+        t2 = small.render(f"Riprovo da solo: la partita resta in attesa per altri {left} s",
+                          True, (225, 225, 225))
+        w = max(t1.get_width(), t2.get_width()) + 32
+        panel = pygame.Rect(0, 0, w, t1.get_height() + t2.get_height() + 22)
+        panel.midtop = (surface.get_width() // 2, 64)
+        bg = pygame.Surface(panel.size, pygame.SRCALPHA)
+        bg.fill((20, 16, 12, 215))
+        surface.blit(bg, panel.topleft)
+        pygame.draw.rect(surface, (210, 150, 70), panel, 2)
+        surface.blit(t1, (panel.centerx - t1.get_width() // 2, panel.y + 8))
+        surface.blit(t2, (panel.centerx - t2.get_width() // 2, panel.y + 12 + t1.get_height()))
 
     def _draw_end(self, surface):
         s = self.session

@@ -109,7 +109,8 @@ FLUTE_CD = 90.0
 EVIOLITE_MULT = 1.25       # Evolcondensa: +25% Difesa e Dif. Sp. finche' non e' completamente evoluto
 EVERSTONE_XP = 1.5         # Pietrastante: +50% esperienza...
 EVERSTONE_XP_LEVEL = 15    # ...fino al livello 15
-ORAN_REGEN = 0.003         # Baccarancia: 0,3% HP max/s
+ORAN_REGEN = 0.002         # Baccarancia: 0,2% HP max/s...
+ORAN_UNTIL = 15 * 60.0     # ...fino al minuto 15 (poi solo +100 HP, come il Mielino)
 HONEY_WILD = 1.30          # Mielino: +30% danno ai neutrali...
 HONEY_HEAL = 0.06          # ...ogni neutrale sconfitto cura il 6% HP max...
 HONEY_UNTIL = 15 * 60.0    # ...fino al minuto 15 (poi solo +100 HP)
@@ -154,7 +155,7 @@ SUN_WATER = 0.70           # ...mosse Acqua -30%
 HEAT_FIRE = 1.10           # Rocciacalda: mosse Fuoco del possessore +10%
 # Forme di mossa che colpiscono un solo bersaglio (Sabbia Soffice: -20%; le altre -10%).
 SINGLE_TARGET_SHAPES = {"projectile", "dash", "blink", "chain", "curse", "dashback",
-                        "deligift", "bolt", "leap", "throwback"}
+                        "deligift", "bolt", "leap", "throwback", "pikabolt", "pikazap"}
 
 ITEM_COOLDOWNS = {"weakness_policy": WP_CD, "red_card": REDCARD_CD, "focus_sash": SASH_CD,
                   "mental_herb": MENTAL_CD, "smoke_ball": SMOKE_CD, "eject_button": EJECT_CD,
@@ -614,6 +615,8 @@ class ItemEffectsMixin:
                 return False
             self._consume_item(p, "control_ward")
             return True
+        elif iid == "thunder_stone":   # Pietratuono (linea Pichu): canalizza e poi evolve
+            return self._pika_use_stone(p)
         elif iid == "ether":   # Etere (consumabile): -4 s alle ricariche tranne la R
             for s_, ms in p.moveset.items():
                 if s_ != "R" and ms.cooldown_remaining > 0.0:
@@ -677,7 +680,7 @@ class ItemEffectsMixin:
                           else LEFTOVERS_REGEN)
             if "black_sludge" in items:
                 regen += SLUDGE_REGEN_POISON if "Poison" in p.types else SLUDGE_REGEN
-            if "oran_berry" in items:
+            if "oran_berry" in items and self.time < ORAN_UNTIL:
                 regen += ORAN_REGEN   # Baccarancia
             if "amulet_coin" in items:
                 p.gold += AMULET_GOLD_S * dt   # Monetamuleto: +1 oro/s

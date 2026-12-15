@@ -19,7 +19,7 @@ from engine.wards import SWEEP_RADIUS
 from engine.entities import Core, Pillar, Pokemon, Structure, Unit, Ward
 from engine.grid import (TILE_BUSH, TILE_FLOOR, TILE_JUNGLE_WALL, TILE_LANE,
                          TILE_PUDDLE, TILE_RIVER, TILE_WALL)
-from . import char_fx, deli_fx, spirit_fx
+from . import char_fx, deli_fx, pika_fx, spirit_fx
 from . import (arch_fx, recall_fx, eevee_fx, hatt_fx, mag_fx, mien_fx, noivern_fx,
                flor_fx, incin_fx, moth_fx, octi_fx, scy_fx, swine_fx,
                sneasel_fx, ursa_fx)
@@ -727,6 +727,8 @@ class Renderer:
             return   # linea Litten
         if deli_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, queue):
             return   # linea Delibird (pacco pronto in punta alla corsia)
+        if pika_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, self._aim_lane):
+            return   # linea Pichu
         lane = self._aim_lane
         if shape == "rockwave":   # Rocciotomba: corsia dell'onda + pilastro in fondo
             ex, ey = ox + nx * rng, oy + ny * rng

@@ -106,6 +106,7 @@ LINES: dict[int, tuple[int, str]] = {
     123: (24, "Scyther"),
     725: (25, "Litten"),
     225: (26, "Delibird"),
+    172: (27, "Pichu"),
 }
 
 # --- Forme: dex della forma -> (indice fisso, nome, dex della linea) ----------
@@ -188,6 +189,10 @@ FORMS: dict[int, tuple[int, str, int]] = {
     727:  (75, "Incineroar", 725),
     225:  (76, "Delibird", 225),
     991:  (77, "Ferrosacco", 225),    # forma temporanea (R Paradosso Futuro)
+    172:  (78, "Pichu", 172),
+    25:   (79, "Pikachu", 172),
+    26:   (80, "Raichu", 172),
+    10100: (81, "Raichu di Alola", 172),   # dex della forma regionale (id PokeAPI)
 }
 
 SHEDINJA_DEX = 292                    # p.form == "shedinja" non cambia p.dex
