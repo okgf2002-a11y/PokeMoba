@@ -40,6 +40,7 @@ from .bot_utility import BotUtilityMixin
 from .surrender import SurrenderMixin
 from .high_den import HighDenMixin, is_regi
 from .seals import SealsMixin
+from .flygon import flygon_levitates
 from .lines import LINE_MIXINS, bot_cast_names, hook_names
 from .bot_params import DEFAULT_BOT_PARAMS, BotParams
 from .smite import SmiteMixin, smite_damage
@@ -201,6 +202,9 @@ CAST_ANIMS = {"projectile": "Shoot", "bubble": "Shoot",
             "kommoclaw": "Attack", "kommouppercut": "Swing", "kommodrain": "Double",
             "kommoscales": "Shoot", "kommochallenge": "Charge", "kommorush": "Attack",
             "kommosoul": "Charge", "kommoarena": "Charge",
+            "flygonpit": "Charge", "flygonquake": "Charge", "flygonbite": "Attack",
+            "flygonsonic": "Shoot", "flygondig": "Charge", "flygonwing": "Hop",
+            "flygonstorm": "Charge", "flygontomb": "Charge",
             "pikabolt": "Shock", "pikawave": "Shock", "pikathunder": "Charge",
             "pikatail": "Attack", "pikadash": "Attack", "pikavolt": "Attack",
             "pikabeam": "Charge", "pikadischarge": "Shock", "pikazap": "Shoot",
@@ -1477,6 +1481,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         amount *= self._letters_mult(attacker, target)   # Lettere degli Unown: +3% alle torri
         amount *= self._incin_dmg_mult(attacker)   # Cattivo del Ring: +5% per nemico vicino
         amount *= self._kommo_dmg_mult(attacker, target)   # Codice del Guerriero (Kommo-o)
+        amount *= self._flygon_dmg_mult(attacker, target)   # Spirito del Deserto (Flygon)
         if (isinstance(target, Wild) and isinstance(attacker, Pokemon)
                 and attacker.passive_id == "muta"):
             # Muta (linea Nincada): +70% ai neutrali da Nincada, +30% dopo
@@ -3000,6 +3005,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                 if caster is not None:
                     nh = ae["next_hit"]
                     for e in self._rock_targets(ae["team"], ae["center"], ae["radius"]):
+                        if flygon_levitates(e):
+                            continue   # Levitazione (Vibrava/Flygon): sopra le rocce
                         if now >= nh.get(e.id, -1.0):
                             nh[e.id] = now + ae["interval"]
                             self._hit(caster, ae["mv"], ae["rank"], e)
@@ -4578,6 +4585,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             # Muro di Fumo: raggio visivo ridotto a 3 tile finché si resta nel fumo.
             if not p.is_decoy:
                 p.vision = corvi_vision(p, 3.0 if p.smoke_until > now else 9.0)   # Sguardofermo: +30%
+                if p.sandblind_until > now:   # Tempesta di Sabbia nemica (Flygon): vista a 2 tile
+                    p.vision = min(p.vision, 2.0)
             if p.fear_until > now:
                 speed *= 0.5   # spavento: fuga rallentata del 50%
                 cc = True

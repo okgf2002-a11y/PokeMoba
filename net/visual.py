@@ -23,6 +23,7 @@ from __future__ import annotations
 import dataclasses
 
 from engine.entities import Minion, Pokemon, Ward, Wild
+from engine.flygon import pit_visible
 from engine.lines import net_table
 
 SLOTS = ["Q", "W", "E", "R"]
@@ -41,7 +42,7 @@ LISTS = {
 # Liste che vedono entrambe le squadre (aree d'effetto da evitare, ostacoli...).
 SHARED = net_table("shared")
 # Liste prese a mano in capture_visual (regole di visibilità particolari).
-CUSTOM = ("pain_binds", "wishes", "bear_leaps", "swine_tracks")
+CUSTOM = ("pain_binds", "wishes", "bear_leaps", "swine_tracks", "sand_pits")
 # Tutte le liste che il client riceve (game/online_world.py le tiene in fxs).
 ALL_LISTS = (*LISTS, *SHARED, *CUSTOM)
 # Liste con pos/dir/speed che il client fa avanzare tra un pacchetto e l'altro.
@@ -154,6 +155,12 @@ def capture_team_visual(match, team: int) -> dict:
               for d in getattr(match, "swine_tracks", ()) if d.get("viewer") == team]
     if tracks:
         out["swine_tracks"] = tracks
+    # Fosse di sabbia (linea Trapinch): nei cespugli i nemici non le vedono
+    # finché Spettrosonda o Fiuto non le rivelano.
+    pits = [_clean(d) for d in getattr(match, "sand_pits", ())
+            if pit_visible(d, team, lambda c: seen(c))]
+    if pits:
+        out["sand_pits"] = pits
     # Balzi della linea Teddiursa: l'atterraggio di Luna Piena lo vedono tutti.
     leaps = [_clean(lp) for lp in getattr(match, "bear_leaps", ())
              if lp.get("fx") == "fullmoon" or seen(lp["c"], lp["team"])]

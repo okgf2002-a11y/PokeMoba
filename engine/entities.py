@@ -561,6 +561,13 @@ class Pokemon(Unit):
     kommo_spa_mult: float = 1.0
     kommo_def_mult: float = 1.0
     kommo_spdef_mult: float = 1.0
+    # Linea Trapinch (engine/flygon.py): fosse, Fossa sotto terra, Tempesta di Sabbia.
+    sandblind_until: float = -1.0      # dentro una Tempesta di Sabbia nemica: vista a 2 tile
+    desert_hide: object = None         # Spirito del Deserto: (cx, cy, r) della tempesta, o None
+    flygon_reveal_until: float = -1.0  # ha attaccato: visibile fino a qui
+    flygon_ambush: bool = False        # primo colpo dopo essere sparito: +40%
+    flygon_dig_until: float = -1.0     # sotto terra (Fossa) fino a qui
+    flygon_pitted_until: float = -1.0  # dentro una fossa attiva (per l'HUD e l'IA)
     # Oggetti dell'aggiornamento 3.1 (engine/item_effects.py).
     evio_mult: float = 1.0             # Evolcondensa: x1,25 Dif./Dif. Sp. se non completamente evoluto
     prism_until: float = -1.0          # Squama Bella ricevuta: +vel. d'attacco e +danno agli attacchi base

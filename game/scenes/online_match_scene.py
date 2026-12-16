@@ -338,6 +338,7 @@ class OnlineMatchScene(NetMatchScene):
         me = self.world.get(self.your_id)
         self.renderer.flower_source = lambda: self.world.fxs.flowers
         self.renderer.arena_source = lambda: getattr(self.world.fxs, "kommo_arenas", ())
+        self.renderer.pit_source = lambda: self.world.fxs   # fosse della linea Trapinch
         draw_world_effects(surface, self.camera, self.world, self.world.fxs, self.team,
                            self.vision, self.world.match_time,
                            me.id if me is not None else self.your_id)

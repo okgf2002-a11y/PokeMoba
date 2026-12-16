@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .entities import Structure, Unit, Ward
+from .entities import Pokemon, Structure, Unit, Ward
 from .grid import TILE_BUSH, TILE_PILLAR
 
 _SEEN = (Unit, Structure, Ward)   # chi da' visione (e, da nemico, puo' essere visto)
@@ -96,6 +96,8 @@ class TileMask:
     def __bool__(self) -> bool:
         return bool(self.mask.any())
 
+
+DESERT_SEE = 2.0   # Spirito del Deserto (engine/flygon.py): distanza a cui lo si vede
 
 class VisionSystem:
     def __init__(self, grid):
@@ -210,7 +212,8 @@ class VisionSystem:
             foes.append((e, is_ward))
             key.append((e.id, int(pos.x), int(pos.y),
                         (e.hidden, e.revealed) if is_ward
-                        else (getattr(e, "invisible", False), getattr(e, "agitated", False))))
+                        else (getattr(e, "invisible", False), getattr(e, "agitated", False),
+                              getattr(e, "desert_hide", None) is not None)))
         tiles_changed = self._update_tiles(team, keys)
         foe_sig = (tuple(key), tuple((round(x, 1), round(y, 1), r) for x, y, r in reveals)
                    if reveals else ())
@@ -288,6 +291,15 @@ class VisionSystem:
                 continue
             if getattr(u, "invisible", False):   # Memento: invisibile ai nemici
                 continue
+            dh = getattr(u, "desert_hide", None)
+            if dh is not None:
+                # Spirito del Deserto (Flygon nella sua tempesta): lo vede solo un
+                # Pokémon nemico dentro la tempesta ed entro 2 tile da lui.
+                cx, cy, rr = dh
+                if not any(isinstance(e, Pokemon)
+                           and (e.pos.x - cx) ** 2 + (e.pos.y - cy) ** 2 <= rr * rr
+                           and e.pos.dist(u.pos) <= DESERT_SEE for e in sources):
+                    continue
             bush = int(self._bush[ty, tx])
             if bush and not getattr(u, "agitated", False):
                 if bushes is None:
