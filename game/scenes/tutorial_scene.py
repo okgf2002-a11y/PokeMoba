@@ -26,7 +26,8 @@ STEPS = [
      "Ogni passo si completa da solo quando fai quello che chiede. Premi INVIO per iniziare.",
      None),
     ("Il negozio", "Sei in base: solo qui si compra. Premi P per aprire il negozio, "
-     "clicca un oggetto per comprarlo, poi chiudi con P o ESC.", None),
+     "clicca un oggetto per vedere come si costruisce, poi il pulsante verde "
+     "COMPRA (o doppio clic sull'oggetto). Chiudi con P o ESC.", None),
     ("Muoversi", "Clic DESTRO sul terreno per muoverti. Raggiungi il cerchio dorato "
      "nella radura a nord, dove ti aspettano i manichini.", (21.5, 9.5)),
     ("Attacco base", "Clic SINISTRO su un manichino per attaccarlo. Il tuo Pokemon "
