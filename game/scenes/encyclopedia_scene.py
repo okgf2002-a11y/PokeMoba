@@ -288,6 +288,10 @@ class EncyclopediaScene:
         self.sel = 0
         self.open = None            # linea aperta (scheda) o None (griglia)
         self.scroll = 0
+        self.gscroll = 0            # scorrimento della griglia (px)
+        self._gstep = 94            # altezza di una riga di schede (aggiornata al disegno)
+        self._gpage = 3             # righe visibili (aggiornato al disegno)
+        self._follow = False        # porta in vista la scheda selezionata
         self._canvas = None         # (chiave, Surface, altezza usata)
         self._cards = []
         self._chips = []
@@ -338,7 +342,7 @@ class EncyclopediaScene:
                         continue
                     for r, ro in self._chips:
                         if r.collidepoint(ev.pos):
-                            self.role, self.sel = ro, 0
+                            self.role, self.sel, self.gscroll = ro, 0, 0
                     for r, i in self._cards:
                         if r.collidepoint(ev.pos) and i < len(shown):
                             self.sel = i
@@ -351,6 +355,8 @@ class EncyclopediaScene:
                         self.sel = i
             elif ev.type == pygame.MOUSEWHEEL and self.open is not None:
                 self.scroll -= ev.y * 70
+            elif ev.type == pygame.MOUSEWHEEL:
+                self.gscroll -= ev.y * self._gstep // 2
             elif ev.type == pygame.KEYDOWN:
                 if ev.key == pygame.K_ESCAPE:
                     self._go_back()
@@ -382,24 +388,39 @@ class EncyclopediaScene:
                         opts = [None] + ROLES
                         d = -1 if ev.mod & pygame.KMOD_SHIFT else 1
                         self.role = opts[(opts.index(self.role) + d) % len(opts)]
-                        self.sel = 0
+                        self.sel, self.gscroll = 0, 0
                     elif ev.key == pygame.K_BACKSPACE:
                         self.query = self.query[:-1]
-                        self.sel = 0
+                        self.sel, self.gscroll = 0, 0
                     elif ev.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
                         if shown:
                             self._open(shown[min(self.sel, len(shown) - 1)])
                     elif ev.key == pygame.K_RIGHT:
                         self.sel = min(len(shown) - 1, self.sel + 1)
+                        self._follow = True
                     elif ev.key == pygame.K_LEFT:
                         self.sel = max(0, self.sel - 1)
+                        self._follow = True
                     elif ev.key == pygame.K_DOWN:
                         self.sel = min(len(shown) - 1, self.sel + cols)
+                        self._follow = True
                     elif ev.key == pygame.K_UP:
                         self.sel = max(0, self.sel - cols)
+                        self._follow = True
+                    elif ev.key == pygame.K_PAGEDOWN:
+                        self.sel = min(len(shown) - 1, self.sel + cols * self._gpage)
+                        self._follow = True
+                    elif ev.key == pygame.K_PAGEUP:
+                        self.sel = max(0, self.sel - cols * self._gpage)
+                        self._follow = True
+                    elif ev.key == pygame.K_HOME:
+                        self.sel, self.gscroll = 0, 0
+                    elif ev.key == pygame.K_END:
+                        self.sel = max(0, len(shown) - 1)
+                        self._follow = True
                     elif ev.unicode and ev.unicode.isprintable() and len(self.query) < 16:
                         self.query += ev.unicode
-                        self.sel = 0
+                        self.sel, self.gscroll = 0, 0
 
     def fixed_update(self):
         pass
@@ -453,16 +474,34 @@ class EncyclopediaScene:
         nf = UI.font(max(13, S(16)), bold=True)
         rf = UI.font(max(10, S(12)))
         self._cards = []
+        # area scorrevole: le schede che non entrano si raggiungono con rotella/frecce
+        view = pygame.Rect(0, y0 - S(4), W, H - S(44) - (y0 - S(4)))
+        step = ch + gap
+        rows = (len(shown) + cols - 1) // cols
+        content = rows * step - gap + S(8)
+        max_scroll = max(0, content - view.h)
+        self._gstep = step
+        self._gpage = max(1, view.h // step)
+        if self._follow and shown:
+            top = (self.sel // cols) * step
+            if top - self.gscroll < 0:
+                self.gscroll = top
+            elif top + ch + S(8) - self.gscroll > view.h:
+                self.gscroll = top + ch + S(8) - view.h
+        self._follow = False
+        self.gscroll = max(0, min(self.gscroll, max_scroll))
+        old_clip = surface.get_clip()
+        surface.set_clip(view)
         for i, ln in enumerate(shown):
             cx = x0 + (i % cols) * (cw + gap)
-            cy = y0 + (i // cols) * (ch + gap)
-            if cy + ch > H - S(40):
-                break
+            cy = y0 + (i // cols) * step - self.gscroll
+            if cy + ch < view.top or cy > view.bottom:
+                continue
             rr = pygame.Rect(cx, cy, cw, ch)
             on = i == self.sel
             pygame.draw.rect(surface, UI.SEL if on else UI.CARD, rr, border_radius=8)
             pygame.draw.rect(surface, GOLD if on else UI.CARD_LINE, rr, 1, border_radius=8)
-            self._cards.append((rr, i))
+            self._cards.append((rr.clip(view), i))
             img = portrait(ln.sprite_dir, S(64))
             if img:
                 surface.blit(img, (rr.x + S(10) + (S(64) - img.get_width()) // 2,
@@ -476,10 +515,23 @@ class EncyclopediaScene:
             for ty in ln.raw.get("types", []):
                 c = type_chip(surface, xx, yy, ty, UI.font(max(9, S(10)), bold=True))
                 xx = c.right + S(4)
+        surface.set_clip(old_clip)
+        if max_scroll:              # barra di scorrimento e indizi di altre schede
+            th = max(30, view.h * view.h // content)
+            ty = view.y + (view.h - th) * self.gscroll // max_scroll
+            sx = W - S(40) + S(14)
+            pygame.draw.rect(surface, UI.LINE, (sx, view.y, 4, view.h), border_radius=2)
+            pygame.draw.rect(surface, GOLD, (sx, ty, 4, th), border_radius=2)
+            if self.gscroll < max_scroll - 2:
+                left = max(1, len(shown) - ((self.gscroll + view.h) // step) * cols)
+                t = UI.font(max(11, S(12)), bold=True).render(
+                    f"▼ altre {left} linee: scorri con la rotella", True, GOLD)
+                surface.blit(t, (W - S(40) - t.get_width(), H - S(32) - 4))
         if not shown:
             t = UI.font(max(13, S(15))).render("Nessuna linea trovata.", True, DIM)
             surface.blit(t, (x0, y0 + S(20)))
-        UI.hints(surface, [("Invio", "apri"), ("Tab", "ruolo"), ("F1", "stati"), ("Esc", "menu")],
+        UI.hints(surface, [("Invio", "apri"), ("Rotella", "scorri"), ("Tab", "ruolo"), ("F1", "stati"),
+                          ("Esc", "menu")],
                  S(40), H - S(32) - 6)
 
     # --- scheda ----------------------------------------------------------------------------
