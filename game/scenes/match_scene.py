@@ -36,8 +36,8 @@ from ..particles import ParticleSystem
 from ..weather_fx import WeatherFx
 from ..renderer import Renderer
 from ..shop_ui import ShopUI
-from ..sprites.animator import FallbackAnimator, SpriteAnimator
-from ..sprites.spritesheet import load_pokemon_animations, make_wild_animator
+from ..sprites.animator import FallbackAnimator, SpriteAnimator, make_death_animator
+from ..sprites.spritesheet import load_pokemon_animations, make_wild_animator, sprite_dir_for_dex
 from .. import hud
 from ..fx import type_color
 from .. import keybinds, match_ui, sfx
@@ -168,6 +168,11 @@ class MatchScene(MatchMenuMixin):
             fd = ferro_data()
             self._dex_sprite.setdefault(int(fd.get("dex", 991)),
                                         fd.get("sprite_dir", "assets/pokemon/0991"))
+        if pdef.passive == "levitazione":   # Chingling: forma Mega Chimecho della R
+            from engine.chimecho import mega_data
+            md = mega_data()
+            self._dex_sprite.setdefault(int(md.get("dex", 10358)),
+                                        md.get("sprite_dir", "assets/pokemon/0358/Mega"))
 
     def _bot_defs(self, n):
         """Definizioni dei `n` bot: quelle passate (bot_paths) oppure Pokémon CASUALI
@@ -510,15 +515,14 @@ class MatchScene(MatchMenuMixin):
             if u is not None and isinstance(anim, SpriteAnimator):
                 # Animatore separato bloccato sulla posa Hurt (il condiviso resta
                 # pulito per il respawn); si dissolve senza tornare a Idle.
-                death = SpriteAnimator(anim.anim_set, scale=anim.scale)
-                death.facing = u.facing
-                death.freeze("Hurt")
+                death = make_death_animator(anim, u.facing, self._load_anim)
                 self._dying[uid] = {"anim": death, "pos": Vec2(u.pos.x, u.pos.y),
                                     "t": 0.0}
         for uid, d in list(self._dying.items()):
             if uid in alive_ids:               # risorto: interrompi la dissolvenza
                 del self._dying[uid]; continue
             d["t"] += dt
+            d["anim"].update(dt, False, d["anim"].facing)   # Faint di chi levita
             if d["t"] >= DEATH_FADE:
                 del self._dying[uid]
         # Pulizia animatori di unità rimosse (es. minion) non in dissolvenza.
@@ -627,7 +631,8 @@ class MatchScene(MatchMenuMixin):
                                    rain=getattr(self.player, "arch_rain", False),
                                    ammo=getattr(self.player, "ammo", "Water"),
                                    queue=getattr(self.player, "deli_queue", None),
-                                   body=self.player.radius)
+                                   body=self.player.radius,
+                                   mega=getattr(self.player, "chime_armed", False))
         # Particelle degli effetti.
         self.fx.draw(surface, self.camera)
         arch_fx.draw_shake(surface, self.fx)   # Elettroraggio: lo schermo trema
@@ -677,7 +682,7 @@ class MatchScene(MatchMenuMixin):
         self.next_scene = MenuScene(app)
 
     def _score_portrait(self, dex):
-        sd = self._dex_sprite.get(dex) or f"assets/pokemon/{dex:04d}"
+        sd = self._dex_sprite.get(dex) or sprite_dir_for_dex(dex)
         return self._portrait(sd, match_ui.PORT - 4)
 
     def hud_lines(self) -> list[str]:

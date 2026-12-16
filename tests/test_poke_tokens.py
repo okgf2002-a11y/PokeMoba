@@ -25,7 +25,7 @@ LINE_SNAPSHOT = {
     "Charcadet": 12, "Noibat": 13, "Teddiursa": 14, "Sneasel": 15, "Mienfoo": 16,
     "Duraludon": 17, "Hatenna": 18, "Magnemite": 19, "Swinub": 20, "Venonat": 21,
     "Remoraid": 22, "Flabébé": 23, "Scyther": 24, "Litten": 25, "Delibird": 26,
-    "Pichu": 27,
+    "Pichu": 27, "Chingling": 28,
 }
 FORM_SNAPSHOT = [
     "Charmander", "Charmeleon", "Charizard", "Gastly", "Haunter", "Gengar", "Totodile",
@@ -40,6 +40,7 @@ FORM_SNAPSHOT = [
     "Mamoswine", "Venonat", "Venomoth", "Remoraid", "Octillery", "Flabébé", "Floette",
     "Florges", "Scyther", "Scizor", "Kleavor", "Litten", "Torracat", "Incineroar",
     "Delibird", "Ferrosacco", "Pichu", "Pikachu", "Raichu", "Raichu di Alola",
+    "Chingling", "Chimecho", "Mega Chimecho",
 ]   # indice = posizione + 1
 
 

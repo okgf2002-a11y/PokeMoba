@@ -75,12 +75,15 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 290 | Nincada | CHUNSOFT |
 | 291 | Ninjask | CHUNSOFT |
 | 292 | Shedinja | CHUNSOFT |
+| 358 | Chimecho | CHUNSOFT |
+| 358 | Mega Chimecho | Emmuffin |
 | 382 | Kyogre | CHUNSOFT |
 | 383 | Groudon | CHUNSOFT |
 | 384 | Rayquaza | CHUNSOFT |
 | 396 | Starly (minion rosso a distanza) | CHUNSOFT, Emboarger, JFain |
 | 399 | Bidoof (minion rosso mischia) | CHUNSOFT, Emmuffin |
 | 415 | Combee (minion rosso cannone) | CHUNSOFT |
+| 433 | Chingling | CHUNSOFT, anomalocaris |
 | 442 | Spiritomb | CHUNSOFT |
 | 455 | Carnivine | CHUNSOFT |
 | 461 | Weavile | CHUNSOFT |
@@ -248,6 +251,10 @@ Le icone si scaricano con `python tools/fetch_items.py` in
 `assets/items/<nome>.png` (il nome del file è nel campo `icon` di
 `data/items.json`). Quelle mancanti nel negozio diventano un segnaposto
 colorato con l'iniziale dell'oggetto.
+
+`chimechite.png` (Chimechite, la Megapietra di Chimecho) in PokeAPI/sprites è
+un'illustrazione 160×160: nel gioco è ridotta una volta a 30×30, con contorno
+scuro di 1 px, per stare con le altre icone (stessa fonte e stessi titolari).
 
 Fa eccezione `control-ward.png` (Lume Rivelatore): è un disegno originale di
 questo progetto (`game/ward_fx.py`).

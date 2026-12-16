@@ -48,6 +48,7 @@ ICONS = {
     "light_clay": "light-clay", "soothe_bell": "soothe-bell", "exp_share": "exp-share",
     "focus_sash": "focus-sash", "mental_herb": "mental-herb", "smoke_ball": "smoke-ball",
     "eject_button": "eject-button", "thunder_stone": "thunder-stone",
+    "chimechite": "chimechite",   # 160x160 in PokeAPI: ridotta a mano a 30x30 (vedi CREDITS.md)
     # rework oggetti (36 completi, 13 intermedi)
     "silk_scarf": "silk-scarf", "twisted_spoon": "twisted-spoon", "sharp_beak": "sharp-beak",
     "black_belt": "black-belt", "miracle_seed": "miracle-seed", "thick_club": "thick-club",

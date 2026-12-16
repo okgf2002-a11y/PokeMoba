@@ -32,7 +32,7 @@ from ..cast_predict import CastPredict, can_cast
 from ..fx import FXSystem
 from ..hud_passives import PassiveCtx, draw_passive
 from ..online_world import MovementModel, OnlineWorld
-from ..sprites.animator import SpriteAnimator
+from ..sprites.animator import SpriteAnimator, make_death_animator
 from ..world_fx import draw_projectiles, draw_world_effects, update_world_fx
 from .match_scene import DEATH_FADE
 from .net_match_scene import NetMatchScene
@@ -315,14 +315,13 @@ class OnlineMatchScene(NetMatchScene):
             elif eid in self.world.dead:
                 del self._gone[eid]
                 if isinstance(anim, SpriteAnimator):
-                    death = SpriteAnimator(anim.anim_set, scale=anim.scale)
-                    death.facing = facing
-                    death.freeze("Hurt")
+                    death = make_death_animator(anim, facing, self._load)
                     self._dying[eid] = {"anim": death, "pos": pos, "t": 0.0}
             elif now - t0 > GONE_WAIT:
                 del self._gone[eid]
         for eid, d in list(self._dying.items()):
             d["t"] += dt
+            d["anim"].update(dt, False, d["anim"].facing)   # Faint di chi levita
             if eid in alive or d["t"] >= DEATH_FADE:
                 del self._dying[eid]
 

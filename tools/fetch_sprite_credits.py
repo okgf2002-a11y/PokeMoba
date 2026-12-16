@@ -30,7 +30,9 @@ MINIONS = {"0010": "minion blu mischia", "0016": "minion blu a distanza",
            "0396": "minion rosso a distanza", "0415": "minion rosso cannone"}
 # Forme regionali/alternative: cartella del gioco -> percorso in SpriteCollab
 # (sprite/<dex>/<forma>) e nome mostrato.
-FORMS = {"10100": ("0026/0001", "Raichu di Alola")}
+FORMS = {"10100": ("0026/0001", "Raichu di Alola"),
+         # Forme in una SOTTOCARTELLA dello sprite del Pokémon (forme temporanee).
+         "0358/Mega": ("0358/0001", "Mega Chimecho")}
 BEGIN, END = "<!-- SPRITE-CREDITS:BEGIN -->", "<!-- SPRITE-CREDITS:END -->"
 
 
@@ -57,6 +59,7 @@ def main() -> int:
     tracker = json.loads(get(f"{RAW}/tracker.json").decode("utf-8"))
     credits: dict[str, dict] = {}
     folders = {p.name for p in POKE.iterdir() if p.is_dir() and p.name.isdigit()}
+    folders |= {k for k in FORMS if "/" in k and (POKE / k).is_dir()}
     for folder in sorted(folders | set(MINIONS)):
         authors: list[str] = []
         try:

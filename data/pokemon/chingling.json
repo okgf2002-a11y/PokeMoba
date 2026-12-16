@@ -1,0 +1,119 @@
+{
+  "_comment": "Chingling -> Chimecho (liv.8). Enchanter Psico: amplifica, protegge e cura gli alleati con il suono (engine/chimecho.py). Statistiche = valori base reali (la derivazione le scala). Cure e scudi scalano con l'Att. Sp. (AP degli oggetti x moltiplicatore abilita' dell'Att. Sp. di specie, x potere cure); il danno delle mosse e' basso. Passive: Levitazione (tutta la linea: le pozze della pioggia non la rallentano) ed Eco (Chimecho e Mega Chimecho: una mossa che colpisce o protegge un alleato gli da' per 4 s +15% alla prossima mossa che colpisce un nemico). Potenziamenti di Q/W/E ai liv.5/6/7 come tutti; R al liv.8: solo Desiderio Curativo. Chimechite (oggetto, 200 oro): premuta, per 10 s la R diventa la Megaevoluzione (forma Mega Chimecho per 8 s, blocco 'mega' qui sotto, letto da engine/chimecho.mega_data). 'levita': lo sprite cammina con l'Idle e un dondolio se manca Walk (game/sprites/spritesheet.py). Mosse con id propri (chimecho_*).",
+  "dex": 433,
+  "name": "Chingling",
+  "types": ["Psychic"],
+  "role": "supporto",
+  "levita": true,
+  "recommended_items": ["soothe_bell", "light_clay", "prism_scale", "poke_flute", "king_rock"],
+  "color": [244, 214, 96],
+  "radius": 0.3,
+  "base_speed": 3.4,
+  "attack_range": 4.5,
+  "attack_cooldown": 1.0,
+  "ranged": true,
+  "sprite_dir": "assets/pokemon/0433",
+  "passive": "levitazione",
+  "attack_fx": "chimeshot",
+
+  "base_stats": {"hp": 45, "attack": 30, "defense": 50, "sp_attack": 65, "sp_defense": 50, "speed": 45},
+
+  "evolutions": [
+    {"stage": 0, "level": 1, "name": "Chingling", "dex": 433, "sprite_dir": "assets/pokemon/0433",
+     "types": ["Psychic"], "passive": "levitazione", "role": "supporto", "color": [244, 214, 96],
+     "attack_fx": "chimeshot", "attack_range": 4.5, "ranged": true, "radius": 0.3, "levita": true,
+     "base_stats": {"hp": 45, "attack": 30, "defense": 50, "sp_attack": 65, "sp_defense": 50, "speed": 45}},
+
+    {"stage": 1, "level": 8, "name": "Chimecho", "dex": 358, "sprite_dir": "assets/pokemon/0358",
+     "types": ["Psychic"], "passive": "eco", "role": "supporto", "color": [120, 190, 236],
+     "attack_fx": "chimeshot", "attack_range": 4.8, "ranged": true, "radius": 0.42, "levita": true,
+     "base_stats": {"hp": 75, "attack": 50, "defense": 80, "sp_attack": 95, "sp_defense": 90, "speed": 65}}
+  ],
+
+  "mega": {
+    "_comment": "Forma temporanea della Megaevoluzione (la R per 10 s dopo aver premuto la Chimechite; effetti in 'effects', ricarica = quella della R). Statistiche ufficiali di Mega Chimecho (Leggende Pokemon Z-A, Mega Dimensione): Psico/Acciaio, 75/50/110/135/120/65. Gli HP mantengono la stessa percentuale. Dex interno 10358 (sprite in assets/pokemon/0358/Mega).",
+    "name": "Mega Chimecho", "dex": 10358, "sprite_dir": "assets/pokemon/0358/Mega", "levita": true,
+    "types": ["Psychic", "Steel"], "radius": 0.48,
+    "base_stats": {"hp": 75, "attack": 50, "defense": 110, "sp_attack": 135, "sp_defense": 120, "speed": 65},
+    "effects": {"duration": 8.0, "radius_mult": 2.0, "support_mult": 1.4,
+                "echo_delay": 0.5, "cooldown_mult": 0.4}
+  },
+
+  "moves": {
+    "Q": {
+      "base": {"id": "chimecho_echoedvoice", "name": "Echeggiavoce", "type": "Normal", "category": "special",
+               "shape": "chimeecho", "fx": "chimeecho", "target": "direction",
+               "power": [30, 45, 60, 75], "ratio": 0.3,
+               "cooldown": [6, 5.75, 5.5, 5.25], "range": 8.0, "radius": 0.6,
+               "effects": {"heal": [18, 27, 36, 45], "heal_ratio": 0.12,
+                           "stack": 0.25, "stack_max": 3, "stack_window": 4.0}},
+      "upgrades": [
+        {"id": "chimecho_extrasensory", "name": "Extrasensoriale", "type": "Psychic", "category": "special",
+         "shape": "chimeecho", "fx": "chimeextrasensory", "target": "direction",
+         "power": [42, 63, 84, 105], "ratio": 0.42,
+         "cooldown": [6, 5.75, 5.5, 5.25], "range": 8.0, "radius": 0.6,
+         "effects": {"heal": [18, 27, 36, 45], "heal_ratio": 0.12,
+                     "stack": 0.25, "stack_max": 3, "stack_window": 4.0,
+                     "first_stun": 0.5}},
+        {"id": "chimecho_healbell", "name": "Rintocco Dolce", "type": "Normal", "category": "special",
+         "shape": "chimeecho", "fx": "chimehealbell", "target": "direction",
+         "power": [30, 45, 60, 75], "ratio": 0.3,
+         "cooldown": [6, 5.75, 5.5, 5.25], "range": 8.0, "radius": 0.6,
+         "effects": {"heal": [25, 38, 50, 63], "heal_ratio": 0.17,
+                     "stack": 0.25, "stack_max": 3, "stack_window": 4.0,
+                     "cleanse_one": true}}
+      ]
+    },
+    "W": {
+      "base": {"id": "chimecho_safeguard", "name": "Salvaguardia", "type": "Normal", "category": "none",
+               "shape": "chimeguard", "fx": "chimeguard", "target": "point",
+               "power": [0, 0, 0, 0],
+               "cooldown": [12, 11.5, 11, 10.5], "range": 7.0, "radius": 1.5,
+               "effects": {"shield": [60, 90, 120, 150], "shield_ratio": 0.45, "duration": 3.0}},
+      "upgrades": [
+        {"id": "chimecho_chorusshield", "name": "Scudo Corale", "type": "Normal", "category": "none",
+         "shape": "chimeguard", "fx": "chimechorus", "target": "point",
+         "power": [0, 0, 0, 0],
+         "cooldown": [12, 11.5, 11, 10.5], "range": 7.0, "radius": 1.5,
+         "effects": {"shield": [60, 90, 120, 150], "shield_ratio": 0.45, "duration": 3.0,
+                     "chorus_radius": 3.0}},
+        {"id": "chimecho_resonance", "name": "Risonanza", "type": "Normal", "category": "none",
+         "shape": "chimeguard", "fx": "chimeresonance", "target": "point",
+         "power": [0, 0, 0, 0],
+         "cooldown": [12, 11.5, 11, 10.5], "range": 7.0, "radius": 1.5,
+         "effects": {"shield": [60, 90, 120, 150], "shield_ratio": 0.45, "duration": 3.0,
+                     "attack_speed": 0.3}}
+      ]
+    },
+    "E": {
+      "base": {"id": "chimecho_soundwind", "name": "Vento Sonoro", "type": "Psychic", "category": "none",
+               "shape": "chimedash", "fx": "chimedash", "target": "point",
+               "power": [0, 0, 0, 0],
+               "cooldown": [13, 12.5, 12, 11.5], "range": 7.0, "radius": 1.5,
+               "effects": {"speed": {"mult": 1.25, "duration": 3.0}}},
+      "upgrades": [
+        {"id": "chimecho_wrap", "name": "Avvolgibotta", "type": "Normal", "category": "physical",
+         "shape": "chimedash", "fx": "chimewrap", "target": "point",
+         "power": [30, 45, 60, 75], "ratio": 0.4,
+         "cooldown": [13, 12.5, 12, 11.5], "range": 7.0, "radius": 1.5,
+         "effects": {"speed": {"mult": 1.25, "duration": 3.0}, "foe": "bind", "bind": 1.5}},
+        {"id": "chimecho_yawn", "name": "Sbadiglio", "type": "Normal", "category": "none",
+         "shape": "chimedash", "fx": "chimeyawn", "target": "point",
+         "power": [0, 0, 0, 0],
+         "cooldown": [13, 12.5, 12, 11.5], "range": 7.0, "radius": 1.5,
+         "effects": {"speed": {"mult": 1.25, "duration": 3.0}, "foe": "yawn",
+                     "yawn": {"delay": 1.5, "duration": 1.5}}}
+      ]
+    },
+    "R": {
+      "_comment": "Ultimate fissa (liv.8, nessuna scelta). Per 10 s dopo aver premuto la Chimechite la R e' la Megaevoluzione (blocco 'mega'), con questa stessa ricarica.",
+      "upgrades": [
+        {"id": "chimecho_healingwish", "name": "Desiderio Curativo", "type": "Psychic", "category": "none",
+         "shape": "chimewish", "fx": "chimewish", "target": "point",
+         "power": [0, 0, 0],
+         "cooldown": [100, 90, 80], "range": 8.0, "radius": 2.0,
+         "effects": {"hp_cost": 0.5}}
+      ]
+    }
+  }
+}

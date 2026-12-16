@@ -37,6 +37,7 @@ from __future__ import annotations
 
 from .archaludon import ArchaludonMixin
 from .charcadet import CharcadetMixin
+from .chimecho import ChimechoMixin
 from .corviknight import CorviknightMixin
 from .delibird import DelibirdMixin
 from .eevee import EeveeMixin
@@ -60,7 +61,7 @@ LINE_MIXINS: tuple = (
     SpiritombMixin, EeveeMixin, CorviknightMixin, CharcadetMixin, NoivernMixin,
     UrsaringMixin, SneaselMixin, MienshaoMixin, ArchaludonMixin, HattereneMixin,
     MagnezoneMixin, MamoswineMixin, VenomothMixin, OctilleryMixin, FlorgesMixin,
-    ScizorMixin, IncineroarMixin, DelibirdMixin, PikachuMixin,
+    ScizorMixin, IncineroarMixin, DelibirdMixin, PikachuMixin, ChimechoMixin,
 )
 
 HOOK_KINDS = ("init", "update", "precheck", "cast", "bot_cast", "speed_mult")

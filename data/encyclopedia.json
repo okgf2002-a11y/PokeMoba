@@ -218,6 +218,14 @@
         "surfasfalto": {"name": "Surfasfalto (Raichu di Alola)", "text": "Nel fiume e sotto la pioggia (del meteo o di una zona di pioggia) +40% velocità di movimento e attraversa le unità."},
         "elettropalla": {"name": "Elettropalla (solo Pikachu)", "text": "Con l'Elettropalla Pikachu ha +50% di Attacco e Att. Sp. totali, oltre alle statistiche dell'oggetto. Il +10% di danno subito dell'oggetto resta."}
       }
+    },
+    "chingling": {
+      "summary": "Supporto incantatore (enchanter) Psico: amplifica, protegge e cura gli alleati con il suono, con danno basso. Cure e scudi scalano con l'Att. Sp. Chingling diventa Chimecho al livello 8, con l'ultimate Desiderio Curativo. Con la Chimechite (200 oro) può megaevolversi: premuta la pietra, per 10 secondi la R diventa la Megaevoluzione (8 secondi di Mega Chimecho, Psico/Acciaio).",
+      "tips": ["Lancia Echeggiavoce in fila, entro 4 secondi l'una dall'altra: ogni onda fa +25% (fino a +75%). Fai passare l'onda sugli alleati per curarli e dar loro l'Eco.", "Salvaguardia blocca i NUOVI controlli: usala prima dell'ingaggio nemico, non dopo.", "Vento Sonoro serve per raggiungere l'alleato giusto; con Avvolgibotta o Sbadiglio diventa anche un ingaggio.", "Premi la Chimechite poco prima dello scontro: hai 10 secondi per usare la R come Megaevoluzione, poi l'occasione si perde e la pietra resta in ricarica per 90 secondi."],
+      "passives": {
+        "levitazione": {"name": "Levitazione (tutta la linea)", "text": "Fluttua sopra le pozze della pioggia di Kyogre, che non la rallentano."},
+        "eco": {"name": "Eco (Chimecho)", "text": "Quando una mossa di Chimecho colpisce o protegge un Pokémon alleato (cura, scudo, velocità, Desiderio Curativo), per 4 secondi la prossima mossa dell'alleato che colpisce un nemico fa +15% di danno, con un'onda sonora."}
+      }
     }
   },
   "moves": {
@@ -540,6 +548,16 @@
     "pichu:raichu_discharge": "Ultimate di Raichu (Ingaggio): per 3 secondi Raichu scarica elettricità ogni mezzo secondo sui nemici entro 3 tile, con +30% di velocità e il 20% di probabilità di paralizzare a ogni colpo.",
     "pichu:raichu_zapcannon": "Ultimate di Raichu (Distanza): fulmine sul Pokémon nemico più vicino al mirino entro 6 tile, con danno molto alto; +50% se il bersaglio è paralizzato. Senza un bersaglio non parte e la ricarica non si spende.",
     "pichu:raichualola_sparksurfer": "Ultimate di Raichu di Alola (Ingaggio): scivola sulla coda per 8 tile in linea retta (12 se parte dal fiume), danneggiando e paralizzando per 1 secondo tutti i nemici sul percorso.",
-    "pichu:raichualola_psychic": "Ultimate di Raichu di Alola (Distanza): segna un'area a media distanza; dopo mezzo secondo i nemici dentro vengono sollevati in aria per 1,5 secondi e subiscono danno Psico."
+    "pichu:raichualola_psychic": "Ultimate di Raichu di Alola (Distanza): segna un'area a media distanza; dopo mezzo secondo i nemici dentro vengono sollevati in aria per 1,5 secondi e subiscono danno Psico.",
+    "chingling:chimecho_echoedvoice": "Onda sonora in linea retta di 8 tile che attraversa unità e muri: danno basso ai nemici e piccola cura agli alleati attraversati. Ogni uso entro 4 secondi dal precedente fa +25% di danno e cura (al massimo 3 volte).",
+    "chingling:chimecho_extrasensory": "Come Echeggiavoce ma di tipo Psico, con +40% di danno; il primo Pokémon nemico colpito resta stordito per 0,5 secondi. La cura agli alleati resta.",
+    "chingling:chimecho_healbell": "Come Echeggiavoce, con +40% di cura; agli alleati attraversati toglie anche uno stato alterato (il più grave).",
+    "chingling:chimecho_safeguard": "Su un alleato entro 7 tile (o su di sé): scudo e immunità ai NUOVI stati alterati e controlli per 3 secondi.",
+    "chingling:chimecho_chorusshield": "Come Salvaguardia, ma lo scudo e l'immunità vanno anche agli alleati entro 3 tile dal bersaglio.",
+    "chingling:chimecho_resonance": "Come Salvaguardia; il bersaglio ottiene anche +30% di velocità d'attacco per 3 secondi.",
+    "chingling:chimecho_soundwind": "Scatto verso un alleato entro 7 tile: Chimecho e l'alleato ottengono +25% di velocità di movimento per 3 secondi. Senza un alleato a portata non parte.",
+    "chingling:chimecho_wrap": "Come Vento Sonoro, ma lo scatto può andare anche su un Pokémon nemico: lo colpisce (danno fisico basso) e lo immobilizza per 1,5 secondi.",
+    "chingling:chimecho_yawn": "Come Vento Sonoro, ma lo scatto può andare anche su un Pokémon nemico: dopo 1,5 secondi si addormenta per 1,5 secondi, se nel frattempo non subisce danni.",
+    "chingling:chimecho_healingwish": "Chimecho perde il 50% degli HP attuali: un alleato entro 8 tile recupera tutti gli HP e perde tutti gli stati alterati e i controlli. Senza un alleato a portata non parte. Nei 10 secondi dopo aver premuto la Chimechite la R diventa invece la Megaevoluzione: per 8 secondi Chimecho è Mega Chimecho (Psico/Acciaio, statistiche più alte, stessa percentuale di HP), con raggi e aree delle mosse x2, cure e scudi +40%, ogni Echeggiavoce ripetuta da sola dopo 0,5 secondi e ricariche delle mosse tagliate del 60%; alla fine (o se viene sconfitto) torna Chimecho."
   }
 }
