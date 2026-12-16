@@ -125,6 +125,7 @@ class MatchScene(MatchMenuMixin):
         if self.match is not None:   # fiori della linea Flabébé (a terra, visibili a tutti)
             self.renderer.flower_source = lambda: self.match.flowers
             self.renderer.arena_source = lambda: self.match.kommo_arenas   # Arena di Kommo-o
+            self.renderer.pit_source = lambda: self.match   # fosse della linea Trapinch
         self.renderer.map.set_camps(map_data.camps)   # sentieri di terra verso le lane
         # Mappa disegnata che segue il meteo (pozze, cespugli secchi, varchi, tana).
         # Va DOPO la creazione del renderer (prima la partita offline andava in crash).

@@ -18,7 +18,8 @@ CONFIRM_SLACK = 0.15   # s oltre il ping prima di dare la previsione per sbaglia
 NEEDS_TARGET = frozenset({
     "nightshade", "grudgeblade", "swift", "florsolar", "incingrab", "incinropes", "magfield",
     "octigrab", "beatup", "cliffambush", "painsplit", "spiritcall", "pikazap",
-    "chimedash", "chimewish", "kommochallenge", "kommoarena", "kommorush"})
+    "chimedash", "chimewish", "kommochallenge", "kommoarena", "kommorush",
+    "flygondig", "flygonwing"})
 # Stati che nel motore impediscono il lancio (Match._update_casts / _cast).
 BLOCKERS = ("stun_until", "sleep_until", "frozen_until", "airborne_until", "fear_until",
             "memento_until", "puddle_until", "charm_until", "taunt_until", "silence_until",

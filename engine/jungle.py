@@ -26,6 +26,7 @@ import random
 import config
 from .entities import Pokemon, Structure, Wild
 from .chimecho import levitates
+from .flygon import flygon_levitates
 from .grid import TILE_BUSH, TILE_FLOOR, TILE_JUNGLE_WALL, TILE_PUDDLE
 from .seals import TEAM_NAMES
 from .vec import Vec2
@@ -149,7 +150,7 @@ class JungleSystem:
         tx, ty = int(p.pos.x), int(p.pos.y)
         m = 1.0
         if (self.grid.tile_at(tx, ty) == TILE_PUDDLE and "Water" not in p.types
-                and not levitates(p)):   # Levitazione (linea Chingling): sopra le pozze
+                and not levitates(p) and not flygon_levitates(p)):   # Levitazione (Chingling, Vibrava/Flygon)
             m *= config.PUDDLE_SLOW
         if self.weather == "wind" and "Flying" in p.types:
             m *= config.WIND_FLYING_SPEED

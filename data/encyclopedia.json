@@ -233,6 +233,15 @@
       "passives": {
         "codiceguerriero": {"name": "Codice del Guerriero (tutta la linea)", "text": "Con esattamente un Pokemon nemico entro 8 tile e' in Duello: +10% di danno inflitto e +10% di Difesa e Dif. Sp. Con due o piu' Pokemon nemici entro 8 tile ha +15% di velocita' di movimento. Senza Pokemon alleati entro 10 tile fa +25% di danno a torri e minion. Durante la sua Arena del Guerriero e' sempre in Duello. Lo stato attivo si vede con un'icona sopra la testa."}
       }
+    },
+    "trapinch": {
+      "summary": "Controllo della zona di tipo Terra (Vibrava e Flygon Terra/Drago) con danno fisico, che cambia ruolo evolvendosi: Trapinch e Vibrava sono trappisti che riempiono la mappa di fosse di sabbia, Flygon e' uno schermagliatore mobile che sparisce nella sua tempesta di sabbia. Trapinch diventa Vibrava al livello 4 e Flygon al livello 8. Geoforza fa danno speciale, come nei giochi.",
+      "tips": ["Le fosse nei cespugli sono invisibili ai nemici: mettile dove il nemico passera' per scappare o per entrare in corsia.", "Morso contro chi e' in una fossa attiva fa danno doppio e stordisce: prima la fossa, poi il morso.", "Con Flygon le fosse spariscono: Geoforza prende il posto della Q e Fossa Trappola lascia sabbia che rallenta.", "Nella Tempesta di Sabbia Flygon e' invisibile a chi non gli sta a 2 tile: entra, sparisci e colpisci per primo (+40%)."],
+      "passives": {
+        "trappoarena": {"name": "Trappoarena (Trapinch e Vibrava)", "text": "I Pokemon nemici dentro una fossa di sabbia attiva non possono usare scatti ne' teletrasporti."},
+        "trappoarena_lev": {"name": "Trappoarena + Levitazione (Vibrava)", "text": "Trappoarena come Trapinch. Levitazione: immune agli effetti delle zone a terra nemiche (pozze di Kyogre, schegge di Kleavor, Levitoroccia, Punte, fosse di sabbia)."},
+        "spiritodeserto": {"name": "Levitazione + Spirito del Deserto (Flygon)", "text": "Levitazione come Vibrava. Dentro una sua Tempesta di Sabbia Flygon e' invisibile ai Pokemon nemici fuori dalla tempesta e a quelli dentro oltre 2 tile. Attaccare lo rende visibile per 1 secondo; il primo attacco base o mossa dopo essere sparito fa +40% di danno."}
+      }
     }
   },
   "moves": {
@@ -333,6 +342,16 @@
     "jangmoo:kommoo_drainpunch": "Pugno ravvicinato su un solo nemico: Kommo-o si cura della meta' del danno inflitto.",
     "jangmoo:kommoo_skyuppercut": "Montante ravvicinato su un solo nemico, lanciato in aria per 0,75 secondi. Colpisce anche chi e' in volo o non bersagliabile perche' in aria (Volo di Charizard, Taxi Volante di Corviknight, Rimbalzo, salti sui muri) e lo riporta a terra, interrompendo il volo.",
     "jangmoo:kommoo_warriorarena": "Sceglie un Pokemon nemico entro 5 tile e crea un anello di muri di raggio 4, a meta' strada tra i due, per 4 secondi. Nessuno entra ne' esce: scatti, teletrasporti e richiami si fermano contro il muro. Durante l'Arena il Codice del Guerriero e' sempre in Duello.",
+    "trapinch:flygon_sandpit": "Piazza una fossa di sabbia (raggio 1 tile) entro 5 tile: si arma dopo 1 secondo (0,5 dal livello 4) e dura 45 secondi. Nei cespugli e' invisibile ai nemici. Quando un Pokemon nemico ci entra si attiva per 2 secondi: chi e' dentro e' rallentato del 40% e trascinato verso il centro, poi la fossa sparisce. Massimo 3 fosse con Trapinch, 2 con Vibrava: oltre il limite sparisce la piu' vecchia. I minion non la attivano.",
+    "trapinch:flygon_earthpower": "Sceglie un punto entro 7 tile: dopo mezzo secondo il terreno erutta (raggio 1 tile), con danno Terra speciale e rallentamento del 30% per 1,5 secondi. Non colpisce i Pokemon di tipo Volante.",
+    "trapinch:flygon_bite": "Morso ravvicinato su un solo nemico. Contro un nemico dentro una fossa attiva fa danno doppio e lo stordisce per 0,75 secondi.",
+    "trapinch:flygon_supersonic": "Onda sonora in un cono davanti: i Pokemon nemici colpiti sono confusi per 1,5 secondi (2,5 se sono dentro una fossa attiva). Non fa danno.",
+    "trapinch:flygon_crunch": "Come Morso (danno doppio e stordimento contro chi e' in una fossa attiva) e in piu' riduce la Difesa del bersaglio del 25% per 4 secondi.",
+    "trapinch:flygon_dig": "Si scava sotto terra per 1 secondo (non bersagliabile) muovendosi verso il punto scelto entro 5 tile, poi riemerge con danno ad area. Non passa sotto i muri.",
+    "trapinch:flygon_digtrap": "Come Fossa, ma riemergendo lascia una fossa di sabbia nel punto d'arrivo (conta nel limite delle fosse). Con Flygon lascia invece una piccola area di sabbia che rallenta del 30% per 2 secondi.",
+    "trapinch:flygon_wingbeat": "Balzo in volo di 5 tile, piu' rapido di Fossa, con danno ad area all'atterraggio. Scavalca i muri spessi fino a 2 tile.",
+    "trapinch:flygon_sandstorm": "Crea in un punto entro 8 tile una tempesta di sabbia di raggio 6 per 7 secondi. Dentro, i Pokemon nemici vedono solo a 2 tile, sono rallentati del 15% e subiscono un piccolo danno senza tipo ogni secondo; Flygon ha +30% di velocita' e, grazie allo Spirito del Deserto, si nasconde.",
+    "trapinch:flygon_bigsandtomb": "Crea in un punto entro 8 tile una fossa enorme di raggio 4, attiva per 3 secondi: i Pokemon nemici dentro subiscono danno Terra fisico, sono rallentati del 50%, trascinati verso il centro e non possono usare scatti ne' teletrasporti. Flygon ci vola sopra senza effetti.",
     "litten:incineroar_bulkup": "Come Bullo (provocazione di 1,5 secondi nel cono) e in più Incineroar gonfia i muscoli: +20% di Attacco e Difesa per 2,5 secondi.",
     "litten:incineroar_bully": "Un ruggito nel cono davanti: i nemici colpiti sono PROVOCATI per 1,5 secondi (possono solo attaccare Incineroar) e Incineroar guadagna +10% di Attacco per 4 secondi.",
     "litten:incineroar_championgrab": "Afferra il nemico più vicino entro 2 tile e lo scaglia lontano. Se finisce contro un muro subisce metà del danno in più ed è stordito per 1,5 secondi; i nemici sulla traiettoria del volo prendono metà danno e vengono lanciati in aria per 1 secondo.",

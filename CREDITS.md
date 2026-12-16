@@ -75,6 +75,9 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 290 | Nincada | CHUNSOFT |
 | 291 | Ninjask | CHUNSOFT |
 | 292 | Shedinja | CHUNSOFT |
+| 328 | Trapinch | CHUNSOFT, Caitemis, Emmuffin |
+| 329 | Vibrava | CHUNSOFT |
+| 330 | Flygon | CHUNSOFT |
 | 358 | Chimecho | CHUNSOFT |
 | 358 | Mega Chimecho | Emmuffin |
 | 382 | Kyogre | CHUNSOFT |

@@ -20,7 +20,7 @@ from engine.wards import SWEEP_RADIUS
 from engine.entities import Core, Pillar, Pokemon, Structure, Unit, Ward
 from engine.grid import (TILE_BUSH, TILE_FLOOR, TILE_JUNGLE_WALL, TILE_LANE,
                          TILE_PUDDLE, TILE_RIVER, TILE_WALL)
-from . import char_fx, chime_fx, deli_fx, kommo_fx, pika_fx, spirit_fx
+from . import char_fx, chime_fx, deli_fx, flygon_fx, kommo_fx, pika_fx, spirit_fx
 from . import (arch_fx, recall_fx, eevee_fx, hatt_fx, mag_fx, mien_fx, noivern_fx,
                flor_fx, incin_fx, moth_fx, octi_fx, scy_fx, swine_fx,
                sneasel_fx, ursa_fx)
@@ -733,6 +733,8 @@ class Renderer:
             return   # linea Pichu
         if kommo_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move):
             return
+        if flygon_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move):
+            return   # linea Trapinch
         if chime_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, self._aim_lane, mega):
             return   # linea Chingling
         lane = self._aim_lane
@@ -978,6 +980,14 @@ class Renderer:
             fls = [fl for fl in src() if x0 - 2 <= fl["pos"].x <= x1 + 2
                    and y0 - 2 <= fl["pos"].y <= y1 + 2]
             flor_fx.draw_flowers(surface, camera, SimpleNamespace(flowers=fls), now, player_team)
+        # Fosse di sabbia e sabbia di Fossa Trappola (linea Trapinch): a terra,
+        # sotto chi ci cade dentro. `pit_source` = Match offline, fxs online.
+        psrc = getattr(self, "pit_source", None)
+        if psrc is not None:
+            def tile_seen(c):
+                return vision is None or vision.is_tile_visible(player_team, int(c.x), int(c.y))
+            flygon_fx.draw_ground(surface, camera, psrc(), now, player_team, tile_seen,
+                                  (x0 - 5, y0 - 5, x1 + 5, y1 + 5), world.grid)
         # Pilastri di roccia temporanei (Rocciotomba): ordinati in profondità con
         # le unità, così chi passa dietro viene coperto e chi sta davanti no.
         for pl in getattr(world, "pillars", ()):
@@ -1029,6 +1039,9 @@ class Renderer:
                 if isinstance(e, Pokemon) and getattr(e, "submerged", False):
                     self._draw_submerged(surface, e, gx, gy)
                     continue
+                if isinstance(e, Pokemon) and getattr(e, "flygon_dig_until", -1.0) > now:
+                    flygon_fx.draw_dig_mound(surface, e, gx, gy, now, ts)   # Fossa: sotto terra
+                    continue
                 # "Sei nascosto": il tuo campione dentro un cespuglio viene
                 # velato di verde (gli altri non ti vedono, vision.py).
                 in_bush = (e.team == player_team and isinstance(e, Pokemon)
@@ -1050,7 +1063,8 @@ class Renderer:
                 anim = animators.get(e.id)
                 # Memento (Spiritomb): invisibile ai nemici; la sua squadra lo
                 # vede come un'ombra traslucida.
-                ghost = isinstance(e, Pokemon) and getattr(e, "invisible", False)
+                ghost = isinstance(e, Pokemon) and (getattr(e, "invisible", False)
+                                                    or getattr(e, "desert_hide", None) is not None)
                 grow = ursa_fx.grow(e, now) if isinstance(e, Pokemon) else 1.0
                 if isinstance(e, Pokemon):
                     grow *= chime_fx.grow(e, now)   # pulsazione della Megaevoluzione

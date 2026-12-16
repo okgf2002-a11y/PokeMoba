@@ -1,0 +1,106 @@
+{
+  "_comment": "Trapinch -> Vibrava (liv.4) -> Flygon (liv.8). Controllo della zona che cambia ruolo evolvendosi: da trappista (fosse di sabbia) a schermagliatore mobile che si nasconde nella sua tempesta di sabbia (engine/flygon.py). Tipi: Trapinch Terra; Vibrava e Flygon Terra/Drago. Danno fisico; categorie come nei giochi: Geoforza speciale, Ultrasuono e Tempesta di Sabbia di stato. 'Battito d'Ali' non e' una mossa ufficiale: Volante fisica (come Attacco d'Ala). Statistiche = valori base reali (la derivazione le scala). Passive: Trappoarena (Trapinch e Vibrava), Levitazione (da Vibrava), Spirito del Deserto (Flygon). La Q si potenzia da sola al liv.4 (fossa che si arma in 0,5 s, massimo 2 fosse con Vibrava); con Flygon diventa Geoforza (il grado si conserva) e le fosse spariscono. W ed E ai livelli standard 6/7, R al liv.8. Mosse con id propri (flygon_*).",
+  "dex": 328,
+  "name": "Trapinch",
+  "types": ["Ground"],
+  "role": "controllo",
+  "recommended_items": ["soft_sand", "dragon_fang", "black_glasses", "acro_bike", "rusted_sword"],
+  "color": [214, 140, 80],
+  "radius": 0.36,
+  "base_speed": 3.6,
+  "attack_range": 1.5,
+  "attack_cooldown": 0.9,
+  "sprite_dir": "assets/pokemon/0328",
+  "passive": "trappoarena",
+  "attack_fx": "trapbite",
+
+  "base_stats": {"hp": 45, "attack": 100, "defense": 45, "sp_attack": 45, "sp_defense": 45, "speed": 10},
+
+  "evolutions": [
+    {"stage": 0, "level": 1, "name": "Trapinch", "dex": 328, "sprite_dir": "assets/pokemon/0328",
+     "types": ["Ground"], "passive": "trappoarena", "role": "controllo", "color": [214, 140, 80],
+     "attack_fx": "trapbite", "attack_range": 1.5, "ranged": false, "radius": 0.36,
+     "base_stats": {"hp": 45, "attack": 100, "defense": 45, "sp_attack": 45, "sp_defense": 45, "speed": 10}},
+
+    {"stage": 1, "level": 4, "name": "Vibrava", "dex": 329, "sprite_dir": "assets/pokemon/0329",
+     "types": ["Ground", "Dragon"], "passive": "trappoarena_lev", "role": "controllo", "color": [170, 200, 90],
+     "attack_fx": "flygonclaw", "attack_range": 1.6, "ranged": false, "radius": 0.44,
+     "base_stats": {"hp": 50, "attack": 70, "defense": 50, "sp_attack": 50, "sp_defense": 50, "speed": 70}},
+
+    {"stage": 2, "level": 8, "name": "Flygon", "dex": 330, "sprite_dir": "assets/pokemon/0330",
+     "types": ["Ground", "Dragon"], "passive": "spiritodeserto", "role": "schermagliatore", "color": [110, 190, 90],
+     "attack_fx": "flygonclaw", "attack_range": 1.7, "ranged": false, "radius": 0.54,
+     "base_stats": {"hp": 80, "attack": 100, "defense": 80, "sp_attack": 80, "sp_defense": 80, "speed": 100},
+     "moves": {
+       "Q": {"base": {"id": "flygon_earthpower", "name": "Geoforza", "type": "Ground", "category": "special",
+                      "shape": "flygonquake", "fx": "flygonquake", "target": "point",
+                      "power": [80, 120, 160, 200], "ratio": 0.7,
+                      "cooldown": [8, 7.5, 7, 6.5], "range": 7.0, "radius": 1.0,
+                      "effects": {"delay": 0.5, "slow": {"mult": 0.7, "duration": 1.5}, "no_flying": true}}}
+     }}
+  ],
+
+  "moves": {
+    "Q": {
+      "base": {"id": "flygon_sandpit", "name": "Fossa di Sabbia", "type": "Ground", "category": "none",
+               "shape": "flygonpit", "fx": "flygonpit", "target": "point",
+               "power": [0, 0, 0, 0],
+               "cooldown": [10, 9, 8, 7], "range": 5.0, "radius": 1.0,
+               "effects": {"arm": 1.0, "arm_lv4": 0.5, "life": 45.0, "max": 3, "max_lv4": 2,
+                           "active": 2.0, "grab_slow": 0.6, "pull": 1.5}}
+    },
+    "W": {
+      "base": {"id": "flygon_bite", "name": "Morso", "type": "Dark", "category": "physical",
+               "shape": "flygonbite", "fx": "flygonbite", "target": "direction",
+               "power": [55, 85, 115, 145], "ratio": 0.8,
+               "cooldown": [7, 6.5, 6, 5.5], "range": 1.8, "angle": 60,
+               "effects": {"pit_mult": 2.0, "pit_stun": 0.75}},
+      "upgrades": [
+        {"id": "flygon_supersonic", "name": "Ultrasuono", "type": "Normal", "category": "none",
+         "shape": "flygonsonic", "fx": "flygonsonic", "target": "direction", "sound": true,
+         "power": [0, 0, 0, 0],
+         "cooldown": [11, 10.5, 10, 9.5], "range": 4.0, "angle": 50,
+         "effects": {"confuse": 1.5, "pit_confuse": 2.5}},
+        {"id": "flygon_crunch", "name": "Sgranocchio", "type": "Dark", "category": "physical",
+         "shape": "flygonbite", "fx": "flygoncrunch", "target": "direction",
+         "power": [70, 105, 140, 175], "ratio": 0.9,
+         "cooldown": [8, 7.5, 7, 6.5], "range": 1.8, "angle": 60,
+         "effects": {"pit_mult": 2.0, "pit_stun": 0.75, "def_down": 0.75, "duration": 4.0}}
+      ]
+    },
+    "E": {
+      "base": {"id": "flygon_dig", "name": "Fossa", "type": "Ground", "category": "physical",
+               "shape": "flygondig", "fx": "flygondig", "target": "point",
+               "power": [60, 90, 120, 150], "ratio": 0.7,
+               "cooldown": [14, 13, 12, 11], "range": 5.0, "radius": 1.3,
+               "effects": {"dig": 1.0}},
+      "upgrades": [
+        {"id": "flygon_digtrap", "name": "Fossa Trappola", "type": "Ground", "category": "physical",
+         "shape": "flygondig", "fx": "flygondig", "target": "point",
+         "power": [60, 90, 120, 150], "ratio": 0.7,
+         "cooldown": [14, 13, 12, 11], "range": 5.0, "radius": 1.3,
+         "effects": {"dig": 1.0, "leave_pit": true,
+                     "sand": {"radius": 1.3, "mult": 0.7, "duration": 2.0}}},
+        {"id": "flygon_wingbeat", "name": "Battito d'Ali", "type": "Flying", "category": "physical",
+         "shape": "flygonwing", "fx": "flygonwing", "target": "point",
+         "power": [60, 90, 120, 150], "ratio": 0.7,
+         "cooldown": [12, 11, 10, 9], "range": 5.0, "radius": 1.3,
+         "effects": {"flight": 0.45, "wall_hop": 2.0}}
+      ]
+    },
+    "R": {
+      "upgrades": [
+        {"id": "flygon_sandstorm", "name": "Tempesta di Sabbia", "type": "Ground", "category": "none",
+         "shape": "flygonstorm", "fx": "flygonstorm", "target": "point",
+         "power": [20, 30, 40],
+         "cooldown": [100, 90, 80], "range": 8.0, "radius": 6.0,
+         "effects": {"duration": 7.0, "storm_slow": 0.85, "vision": 2.0, "speed": 1.3, "ambush": 1.4}},
+        {"id": "flygon_bigsandtomb", "name": "Sabbiotomba Gigante", "type": "Ground", "category": "physical",
+         "shape": "flygontomb", "fx": "flygontomb", "target": "point",
+         "power": [80, 120, 160], "ratio": 0.6,
+         "cooldown": [100, 90, 80], "range": 8.0, "radius": 4.0,
+         "effects": {"duration": 3.0, "grab_slow": 0.5, "pull": 1.5}}
+      ]
+    }
+  }
+}

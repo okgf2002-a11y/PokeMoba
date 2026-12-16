@@ -109,6 +109,7 @@ LINES: dict[int, tuple[int, str]] = {
     172: (27, "Pichu"),
     433: (28, "Chingling"),
     782: (29, "Jangmo-o"),
+    328: (30, "Trapinch"),
 }
 
 # --- Forme: dex della forma -> (indice fisso, nome, dex della linea) ----------
@@ -201,6 +202,9 @@ FORMS: dict[int, tuple[int, str, int]] = {
     782:  (85, "Jangmo-o", 782),
     783:  (86, "Hakamo-o", 782),
     784:  (87, "Kommo-o", 782),
+    328:  (88, "Trapinch", 328),
+    329:  (89, "Vibrava", 328),
+    330:  (90, "Flygon", 328),
 }
 
 SHEDINJA_DEX = 292                    # p.form == "shedinja" non cambia p.dex
@@ -217,7 +221,8 @@ _FORM_BY_NAME = {n: d for d, (_, n, _) in FORMS.items()}
 
 # --- Feature descrittive -------------------------------------------------------
 CATEGORIES = ("combattente", "mago", "tiratore", "assassino", "tank", "supporto")
-_CATEGORY_ALIAS = {"mago mobile": "mago"}
+# Ruoli descrittivi che si appoggiano a una categoria esistente (linea Trapinch).
+_CATEGORY_ALIAS = {"mago mobile": "mago", "controllo": "mago", "schermagliatore": "assassino"}
 LANE_NAMES = ("top", "giungla", "mid", "bottom", "support")
 TYPE_NAMES = ("Normal", "Fire", "Water", "Electric", "Grass", "Ice", "Fighting",
               "Poison", "Ground", "Flying", "Psychic", "Bug", "Rock", "Ghost",

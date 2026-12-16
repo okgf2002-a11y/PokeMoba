@@ -35,6 +35,7 @@ from __future__ import annotations
 import math
 import random
 
+from .flygon import flygon_levitates
 from .entities import Minion, Pokemon, Structure, Wild
 from .hitshapes import in_cone
 from .moves import Move
@@ -335,6 +336,8 @@ class ScizorMixin:
                     continue
                 if isinstance(e, Pokemon) and e.untargetable_until > now:
                     continue
+                if flygon_levitates(e):
+                    continue   # Levitazione (Vibrava/Flygon): sopra le schegge
                 if dmg_tick and getattr(owner, "alive", False):
                     self._hit(owner, f["mv"], f["rank"], e, mult=f["tick_mult"])
                 if slow_tick and isinstance(e, Pokemon) and e.alive:

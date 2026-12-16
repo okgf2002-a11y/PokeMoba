@@ -41,6 +41,7 @@ LANES = {
     "Mienfoo": ("top", "mid"),
     "Roggenrola": ("top",),
     "Jangmo-o": ("top", "bottom"),
+    "Trapinch": ("mid", "support"),   # ruolo di lane da definire nei test
     "Snivy": ("top", "mid"),
     "Charcadet": ("top", "mid", "bottom"),
     "Rookidee": ("top", "support"),

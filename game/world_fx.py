@@ -19,7 +19,7 @@ import pygame
 
 import config
 
-from . import (arch_fx, char_fx, charcadet_fx, corvi_fx, deli_fx, den_fx, eevee_fx, gastly_fx, hatt_fx, kommo_fx, mag_fx, mien_fx, noivern_fx,
+from . import (arch_fx, char_fx, charcadet_fx, corvi_fx, deli_fx, den_fx, eevee_fx, gastly_fx, hatt_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, noivern_fx,
                chime_fx, flor_fx, moth_fx, octi_fx, pika_fx, poli_fx, scy_fx, sneasel_fx, spirit_fx, swine_fx, totodile_fx, ursa_fx)
 from .fx import SHOT_LIFT, type_color
 from .roggen_fx import draw_avalanche, draw_sandstorm
@@ -201,6 +201,13 @@ def draw_world_effects(surface, camera, world, m, team, vision, now, player_id,
         scy_fx.draw_field(surface, camera, fl, now)
     for ch in getattr(m, "scy_chops", ()):
         scy_fx.draw_chop(surface, camera, ch, now)
+    # Linea Trapinch: Tempesta di Sabbia (a tutti) e Geoforza in arrivo. Le fosse
+    # e la sabbia di Fossa Trappola stanno a terra, sotto le unità (renderer).
+    for st in getattr(m, "flygon_storms", ()):
+        flygon_fx.draw_storm(surface, camera, st, now)
+    for q in getattr(m, "flygon_quakes", ()):
+        if seen(q["c"], q["team"]):
+            flygon_fx.draw_quake(surface, camera, q, now)
     # Linea Delibird: Punte, pacchi in volo, Pacco a Sorpresa, Consegna Speciale.
     for sp in getattr(m, "deli_spikes", ()):
         if seen(sp["c"], sp["team"]):
