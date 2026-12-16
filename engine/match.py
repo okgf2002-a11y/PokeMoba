@@ -21,7 +21,6 @@ import config
 from . import evolution, skills
 from .bot_direct import direct_step
 from .entities import Core, Minion, Pillar, Pokemon, Structure, Unit, Ward, Wild
-from .chimecho import levitates
 from .grid import TILE_BUSH, TILE_PILLAR, TILE_RIVER, _native
 from .hitshapes import first_contact, free_length, in_cone, line_clear, line_hit
 from .moves import Move
@@ -2997,8 +2996,6 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                 if caster is not None:
                     nh = ae["next_hit"]
                     for e in self._rock_targets(ae["team"], ae["center"], ae["radius"]):
-                        if levitates(e):
-                            continue   # Levitazione: sopra le rocce a terra
                         if now >= nh.get(e.id, -1.0):
                             nh[e.id] = now + ae["interval"]
                             self._hit(caster, ae["mv"], ae["rank"], e)
@@ -3999,8 +3996,6 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         if self._mien_parry(caster, target, mv.shape in PROJ_SHAPES):   # Individua
             return
         if self._pika_lightning_rod(caster, target, mv):   # Parafulmine (Raichu)
-            return
-        if self._chime_ground_immune(target, mv):   # Levitazione (linea Chingling)
             return
         fx = mv.effects
         power = mv.power_at(rank)

@@ -7,9 +7,8 @@ Il client legge la lista `chime_waves` del Match (Echeggiavoce ripetuta, in
 arrivo) e i campi `chime_*` delle unità.
 
 Passive:
-  - Levitazione (tutta la linea, anche Mega): immune alle mosse di tipo Terra e
-    agli effetti delle zone a terra (pozze della pioggia di Kyogre, schegge di
-    Kleavor, Levitoroccia, Punte di Delibird).
+  - Levitazione (tutta la linea, anche Mega): le pozze della pioggia di Kyogre
+    non la rallentano (nessun'altra immunità: le mosse Terra la colpiscono).
   - Eco (Chimecho e Mega Chimecho): quando una sua mossa colpisce o protegge un
     Pokémon ALLEATO (cura, scudo, velocità, Desiderio Curativo), per 4 s la
     prossima mossa di quell'alleato che colpisce un nemico fa +15% di danno.
@@ -28,17 +27,16 @@ abilità dell'Att. Sp. di specie × potere cure; il danno è basso):
     per 3 s. Avvolgibotta / Sbadiglio: lo scatto può andare anche su un Pokémon
     nemico, che resta immobilizzato 1,5 s / si addormenta per 1,5 s dopo 1,5 s
     (se non subisce danni prima).
-  R (liv.8, a scelta): Megaevoluzione (8 s di Mega Chimecho: raggi e aree ×2,
-    cure e scudi +40%, Echeggiavoce ripetuta dopo 0,5 s, ricariche -60%) o
-    Desiderio Curativo (perde il 50% degli HP attuali; un alleato entro 8 tile
-    torna a vita piena e perde stati alterati e controlli).
+  R (liv.8, unica, nessuna scelta): Desiderio Curativo (perde il 50% degli HP
+    attuali; un alleato entro 8 tile torna a vita piena e perde stati alterati e
+    controlli).
 
-Chimechite (oggetto, data/items.json): solo Chimecho con la R sbloccata (e la R
-scelta diversa dalla Megaevoluzione). Il tasto dello slot va TENUTO 10 s (il
-client manda l'uso alla pressione e di nuovo al rilascio: un secondo uso durante
-la carica la annulla); a carica piena la pietra è "armata" e la prossima R
-lanciata diventa la Megaevoluzione, con la ricarica della R scelta. Ricarica
-della pietra 90 s.
+Chimechite (oggetto, data/items.json): solo Chimecho con la R sbloccata. Si
+preme il tasto dello slot: per 10 s la R diventa la Megaevoluzione (8 s di Mega
+Chimecho: raggi e aree ×2, cure e scudi +40%, Echeggiavoce ripetuta dopo 0,5 s,
+ricariche -60%; parametri nel blocco "mega" del JSON), con la stessa ricarica
+della R. Se la R non viene usata entro i 10 s l'occasione si perde. Ricarica
+della pietra 90 s dalla pressione.
 """
 from __future__ import annotations
 
@@ -58,7 +56,7 @@ ECHO_DUR = 4.0                   # Eco: durata del bonus sull'alleato
 ECHO_MULT = 1.15                 # ...+15% alla prossima mossa che colpisce un nemico
 STATUS_GUARD = 3.0               # Salvaguardia: immunità ai nuovi stati
 STONE_ID = "chimechite"
-STONE_HOLD = 10.0                # s di tasto tenuto per armarla
+STONE_WINDOW = 10.0              # s dopo la pressione in cui la R e' la Megaevoluzione
 STONE_CD = 90.0
 MEGA_DEFAULTS = {"duration": 8.0, "radius_mult": 2.0, "support_mult": 1.4,
                  "echo_delay": 0.5, "cooldown_mult": 0.4}
@@ -123,14 +121,6 @@ class ChimechoMixin:
         self.chime_waves: list[dict] = []   # Echeggiavoce ripetute (Mega) in arrivo
 
     # --- passive ------------------------------------------------------------------------
-    def _chime_ground_immune(self, target, mv) -> bool:
-        """Levitazione: le mosse di tipo Terra non toccano la linea."""
-        if mv.type == "Ground" and isinstance(target, Pokemon) and levitates(target):
-            self.fx_events.append({"kind": "buff", "c": (target.pos.x, target.pos.y),
-                                   "radius": 0.6, "mtype": "Psychic", "fx": "chimelevitate"})
-            return True
-        return False
-
     def _chime_status_immune(self, p) -> bool:
         """Salvaguardia: niente nuovi veleni o scottature (i controlli li ferma
         cc_immune_until)."""
@@ -175,21 +165,18 @@ class ChimechoMixin:
 
     def _chime_on_death(self, p) -> None:
         """Sconfitto durante la Mega: torna subito Chimecho (sprite e Faint di
-        Chimecho); la carica della pietra si perde."""
+        Chimecho); la finestra della pietra si perde."""
         if not is_chime(p):
             return
         if is_mega(p):
             self._chime_from_mega(p, quiet=True)
         p.chime_stone_until = -1.0
+        p.chime_armed = False
         p.chime_q_stacks = 0
 
     # --- valori -----------------------------------------------------------------------------
     def _chime_mega_fx(self, p) -> dict:
-        ms = p.moveset.get("R")
-        for mv in (ms.upgrades if ms else ()):
-            if mv.shape == "chimemega":
-                return {**MEGA_DEFAULTS, **mv.effects}
-        return dict(MEGA_DEFAULTS)
+        return {**MEGA_DEFAULTS, **(mega_data().get("effects") or {})}
 
     def _chime_power(self, p, base, ratio, rank) -> float:
         """Cura o scudo: (base + rapporto × Att. Sp. degli oggetti) × moltiplicatore
@@ -258,8 +245,9 @@ class ChimechoMixin:
         if fn is None:
             return False
         if mv.slot == "R" and p.chime_armed:
-            # Chimechite armata: questa R e' la Megaevoluzione (ricarica gia' spesa).
+            # Chimechite attiva: questa R e' la Megaevoluzione (stessa ricarica).
             p.chime_armed = False
+            p.chime_stone_until = -1.0
             self._cast_chimemega(p, mv, rank, origin, tgt, dirv)
             return True
         fn(p, mv, rank, origin, tgt, dirv)
@@ -430,7 +418,7 @@ class ChimechoMixin:
             self.fx_events.append({"kind": "buff", "c": (e.pos.x, e.pos.y), "radius": 0.7,
                                    "mtype": "Normal", "fx": "chimesleep"})
 
-    # --- R: Megaevoluzione / Desiderio Curativo ---------------------------------------------
+    # --- R: Desiderio Curativo / Megaevoluzione (con la Chimechite) -----------------------------------------
     def _cast_chimemega(self, p, mv, rank, origin, tgt, dirv):
         dur = float(self._chime_mega_fx(p).get("duration", 8.0))
         if is_mega(p):
@@ -490,38 +478,31 @@ class ChimechoMixin:
     def _chime_stone_ok(self, p) -> bool:
         ms = p.moveset.get("R")
         return (p.passive_id == CHIME_ID and p.alive and ms is not None and ms.rank > 0
-                and ms.chosen is not None and ms.chosen.shape != "chimemega"
-                and not p.chime_armed and not is_mega(p))
+                and ms.chosen is not None and not p.chime_armed and not is_mega(p))
 
     def _chime_use_stone(self, p) -> bool:
-        """Uso della Chimechite (da use_item). Alla pressione del tasto parte la
-        carica di 10 s; un secondo uso prima della fine (tasto rilasciato) la
-        annulla. La ricarica di 90 s parte quando la pietra si arma."""
-        now = self.time
-        if p.chime_stone_until > now:
-            p.chime_stone_until = -1.0   # rilasciato prima: annullata
-            self.fx_events.append({"kind": "buff", "c": (p.pos.x, p.pos.y), "radius": 0.8,
-                                   "mtype": "Psychic", "fx": "chimestonefail"})
-            return True
+        """Uso della Chimechite (da use_item, una pressione): per 10 s la R e' la
+        Megaevoluzione. La ricarica di 90 s parte subito."""
         if not self._chime_stone_ok(p):
             return False
-        p.chime_stone_until = now + STONE_HOLD
-        self.fx_events.append({"kind": "buff", "c": (p.pos.x, p.pos.y), "radius": 1.0,
-                               "mtype": "Psychic", "fx": "chimestone"})
-        return True
-
-    def _update_chime_stone(self, p) -> None:
         now = self.time
-        if STONE_ID not in p.items or not p.alive:
-            p.chime_stone_until = -1.0
-            return
-        if now < p.chime_stone_until:
-            return
-        p.chime_stone_until = -1.0
         p.chime_armed = True
+        p.chime_stone_until = now + STONE_WINDOW
         p.item_cd[STONE_ID] = now + STONE_CD
         self.fx_events.append({"kind": "buff", "c": (p.pos.x, p.pos.y), "radius": 1.4,
                                "mtype": "Psychic", "fx": "chimearmed"})
+        return True
+
+    def _update_chime_stone(self, p) -> None:
+        """Finestra della pietra scaduta (o pietra venduta): niente Mega."""
+        if STONE_ID in p.items and p.alive and self.time < p.chime_stone_until:
+            return
+        p.chime_stone_until = -1.0
+        if p.chime_armed:
+            p.chime_armed = False
+            if p.alive:
+                self.fx_events.append({"kind": "buff", "c": (p.pos.x, p.pos.y), "radius": 0.8,
+                                       "mtype": "Psychic", "fx": "chimestonefail"})
 
     # --- ciclo -------------------------------------------------------------------------------------
     def _update_chime(self, dt: float) -> None:
@@ -533,12 +514,10 @@ class ChimechoMixin:
                 self._chime_yawn_tick(p)
             if not is_chime(p) or p.is_decoy:
                 continue
-            if p.chime_stone_until > 0.0:
+            if p.chime_armed or p.chime_stone_until > 0.0:
                 self._update_chime_stone(p)
             if is_mega(p) and (not p.alive or p.chime_mega_until <= now):
                 self._chime_from_mega(p, quiet=not p.alive)
-            if p.chime_armed and STONE_ID not in p.items:
-                p.chime_armed = False   # pietra venduta: niente Mega
             if p.chime_q_stacks and now - p.chime_q_last > 4.0:
                 p.chime_q_stacks = 0
 
@@ -550,14 +529,19 @@ class ChimechoMixin:
                   if a.team == p.team and a.alive and not a.is_decoy and a is not p
                   and a.pos.dist(p.pos) <= 7.0]
         d = p.pos.dist(target.pos)
+        rms = p.moveset.get("R")
+        if rms and rms.ready and rms.chosen and d <= 6.0:
+            if p.chime_armed:   # Chimechite attiva: la R e' la Megaevoluzione
+                p.pending_cast = ("R", p.pos.x, p.pos.y)
+                return True
+            if (STONE_ID in p.items and self._item_ready(p, STONE_ID)
+                    and self._chime_use_stone(p)):
+                return True
         for slot in ("R", "W", "Q", "E"):
             ms = p.moveset.get(slot)
             if not (ms and ms.ready and ms.chosen):
                 continue
             mv = ms.chosen
-            if mv.shape == "chimemega" and d <= 6.0:
-                p.pending_cast = (slot, p.pos.x, p.pos.y)
-                return True
             if mv.shape == "chimewish":
                 low = [a for a in allies if a.hp < a.max_hp * BOT_WISH_HP
                        and a.pos.dist(p.pos) <= mv.range]

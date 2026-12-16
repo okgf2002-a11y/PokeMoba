@@ -1,5 +1,5 @@
 {
-  "_comment": "Chingling -> Chimecho (liv.8). Enchanter Psico: amplifica, protegge e cura gli alleati con il suono (engine/chimecho.py). Statistiche = valori base reali (la derivazione le scala). Cure e scudi scalano con l'Att. Sp. (AP degli oggetti x moltiplicatore abilita' dell'Att. Sp. di specie, x potere cure); il danno delle mosse e' basso. Passive: Levitazione (tutta la linea: immune alle mosse Terra e alle zone a terra) ed Eco (Chimecho e Mega Chimecho: una mossa che colpisce o protegge un alleato gli da' per 4 s +15% alla prossima mossa che colpisce un nemico). Potenziamenti di Q/W/E ai liv.5/6/7 come tutti; R al liv.8: Megaevoluzione (forma Mega Chimecho per 8 s, blocco 'mega' qui sotto, letto da engine/chimecho.mega_data) o Desiderio Curativo. Chimechite (oggetto, 200 oro): tenendo premuto il suo tasto 10 s la prossima R diventa la Megaevoluzione. 'levita': lo sprite cammina con l'Idle e un dondolio se manca Walk (game/sprites/spritesheet.py). Mosse con id propri (chimecho_*).",
+  "_comment": "Chingling -> Chimecho (liv.8). Enchanter Psico: amplifica, protegge e cura gli alleati con il suono (engine/chimecho.py). Statistiche = valori base reali (la derivazione le scala). Cure e scudi scalano con l'Att. Sp. (AP degli oggetti x moltiplicatore abilita' dell'Att. Sp. di specie, x potere cure); il danno delle mosse e' basso. Passive: Levitazione (tutta la linea: le pozze della pioggia non la rallentano) ed Eco (Chimecho e Mega Chimecho: una mossa che colpisce o protegge un alleato gli da' per 4 s +15% alla prossima mossa che colpisce un nemico). Potenziamenti di Q/W/E ai liv.5/6/7 come tutti; R al liv.8: solo Desiderio Curativo. Chimechite (oggetto, 200 oro): premuta, per 10 s la R diventa la Megaevoluzione (forma Mega Chimecho per 8 s, blocco 'mega' qui sotto, letto da engine/chimecho.mega_data). 'levita': lo sprite cammina con l'Idle e un dondolio se manca Walk (game/sprites/spritesheet.py). Mosse con id propri (chimecho_*).",
   "dex": 433,
   "name": "Chingling",
   "types": ["Psychic"],
@@ -31,10 +31,12 @@
   ],
 
   "mega": {
-    "_comment": "Forma temporanea della R Megaevoluzione (8 s). Statistiche ufficiali di Mega Chimecho (Leggende Pokemon Z-A, Mega Dimensione): Psico/Acciaio, 75/50/110/135/120/65. Gli HP mantengono la stessa percentuale. Dex interno 10358 (sprite in assets/pokemon/0358/Mega).",
+    "_comment": "Forma temporanea della Megaevoluzione (la R per 10 s dopo aver premuto la Chimechite; effetti in 'effects', ricarica = quella della R). Statistiche ufficiali di Mega Chimecho (Leggende Pokemon Z-A, Mega Dimensione): Psico/Acciaio, 75/50/110/135/120/65. Gli HP mantengono la stessa percentuale. Dex interno 10358 (sprite in assets/pokemon/0358/Mega).",
     "name": "Mega Chimecho", "dex": 10358, "sprite_dir": "assets/pokemon/0358/Mega", "levita": true,
     "types": ["Psychic", "Steel"], "radius": 0.48,
-    "base_stats": {"hp": 75, "attack": 50, "defense": 110, "sp_attack": 135, "sp_defense": 120, "speed": 65}
+    "base_stats": {"hp": 75, "attack": 50, "defense": 110, "sp_attack": 135, "sp_defense": 120, "speed": 65},
+    "effects": {"duration": 8.0, "radius_mult": 2.0, "support_mult": 1.4,
+                "echo_delay": 0.5, "cooldown_mult": 0.4}
   },
 
   "moves": {
@@ -104,14 +106,8 @@
       ]
     },
     "R": {
-      "_comment": "Al liv.8 si sceglie: indice 0 = Megaevoluzione, 1 = Desiderio Curativo. Con la Chimechite 'armata' (tasto tenuto 10 s) la prossima R e' comunque la Megaevoluzione, con la ricarica della R scelta.",
+      "_comment": "Ultimate fissa (liv.8, nessuna scelta). Per 10 s dopo aver premuto la Chimechite la R e' la Megaevoluzione (blocco 'mega'), con questa stessa ricarica.",
       "upgrades": [
-        {"id": "chimecho_megaevolution", "name": "Megaevoluzione", "type": "Psychic", "category": "none",
-         "shape": "chimemega", "fx": "chimemega", "target": "self",
-         "power": [0, 0, 0],
-         "cooldown": [90, 80, 70], "range": 0.0,
-         "effects": {"duration": 8.0, "radius_mult": 2.0, "support_mult": 1.4,
-                     "echo_delay": 0.5, "cooldown_mult": 0.4}},
         {"id": "chimecho_healingwish", "name": "Desiderio Curativo", "type": "Psychic", "category": "none",
          "shape": "chimewish", "fx": "chimewish", "target": "point",
          "power": [0, 0, 0],

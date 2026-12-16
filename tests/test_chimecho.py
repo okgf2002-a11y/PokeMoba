@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from engine import evolution, skills
-from engine.chimecho import MEGA_DEX, STONE_CD, STONE_HOLD, mega_data
+from engine.chimecho import MEGA_DEX, STONE_CD, STONE_WINDOW, mega_data
 from engine.content import load_map, load_pokemon_def
 from engine.match import Match
 from engine.moves import Move
@@ -87,12 +87,19 @@ class TestChimechoLine(unittest.TestCase):
             self.match._update_chime(DT)
             self.match._update_evolution(0)
 
-    def to_chimecho_8(self, q=None, w=None, e=None, r=0):
+    def to_chimecho_8(self, q=None, w=None, e=None):
         self.level(7)
         for s, i in (("Q", q), ("W", w), ("E", e)):
             self.choose(s, 0 if i is None else i)
-        self.level(8)
-        self.choose("R", r)
+        self.level(8)   # la R (Desiderio Curativo) si applica da sola
+
+    def mega(self):
+        """Chimechite premuta, poi R: Megaevoluzione."""
+        if "chimechite" not in self.u.items:
+            self.match.shop_buy(self.u, "chimechite")
+        self.u.item_cd.pop("chimechite", None)
+        self.assertTrue(self.match.use_item(self.u, self.u.items.index("chimechite")))
+        self.cast("R", self.u.pos.x, self.u.pos.y)
 
     def foe_move(self, mtype):
         return Move(slot="Q", max_rank=4, d={
@@ -112,18 +119,18 @@ class TestChimechoLine(unittest.TestCase):
         self.assertEqual(self.u.name, "Chimecho")
         self.assertEqual(self.u.passive_id, "eco")
         self.assertEqual(self.u.types, ["Psychic"])
-        self.assertEqual([m.name for m in self.u.moveset["R"].upgrades],
-                         ["Megaevoluzione", "Desiderio Curativo"])
+        # Ultimate unica, applicata senza scelta.
+        self.assertEqual([m.name for m in self.u.moveset["R"].upgrades], ["Desiderio Curativo"])
+        self.assertEqual(self.u.moveset["R"].chosen.name, "Desiderio Curativo")
+        self.assertNotIn("R", self.u.pending_choices)
 
     # --- passive -----------------------------------------------------------------
-    def test_levitation_ground_immune(self):
+    def test_levitation_no_ground_immunity(self):
         hp = self.u.hp
         self.match._hit(self.e, self.foe_move("Ground"), 1, self.u)
-        self.assertEqual(self.u.hp, hp)
-        self.match._hit(self.e, self.foe_move("Water"), 1, self.u)
-        self.assertLess(self.u.hp, hp)
+        self.assertLess(self.u.hp, hp)   # le mosse Terra lo colpiscono
 
-    def test_levitation_ground_zones(self):
+    def test_levitation_puddles(self):
         from engine.grid import TILE_PUDDLE
         x, y = int(self.u.pos.x), int(self.u.pos.y)
         self.grid.tiles[y][x] = TILE_PUDDLE
@@ -131,7 +138,7 @@ class TestChimechoLine(unittest.TestCase):
         self.grid.tiles[y][int(self.ally.pos.x)] = TILE_PUDDLE
         self.ally.types = ["Normal"]   # (Squirtle e' Acqua: le pozze non lo rallentano)
         self.assertLess(self.match.jungle.terrain_speed_mult(self.ally), 1.0)
-        # Punte di Delibird: Chingling ci passa sopra senza farle scattare.
+        # Le altre zone a terra (Punte di Delibird) lo colpiscono come tutti.
         mv = self.foe_move("Ice")
         self.match.deli_spikes.append({"c": Vec2(self.u.pos.x, self.u.pos.y), "r": 0.6,
                                        "end": self.match.time + 10.0, "team": 1,
@@ -139,8 +146,7 @@ class TestChimechoLine(unittest.TestCase):
         hp = self.u.hp
         self.match._combat_hash.rebuild(self.world.combatants())
         self.match._update_spikes()
-        self.assertEqual(self.u.hp, hp)
-        self.assertEqual(len(self.match.deli_spikes), 1)
+        self.assertLess(self.u.hp, hp)
 
     def test_eco_bonus_once(self):
         self.to_chimecho_8()
@@ -258,10 +264,10 @@ class TestChimechoLine(unittest.TestCase):
 
     # --- R -------------------------------------------------------------------------
     def test_mega_evolution(self):
-        self.to_chimecho_8(r=0)
+        self.to_chimecho_8()
         self.u.hp = self.u.max_hp * 0.5
         st = self.u.stats.sp_attack
-        self.cast("R", self.u.pos.x, self.u.pos.y)
+        self.mega()
         self.assertEqual(self.u.name, "Mega Chimecho")
         self.assertEqual(self.u.dex, MEGA_DEX)
         self.assertEqual(self.u.types, ["Psychic", "Steel"])
@@ -282,23 +288,23 @@ class TestChimechoLine(unittest.TestCase):
         self.assertEqual(self.u.dex, 358)
 
     def test_mega_shields_bigger(self):
-        self.to_chimecho_8(r=0)
+        self.to_chimecho_8()
         self.cast("W", self.ally.pos.x, self.ally.pos.y)
         s0 = self.ally.shield
         self.ally.shield = 0.0
-        self.cast("R", self.u.pos.x, self.u.pos.y)
+        self.mega()
         self.cast("W", self.ally.pos.x, self.ally.pos.y)
         self.assertGreater(self.ally.shield, s0 * 1.4)
 
     def test_mega_death_reverts(self):
-        self.to_chimecho_8(r=0)
-        self.cast("R", self.u.pos.x, self.u.pos.y)
+        self.to_chimecho_8()
+        self.mega()
         self.match._on_death(self.u, self.e)
         self.assertEqual(self.u.dex, 358)
         self.assertEqual(self.u.name, "Chimecho")
 
     def test_healing_wish(self):
-        self.to_chimecho_8(r=1)
+        self.to_chimecho_8()
         self.ally.hp = 10.0
         self.ally.stun_until = self.match.time + 5.0
         hp = self.u.hp
@@ -308,7 +314,7 @@ class TestChimechoLine(unittest.TestCase):
         self.assertAlmostEqual(self.u.hp, hp * 0.5, delta=1.0)
 
     def test_healing_wish_needs_ally(self):
-        self.to_chimecho_8(r=1)
+        self.to_chimecho_8()
         self.ally.pos = Vec2(45.0, 47.5)
         self.u.moveset["R"].cooldown_remaining = 0.0
         self.match._combat_hash.rebuild(self.world.combatants())
@@ -316,28 +322,43 @@ class TestChimechoLine(unittest.TestCase):
         self.assertEqual(self.u.moveset["R"].cooldown_remaining, 0.0)
 
     # --- Chimechite --------------------------------------------------------------
-    def test_stone_hold_arms_next_r(self):
-        self.to_chimecho_8(r=1)
+    def test_stone_press_opens_mega_window(self):
+        self.to_chimecho_8()
         self.match.shop_buy(self.u, "chimechite")
         slot = self.u.items.index("chimechite")
-        self.assertTrue(self.match.use_item(self.u, slot))   # tasto premuto
-        self.tick(STONE_HOLD - 1.0)
-        self.assertFalse(self.u.chime_armed)
-        self.assertTrue(self.match.use_item(self.u, slot))   # rilasciato prima: annullata
-        self.tick(2.0)
-        self.assertFalse(self.u.chime_armed)
-        self.assertTrue(self.match.use_item(self.u, slot))   # di nuovo, tenuto 10 s
-        self.tick(STONE_HOLD + 0.1)
+        self.assertTrue(self.match.use_item(self.u, slot))   # una pressione
         self.assertTrue(self.u.chime_armed)
-        self.assertFalse(self.match.use_item(self.u, slot))  # ricarica di 90 s
         self.assertGreater(self.u.item_cd["chimechite"], self.match.time + STONE_CD - 1.0)
+        self.assertFalse(self.match.use_item(self.u, slot))  # ricarica di 90 s
+        self.tick(STONE_WINDOW - 1.0)
+        self.assertTrue(self.u.chime_armed)                  # ancora nella finestra
         r = self.u.moveset["R"]
         self.ally.hp = 10.0
         self.cast("R", self.ally.pos.x, self.ally.pos.y)
         self.assertEqual(self.u.name, "Mega Chimecho")   # Mega al posto del Desiderio
         self.assertEqual(self.ally.hp, 10.0)
         self.assertFalse(self.u.chime_armed)
-        self.assertGreater(r.cooldown_remaining, 50.0)   # ricarica della R scelta
+        self.assertGreater(r.cooldown_remaining, 50.0)   # stessa ricarica della R
+
+    def test_stone_window_expires(self):
+        self.to_chimecho_8()
+        self.match.shop_buy(self.u, "chimechite")
+        self.assertTrue(self.match.use_item(self.u, self.u.items.index("chimechite")))
+        self.tick(STONE_WINDOW + 0.1)
+        self.assertFalse(self.u.chime_armed)   # occasione persa
+        self.ally.hp = 10.0
+        self.cast("R", self.ally.pos.x, self.ally.pos.y)
+        self.assertEqual(self.u.name, "Chimecho")   # torna il Desiderio Curativo
+        self.assertEqual(self.ally.hp, self.ally.max_hp)
+
+    def test_bot_uses_stone_then_mega(self):
+        self.to_chimecho_8()
+        self.match.shop_buy(self.u, "chimechite")
+        self.u.moveset["R"].cooldown_remaining = 0.0
+        self.assertTrue(self.match._bot_chime_cast(self.u, self.e))
+        self.assertTrue(self.u.chime_armed)
+        self.assertTrue(self.match._bot_chime_cast(self.u, self.e))
+        self.assertEqual(self.u.pending_cast[0], "R")
 
     def test_stone_rules(self):
         self.match.shop_buy(self.u, "chimechite")
@@ -348,8 +369,8 @@ class TestChimechoLine(unittest.TestCase):
         self.assertEqual((it["price"], it["stats"]), (200, {}))
         slot = self.u.items.index("chimechite")
         self.assertFalse(self.match.use_item(self.u, slot))   # Chingling: no
-        self.to_chimecho_8(r=0)
-        self.assertFalse(self.match.use_item(self.u, slot))   # R gia' Megaevoluzione
+        self.level(7)
+        self.assertFalse(self.match.use_item(self.u, slot))   # senza R sbloccata: no
 
 
 class TestAnimFallback(unittest.TestCase):

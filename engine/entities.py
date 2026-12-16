@@ -539,8 +539,8 @@ class Pokemon(Unit):
     chime_yawn_dur: float = 0.0
     chime_mega_until: float = -1.0     # forma Mega Chimecho fino a qui
     chime_saved: object = None         # forma Chimecho salvata durante la Mega
-    chime_stone_until: float = -1.0    # Chimechite: carica (tasto tenuto) fino a qui
-    chime_armed: bool = False          # Chimechite armata: la prossima R e' la Mega
+    chime_stone_until: float = -1.0    # Chimechite: finestra della Mega fino a qui
+    chime_armed: bool = False          # Chimechite premuta: la R e' la Mega
     # Oggetti dell'aggiornamento 3.1 (engine/item_effects.py).
     evio_mult: float = 1.0             # Evolcondensa: x1,25 Dif./Dif. Sp. se non completamente evoluto
     prism_until: float = -1.0          # Squama Bella ricevuta: +vel. d'attacco e +danno agli attacchi base

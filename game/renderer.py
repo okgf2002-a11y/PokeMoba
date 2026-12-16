@@ -676,11 +676,12 @@ class Renderer:
 
     # --- percorso di debug ---------------------------------------------------
     def draw_aim(self, surface, camera, origin, mouse_tile, move, hold=0.0, rain=False,
-                 ammo="Water", queue=None, body=None):
+                 ammo="Water", queue=None, body=None, mega=False):
         """Indicatore di mira mentre si tiene premuto il tasto mossa.
 
         Mostra la gittata e l'area reale di colpo (linea/cono/cerchio/scatto).
-        `hold` = secondi di pressione (Tiro Lungo), `rain` = sotto la pioggia.
+        `hold` = secondi di pressione (Tiro Lungo), `rain` = sotto la pioggia,
+        `mega` = Chimechite attiva (la R di Chimecho e' la Megaevoluzione).
         """
         ts = self.tile_size
         col = type_color(move.type)
@@ -729,7 +730,7 @@ class Renderer:
             return   # linea Delibird (pacco pronto in punta alla corsia)
         if pika_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, self._aim_lane):
             return   # linea Pichu
-        if chime_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, self._aim_lane):
+        if chime_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, self._aim_lane, mega):
             return   # linea Chingling
         lane = self._aim_lane
         if shape == "rockwave":   # Rocciotomba: corsia dell'onda + pilastro in fondo

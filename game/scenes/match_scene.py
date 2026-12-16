@@ -374,14 +374,6 @@ class MatchScene(MatchMenuMixin):
                 self.sim.queue_command(UseItemCommand(seq=60_000 + self._menu_seq,
                                                       entity_id=self.player.id,
                                                       slot=ITEM_KEYS[ev.key], x=x, y=y))
-            elif (ev.type == pygame.KEYUP and ev.key in ITEM_KEYS and self.match is not None
-                  and self.player.chime_stone_until > self.match.time):
-                # Chimechite: il tasto va TENUTO 10 s; rilasciarlo prima annulla la
-                # carica (secondo uso, engine/chimecho.py).
-                self._menu_seq += 1
-                self.sim.queue_command(UseItemCommand(seq=60_000 + self._menu_seq,
-                                                      entity_id=self.player.id,
-                                                      slot=ITEM_KEYS[ev.key]))
             elif (ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1
                   and self._skillbar_click(ev.pos)):
                 pass   # clic consumato dalla barra abilità (grado o scelta)
@@ -639,7 +631,8 @@ class MatchScene(MatchMenuMixin):
                                    rain=getattr(self.player, "arch_rain", False),
                                    ammo=getattr(self.player, "ammo", "Water"),
                                    queue=getattr(self.player, "deli_queue", None),
-                                   body=self.player.radius)
+                                   body=self.player.radius,
+                                   mega=getattr(self.player, "chime_armed", False))
         # Particelle degli effetti.
         self.fx.draw(surface, self.camera)
         arch_fx.draw_shake(surface, self.fx)   # Elettroraggio: lo schermo trema

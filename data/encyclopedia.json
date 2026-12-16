@@ -220,10 +220,10 @@
       }
     },
     "chingling": {
-      "summary": "Supporto incantatore (enchanter) Psico: amplifica, protegge e cura gli alleati con il suono, con danno basso. Cure e scudi scalano con l'Att. Sp. Chingling diventa Chimecho al livello 8, che sceglie l'ultimate: Megaevoluzione (8 secondi di Mega Chimecho, Psico/Acciaio) o Desiderio Curativo. Con la Chimechite (200 oro) anche chi ha scelto il Desiderio può megaevolversi.",
-      "tips": ["Lancia Echeggiavoce in fila, entro 4 secondi l'una dall'altra: ogni onda fa +25% (fino a +75%). Fai passare l'onda sugli alleati per curarli e dar loro l'Eco.", "Salvaguardia blocca i NUOVI controlli: usala prima dell'ingaggio nemico, non dopo.", "Vento Sonoro serve per raggiungere l'alleato giusto; con Avvolgibotta o Sbadiglio diventa anche un ingaggio.", "Per la Chimechite tieni premuto il tasto dell'oggetto per 10 secondi (lasciarlo prima annulla): la prossima R sarà la Megaevoluzione."],
+      "summary": "Supporto incantatore (enchanter) Psico: amplifica, protegge e cura gli alleati con il suono, con danno basso. Cure e scudi scalano con l'Att. Sp. Chingling diventa Chimecho al livello 8, con l'ultimate Desiderio Curativo. Con la Chimechite (200 oro) può megaevolversi: premuta la pietra, per 10 secondi la R diventa la Megaevoluzione (8 secondi di Mega Chimecho, Psico/Acciaio).",
+      "tips": ["Lancia Echeggiavoce in fila, entro 4 secondi l'una dall'altra: ogni onda fa +25% (fino a +75%). Fai passare l'onda sugli alleati per curarli e dar loro l'Eco.", "Salvaguardia blocca i NUOVI controlli: usala prima dell'ingaggio nemico, non dopo.", "Vento Sonoro serve per raggiungere l'alleato giusto; con Avvolgibotta o Sbadiglio diventa anche un ingaggio.", "Premi la Chimechite poco prima dello scontro: hai 10 secondi per usare la R come Megaevoluzione, poi l'occasione si perde e la pietra resta in ricarica per 90 secondi."],
       "passives": {
-        "levitazione": {"name": "Levitazione (tutta la linea)", "text": "Immune alle mosse di tipo Terra e agli effetti delle zone a terra: pozze della pioggia di Kyogre, schegge di Kleavor, Levitoroccia, Punte."},
+        "levitazione": {"name": "Levitazione (tutta la linea)", "text": "Fluttua sopra le pozze della pioggia di Kyogre, che non la rallentano."},
         "eco": {"name": "Eco (Chimecho)", "text": "Quando una mossa di Chimecho colpisce o protegge un Pokémon alleato (cura, scudo, velocità, Desiderio Curativo), per 4 secondi la prossima mossa dell'alleato che colpisce un nemico fa +15% di danno, con un'onda sonora."}
       }
     }
@@ -558,7 +558,6 @@
     "chingling:chimecho_soundwind": "Scatto verso un alleato entro 7 tile: Chimecho e l'alleato ottengono +25% di velocità di movimento per 3 secondi. Senza un alleato a portata non parte.",
     "chingling:chimecho_wrap": "Come Vento Sonoro, ma lo scatto può andare anche su un Pokémon nemico: lo colpisce (danno fisico basso) e lo immobilizza per 1,5 secondi.",
     "chingling:chimecho_yawn": "Come Vento Sonoro, ma lo scatto può andare anche su un Pokémon nemico: dopo 1,5 secondi si addormenta per 1,5 secondi, se nel frattempo non subisce danni.",
-    "chingling:chimecho_megaevolution": "Per 8 secondi Chimecho diventa Mega Chimecho (Psico/Acciaio, statistiche più alte, stessa percentuale di HP): raggi e aree delle mosse x2, cure e scudi +40%, ogni Echeggiavoce si ripete da sola dopo 0,5 secondi e le ricariche delle mosse sono tagliate del 60%. Alla fine (o se viene sconfitto) torna Chimecho.",
-    "chingling:chimecho_healingwish": "Chimecho perde il 50% degli HP attuali: un alleato entro 8 tile recupera tutti gli HP e perde tutti gli stati alterati e i controlli. Senza un alleato a portata non parte."
+    "chingling:chimecho_healingwish": "Chimecho perde il 50% degli HP attuali: un alleato entro 8 tile recupera tutti gli HP e perde tutti gli stati alterati e i controlli. Senza un alleato a portata non parte. Nei 10 secondi dopo aver premuto la Chimechite la R diventa invece la Megaevoluzione: per 8 secondi Chimecho è Mega Chimecho (Psico/Acciaio, statistiche più alte, stessa percentuale di HP), con raggi e aree delle mosse x2, cure e scudi +40%, ogni Echeggiavoce ripetuta da sola dopo 0,5 secondi e ricariche delle mosse tagliate del 60%; alla fine (o se viene sconfitto) torna Chimecho."
   }
 }

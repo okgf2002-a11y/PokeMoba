@@ -29,7 +29,6 @@ import json
 import math
 import random
 
-from .chimecho import levitates
 from .entities import Minion, Pokemon, Structure, Wild
 from .moves import Move, build_moveset
 from .stats import Stats
@@ -328,8 +327,7 @@ class DelibirdMixin:
                 if not isinstance(e, (Pokemon, Minion, Wild)):
                     continue
                 if isinstance(e, Pokemon) and (e.untargetable_until > now or e.is_decoy
-                                               or getattr(e, "air_z", 0.0) > 0.0
-                                               or levitates(e)):   # Levitazione
+                                               or getattr(e, "air_z", 0.0) > 0.0):
                     continue
                 if c.dist(e.pos) <= r + getattr(e, "radius", 0.0):
                     hit = e

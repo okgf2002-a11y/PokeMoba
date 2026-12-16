@@ -158,10 +158,6 @@ class NetMatchScene(MatchMenuMixin):
                 if hasattr(self.client, "send_use_item"):  # oggetto attivabile dello slot
                     self.client.send_use_item(ITEM_KEYS[ev.key],
                                               *self._tile(pygame.mouse.get_pos()))
-            elif (ev.type == pygame.KEYUP and ev.key in ITEM_KEYS
-                  and hasattr(self.client, "send_use_item") and self._stone_charging()):
-                # Chimechite: rilasciato prima dei 10 s -> la carica si annulla.
-                self.client.send_use_item(ITEM_KEYS[ev.key], *self._tile(pygame.mouse.get_pos()))
             elif (self.minimap is not None and ev.type == pygame.MOUSEBUTTONDOWN
                   and self.minimap.contains(ev.pos)):
                 self._minimap_click(ev)
@@ -318,12 +314,6 @@ class NetMatchScene(MatchMenuMixin):
         return FallbackAnimator(getattr(u, "color", (200, 200, 200)),
                                 int(u.radius * config.TILE_SIZE))
 
-    def _stone_charging(self) -> bool:
-        """Chimechite in carica (tasto tenuto) sul proprio Pokémon."""
-        me = self.world.get(self.your_id)
-        return (me is not None and getattr(me, "chime_stone_until", -1.0)
-                > getattr(self.world, "match_time", 0.0))
-
     def _near_base(self):
         me = self.world.get(self.your_id)
         return me is not None and me.pos.dist(self.base) <= config.SHOP_RANGE
@@ -445,7 +435,7 @@ class NetMatchScene(MatchMenuMixin):
                                    hold=hold, rain=getattr(me, "arch_rain", False),
                                    ammo=getattr(me, "ammo", "Water"),
                                    queue=getattr(me, "deli_queue", None),
-                                   body=me.radius)
+                                   body=me.radius, mega=getattr(me, "chime_armed", False))
 
     def _my_path(self, me):
         """Percorso di movimento del proprio Pokémon (la scena online lo ha)."""

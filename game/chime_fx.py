@@ -344,20 +344,6 @@ def fx_chimeecho_burst(fx, e, col):
                   life=0.3, wd=0.05, wait=0.07 * k)
 
 
-def fx_chimelevitate(fx, e, col):
-    c = e.get("c")
-    if c is None:
-        return
-    fx._shape(kind="ring", c=c, r0=0.3, r1=0.7, col=PSY_HI, life=0.25, wd=0.05)
-
-
-def fx_chimestone(fx, e, col):
-    c = e.get("c")
-    if c is None:
-        return
-    _ring_bits(fx, (c[0], c[1] - 0.4), 0.6, 10, RAINBOW, speed=-0.8, life=(0.3, 0.5))
-
-
 def fx_chimestonefail(fx, e, col):
     c = e.get("c")
     if c is None:
@@ -382,7 +368,6 @@ STYLES = {
     "chimeyawn": fx_chimedash, "chimesleep": fx_chimesleep, "chimemega": fx_chimemega,
     "chimemegaend": fx_chimemegaend, "chimewish": fx_chimewish,
     "chimeecho_on": fx_chimeecho_on, "chimeecho_burst": fx_chimeecho_burst,
-    "chimelevitate": fx_chimelevitate, "chimestone": fx_chimestone,
     "chimestonefail": fx_chimestonefail, "chimearmed": fx_chimearmed,
 }
 
@@ -475,10 +460,10 @@ def draw_unit_overlay(surface, u, gx, gy, now, ts):
         pygame.draw.lines(surface, WHITE, False, [(x, y), (x + 3, y), (x, y + 3), (x + 3, y + 3)], 1)
     if not is_chime(u):
         return
-    # Chimechite in carica (tasto tenuto): arco arcobaleno ai piedi che si chiude.
+    # Chimechite attiva: arco arcobaleno ai piedi che si consuma nei 10 s.
     until = getattr(u, "chime_stone_until", -1.0)
     if until > now:
-        frac = max(0.0, min(1.0, 1.0 - (until - now) / 10.0))
+        frac = max(0.0, min(1.0, (until - now) / 10.0))
         rect = pygame.Rect(gx - r - 4, gy - (r + 4) // 2 - 1, 2 * r + 8, r + 6)
         pygame.draw.ellipse(surface, SHADOW, rect.move(1, 1), 1)
         n = 30
@@ -486,7 +471,7 @@ def draw_unit_overlay(surface, u, gx, gy, now, ts):
             a0 = math.pi / 2 + math.tau * i / n
             c = RAINBOW[i * len(RAINBOW) // n]
             pygame.draw.arc(surface, c, rect, a0, a0 + math.tau / n + 0.05, 2)
-    # Pietra armata: simbolo della Megaevoluzione sopra la testa.
+    # Finestra della pietra: simbolo della Megaevoluzione sopra la testa.
     if getattr(u, "chime_armed", False):
         x, y = gx, gy - 2 * r - 12 - int(math.sin(now * 4.0) * 1.5)
         pygame.draw.circle(surface, SHADOW, (x + 1, y + 1), 4)
@@ -508,7 +493,7 @@ def draw_unit_overlay(surface, u, gx, gy, now, ts):
 
 def draw_hud(surface, font, p, bx, y0, bh, now):
     """Accanto alla barra delle mosse: usi ravvicinati di Echeggiavoce (3 tacche)
-    e, con la Chimechite, la carica del tasto tenuto o la pietra armata."""
+    e, con la Chimechite premuta, i secondi rimasti per la Megaevoluzione."""
     n = int(getattr(p, "chime_q_stacks", 0))
     x, y = bx, y0 + 4
     for i in range(3):
@@ -518,12 +503,11 @@ def draw_hud(surface, font, p, bx, y0, bh, now):
             pygame.draw.rect(surface, SKY if i < 2 else SKY_HI, rect.inflate(-2, -2))
         pygame.draw.rect(surface, SKY_DK, rect, 1)
     until = getattr(p, "chime_stone_until", -1.0)
-    armed = getattr(p, "chime_armed", False)
-    if until > now or armed:
-        # Chimechite: al posto della scritta "Eco", stato della pietra + barra.
-        txt = "Mega pronta" if armed else "Pietra %ds" % max(1, math.ceil(until - now))
+    if getattr(p, "chime_armed", False) and until > now:
+        # Chimechite: al posto della scritta "Eco", secondi per la Mega (R) + barra.
+        txt = "R Mega %ds" % max(1, math.ceil(until - now))
         surface.blit(font.render(txt, True, WHITE), (x, y + 10))
-        frac = 1.0 if armed else 1.0 - (until - now) / 10.0
+        frac = max(0.0, min(1.0, (until - now) / 10.0))
         box = pygame.Rect(x, y + 25, 60, 3)
         pygame.draw.rect(surface, (30, 34, 48), box)
         pygame.draw.rect(surface, RAINBOW[int(now * 6) % len(RAINBOW)],
@@ -533,10 +517,12 @@ def draw_hud(surface, font, p, bx, y0, bh, now):
     surface.blit(label, (x, y + 10))
 
 
-def draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, lane) -> bool:
+def draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, lane, mega=False) -> bool:
     shape = move.shape
     if not shape.startswith("chime"):
         return False
+    if mega and move.slot == "R":
+        shape = "chimemega"   # Chimechite attiva: la R e' la Megaevoluzione
     col = PSY if move.type == "Psychic" else SKY
     rng = move.range
     if shape == "chimeecho":

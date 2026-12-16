@@ -35,7 +35,6 @@ from __future__ import annotations
 import math
 import random
 
-from .chimecho import levitates
 from .entities import Minion, Pokemon, Structure, Wild
 from .hitshapes import in_cone
 from .moves import Move
@@ -334,8 +333,6 @@ class ScizorMixin:
                     continue
                 if not self._in_field(f, e.pos, getattr(e, "radius", 0.0)):
                     continue
-                if levitates(e):
-                    continue   # Levitazione (linea Chingling): sopra le schegge
                 if isinstance(e, Pokemon) and e.untargetable_until > now:
                     continue
                 if dmg_tick and getattr(owner, "alive", False):
