@@ -40,6 +40,7 @@ LANES = {
     "Scyther": ("top",),
     "Mienfoo": ("top", "mid"),
     "Roggenrola": ("top",),
+    "Jangmo-o": ("top", "bottom"),
     "Snivy": ("top", "mid"),
     "Charcadet": ("top", "mid", "bottom"),
     "Rookidee": ("top", "support"),

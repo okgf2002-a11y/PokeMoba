@@ -108,6 +108,7 @@ LINES: dict[int, tuple[int, str]] = {
     225: (26, "Delibird"),
     172: (27, "Pichu"),
     433: (28, "Chingling"),
+    782: (29, "Jangmo-o"),
 }
 
 # --- Forme: dex della forma -> (indice fisso, nome, dex della linea) ----------
@@ -197,6 +198,9 @@ FORMS: dict[int, tuple[int, str, int]] = {
     433:  (82, "Chingling", 433),
     358:  (83, "Chimecho", 433),
     10358: (84, "Mega Chimecho", 433),   # forma temporanea (R Megaevoluzione), dex interno
+    782:  (85, "Jangmo-o", 782),
+    783:  (86, "Hakamo-o", 782),
+    784:  (87, "Kommo-o", 782),
 }
 
 SHEDINJA_DEX = 292                    # p.form == "shedinja" non cambia p.dex

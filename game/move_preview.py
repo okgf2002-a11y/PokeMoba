@@ -24,9 +24,9 @@ AIM, CAST, CYCLE = 900, 1800, 2500
 LEAP_SHAPES = {"leap", "fly", "taxi", "cliffambush", "fullmoon", "blink", "voltdash", "sub",
                "bounce"}
 DASH_SHAPES = {"dash", "jumpkick", "rockcharge", "scywing", "takedown", "bodyslam",
-               "incinropes", "dashback", "chain"}
+               "incinropes", "dashback", "chain", "kommorush"}
 CC_KEYS = ("stun", "root", "confuse", "sleep", "blind", "taunt", "fear", "freeze", "silence",
-           "paralyze", "para", "airborne", "slam_stun", "crash_stun")
+           "paralyze", "para", "airborne", "slam_stun", "crash_stun", "provoke", "air")
 
 KIND_IT = {"line": "Linea", "cone": "Cono", "point": "Area sul punto", "self_area": "Area attorno",
            "buff": "Su di sé", "dash": "Scatto", "leap": "Balzo", "unit": "Bersaglio",

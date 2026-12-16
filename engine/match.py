@@ -198,6 +198,9 @@ CAST_ANIMS = {"projectile": "Shoot", "bubble": "Shoot",
             "incinkick": "Double", "incinfang": "Attack", "incincross": "Swing",
             "incinbully": "Charge", "incinropes": "Hop", "incinlariat": "Rotate",
             "incingrab": "Swing",
+            "kommoclaw": "Attack", "kommouppercut": "Swing", "kommodrain": "Double",
+            "kommoscales": "Shoot", "kommochallenge": "Charge", "kommorush": "Attack",
+            "kommosoul": "Charge", "kommoarena": "Charge",
             "pikabolt": "Shock", "pikawave": "Shock", "pikathunder": "Charge",
             "pikatail": "Attack", "pikadash": "Attack", "pikavolt": "Attack",
             "pikabeam": "Charge", "pikadischarge": "Shock", "pikazap": "Shoot",
@@ -1473,6 +1476,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         amount *= self._item_struct_mult(attacker, target)   # Augite Nera: +20% alle torri
         amount *= self._letters_mult(attacker, target)   # Lettere degli Unown: +3% alle torri
         amount *= self._incin_dmg_mult(attacker)   # Cattivo del Ring: +5% per nemico vicino
+        amount *= self._kommo_dmg_mult(attacker, target)   # Codice del Guerriero (Kommo-o)
         if (isinstance(target, Wild) and isinstance(attacker, Pokemon)
                 and attacker.passive_id == "muta"):
             # Muta (linea Nincada): +70% ai neutrali da Nincada, +30% dopo
@@ -3443,6 +3447,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         """Abbattimento attivo: uno scatto di `p` che entra in una zona nemica si
         ferma al bordo e `p` subisce il colpo (niente scatti per qualche
         secondo). Ritorna (destinazione, intercettato)."""
+        if self.kommo_arenas:   # Arena del Guerriero: nessuno entra né esce
+            dest = self._kommo_clip_dash(p, origin, dest)
         for z in self.smackdown_zones:
             if z["team"] == p.team or self.time >= z["end"]:
                 continue
