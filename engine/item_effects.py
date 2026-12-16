@@ -617,6 +617,8 @@ class ItemEffectsMixin:
             return True
         elif iid == "thunder_stone":   # Pietratuono (linea Pichu): canalizza e poi evolve
             return self._pika_use_stone(p)
+        elif iid == "chimechite":   # Chimechite: tasto tenuto 10 s -> la prossima R e' la Mega
+            return self._chime_use_stone(p)
         elif iid == "ether":   # Etere (consumabile): -4 s alle ricariche tranne la R
             for s_, ms in p.moveset.items():
                 if s_ != "R" and ms.cooldown_remaining > 0.0:

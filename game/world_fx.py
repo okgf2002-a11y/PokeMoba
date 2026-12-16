@@ -20,7 +20,7 @@ import pygame
 import config
 
 from . import (arch_fx, char_fx, charcadet_fx, corvi_fx, deli_fx, den_fx, eevee_fx, gastly_fx, hatt_fx, mag_fx, mien_fx, noivern_fx,
-               flor_fx, moth_fx, octi_fx, pika_fx, poli_fx, scy_fx, sneasel_fx, spirit_fx, swine_fx, totodile_fx, ursa_fx)
+               chime_fx, flor_fx, moth_fx, octi_fx, pika_fx, poli_fx, scy_fx, sneasel_fx, spirit_fx, swine_fx, totodile_fx, ursa_fx)
 from .fx import SHOT_LIFT, type_color
 from .roggen_fx import draw_avalanche, draw_sandstorm
 
@@ -214,6 +214,10 @@ def draw_world_effects(surface, camera, world, m, team, vision, now, player_id,
             pika_fx.draw_mark(surface, camera, m_, now)
     for b in getattr(m, "pika_beams", ()):
         pika_fx.draw_beam_charge(surface, camera, b, now)
+    # Linea Chingling: Echeggiavoce ripetuta (Mega) in arrivo.
+    for w in getattr(m, "chime_waves", ()):
+        if seen(w["pos"], w["team"]):
+            chime_fx.draw_wave_pending(surface, camera, w, now)
     for b in getattr(m, "pika_bolts", ()):
         if seen(b["pos"], b["team"]):
             pika_fx.draw_bolt(surface, camera, b, now)

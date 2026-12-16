@@ -21,6 +21,7 @@ import config
 from . import evolution, skills
 from .bot_direct import direct_step
 from .entities import Core, Minion, Pillar, Pokemon, Structure, Unit, Ward, Wild
+from .chimecho import levitates
 from .grid import TILE_BUSH, TILE_PILLAR, TILE_RIVER, _native
 from .hitshapes import first_contact, free_length, in_cone, line_clear, line_hit
 from .moves import Move
@@ -173,6 +174,8 @@ CAST_ANIMS = {"projectile": "Shoot", "bubble": "Shoot",
             "nightslash": "Attack", "nightfall": "Charge", "beatup": "Attack",
             "sludgelob": "Shoot", "detect": "Charge", "fakeout": "Strike",
             "sleevedance": "Twirl", "reversal": "Attack",
+            "chimeecho": "Shoot", "chimeguard": "Charge", "chimedash": "Attack",
+            "chimemega": "Charge", "chimewish": "Charge",
             "flashcannon": "Shoot", "thunderwave": "Shoot", "dragontail": "Swing",
             "metalsound": "Charge", "irondefense": "Charge", "electroshot": "Charge",
             "thunderstorm": "Shoot",
@@ -1647,6 +1650,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             # respawn avviene normale (max_hp corretto, non 1).
             if victim.form == "shedinja":
                 self._exit_shedinja(victim, 0.0)
+            self._chime_on_death(victim)   # Mega Chimecho sconfitto: torna Chimecho
             victim.respawn_timer = respawn_time(victim.level)
             victim.respawn_max = victim.respawn_timer
         elif isinstance(victim, Core):
@@ -2993,6 +2997,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                 if caster is not None:
                     nh = ae["next_hit"]
                     for e in self._rock_targets(ae["team"], ae["center"], ae["radius"]):
+                        if levitates(e):
+                            continue   # Levitazione: sopra le rocce a terra
                         if now >= nh.get(e.id, -1.0):
                             nh[e.id] = now + ae["interval"]
                             self._hit(caster, ae["mv"], ae["rank"], e)
@@ -3994,6 +4000,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             return
         if self._pika_lightning_rod(caster, target, mv):   # Parafulmine (Raichu)
             return
+        if self._chime_ground_immune(target, mv):   # Levitazione (linea Chingling)
+            return
         fx = mv.effects
         power = mv.power_at(rank)
         if power > 0:
@@ -4065,6 +4073,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             raw *= self._scy_move_mult(caster, mv, rank)   # Tecnico (Scizor): +40%
             raw *= self._deli_move_mult(caster, target, mv)   # pacchi di Delibird, Liofilizzazione
             raw *= self._pika_move_mult(caster, target, mv)   # Megavolt sui paralizzati
+            raw *= self._chime_move_mult(caster, target, mv)   # Eco (Chimecho): +15%
             raw *= self._sun_mult(caster, mv)   # sole locale (Rocciacalda): Fuoco +30%, Acqua -30%
             raw *= self._item_move_mult(caster, mv, target, eff)   # Scelta, Metronomo, ...
             crit_bonus = HIGH_CRIT_CHANCE if mv.d.get("high_crit") else 0.0
@@ -4326,7 +4335,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             p.sleep_until = max(p.sleep_until, self.time + dur)
 
     def _apply_poison(self, p, src, dps, dur):
-        if self._flor_status_immune(p):   # Campo Nebbioso
+        if self._flor_status_immune(p) or self._chime_status_immune(p):   # Nebbia / Salvaguardia
             return
         p.poison_dps = max(p.poison_dps, dps)
         p.poison_until = max(p.poison_until, self.time + dur)

@@ -524,6 +524,23 @@ class Pokemon(Unit):
     pika_surf: bool = False            # Surfasfalto attivo (nel fiume / sotto la pioggia)
     pika_discharge_until: float = -1.0  # Scarica in corso fino a qui
     pika_discharge_next: float = -1.0
+    # Linea Chingling (engine/chimecho.py): Echeggiavoce, Salvaguardia, Risonanza,
+    # Eco, Sbadiglio, Mega Chimecho e Chimechite.
+    chime_q_stacks: int = 0            # Echeggiavoce: usi ravvicinati (+25% ciascuno, max 3)
+    chime_q_last: float = -99.0
+    chime_guard_until: float = -1.0    # Salvaguardia: immune ai nuovi stati alterati
+    chime_reso_until: float = -1.0     # Risonanza: + velocita' d'attacco
+    chime_reso_amt: float = 0.0
+    chime_echo_until: float = -1.0     # Eco ricevuto: +15% alla prossima mossa sui nemici
+    chime_echo_mv: str = ""            # ...mossa che lo ha appena consumato (stesso istante)
+    chime_echo_tick: float = -1.0
+    chime_yawn_until: float = -1.0        # Sbadiglio subito: si addormenta a quest'ora
+    chime_yawn_from: float = -1.0
+    chime_yawn_dur: float = 0.0
+    chime_mega_until: float = -1.0     # forma Mega Chimecho fino a qui
+    chime_saved: object = None         # forma Chimecho salvata durante la Mega
+    chime_stone_until: float = -1.0    # Chimechite: carica (tasto tenuto) fino a qui
+    chime_armed: bool = False          # Chimechite armata: la prossima R e' la Mega
     # Oggetti dell'aggiornamento 3.1 (engine/item_effects.py).
     evio_mult: float = 1.0             # Evolcondensa: x1,25 Dif./Dif. Sp. se non completamente evoluto
     prism_until: float = -1.0          # Squama Bella ricevuta: +vel. d'attacco e +danno agli attacchi base

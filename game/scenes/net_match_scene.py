@@ -33,7 +33,7 @@ from ..renderer import Renderer
 from ..shop_ui import ShopUI
 from ..team_comm import TeamComm
 from ..sprites.animator import FallbackAnimator, SpriteAnimator
-from ..sprites.spritesheet import load_pokemon_animations, make_wild_animator
+from ..sprites.spritesheet import load_pokemon_animations, make_wild_animator, sprite_dir_for_dex
 
 ROOT = Path(__file__).resolve().parents[2]
 ABILITY_KEYS = {pygame.K_q: 0, pygame.K_w: 1, pygame.K_e: 2, pygame.K_r: 3}
@@ -158,6 +158,10 @@ class NetMatchScene(MatchMenuMixin):
                 if hasattr(self.client, "send_use_item"):  # oggetto attivabile dello slot
                     self.client.send_use_item(ITEM_KEYS[ev.key],
                                               *self._tile(pygame.mouse.get_pos()))
+            elif (ev.type == pygame.KEYUP and ev.key in ITEM_KEYS
+                  and hasattr(self.client, "send_use_item") and self._stone_charging()):
+                # Chimechite: rilasciato prima dei 10 s -> la carica si annulla.
+                self.client.send_use_item(ITEM_KEYS[ev.key], *self._tile(pygame.mouse.get_pos()))
             elif (self.minimap is not None and ev.type == pygame.MOUSEBUTTONDOWN
                   and self.minimap.contains(ev.pos)):
                 self._minimap_click(ev)
@@ -299,7 +303,7 @@ class NetMatchScene(MatchMenuMixin):
     def _net_animator(self, u):
         from engine.entities import Minion, Pokemon
         if isinstance(u, Pokemon):
-            aset = self._load(f"assets/pokemon/{u.dex:04d}")
+            aset = self._load(sprite_dir_for_dex(u.dex))
             if aset is not None:
                 return SpriteAnimator(aset)
         if isinstance(u, Minion):
@@ -313,6 +317,12 @@ class NetMatchScene(MatchMenuMixin):
             return wild
         return FallbackAnimator(getattr(u, "color", (200, 200, 200)),
                                 int(u.radius * config.TILE_SIZE))
+
+    def _stone_charging(self) -> bool:
+        """Chimechite in carica (tasto tenuto) sul proprio Pokémon."""
+        me = self.world.get(self.your_id)
+        return (me is not None and getattr(me, "chime_stone_until", -1.0)
+                > getattr(self.world, "match_time", 0.0))
 
     def _near_base(self):
         me = self.world.get(self.your_id)
@@ -476,6 +486,8 @@ class NetMatchScene(MatchMenuMixin):
                 return e.get("name") or self.pdef.name, e.get("sprite_dir") or self.pdef.sprite_dir
         if dex == 991:   # Delibird nella forma Ferrosacco (Paradosso Futuro)
             return "Ferrosacco", "assets/pokemon/0991"
+        if dex == 10358:   # Chimecho nella forma Mega Chimecho (Megaevoluzione)
+            return "Mega Chimecho", sprite_dir_for_dex(dex)
         return self.pdef.name, self.pdef.sprite_dir
 
     def _player_view(self, h, me) -> hud.PlayerView:
@@ -680,4 +692,4 @@ class NetMatchScene(MatchMenuMixin):
 
     def _score_portrait(self, dex):
         port = getattr(self, "_portrait", None)
-        return port(f"assets/pokemon/{dex:04d}", match_ui.PORT - 4) if port else None
+        return port(sprite_dir_for_dex(dex), match_ui.PORT - 4) if port else None

@@ -16,7 +16,7 @@ import pygame
 
 from engine.eevee import eevee_candidates, eevee_forms
 
-from . import (arch_fx, deli_fx, eevee_fx, flor_fx, hatt_fx, incin_fx, mag_fx, mien_fx, moth_fx, octi_fx, pika_fx, scy_fx, sneasel_fx,
+from . import (arch_fx, chime_fx, deli_fx, eevee_fx, flor_fx, hatt_fx, incin_fx, mag_fx, mien_fx, moth_fx, octi_fx, pika_fx, scy_fx, sneasel_fx,
                swine_fx, ursa_fx)
 
 
@@ -169,6 +169,9 @@ def draw_passive(surface, font, p, bx, y0, bh, ctx) -> None:
         deli_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
     if p.passive_id in pika_fx.PIKA_PASSIVES:
         pika_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
+    # Linea Chingling: usi ravvicinati di Echeggiavoce, carica della Chimechite.
+    if p.passive_id in chime_fx.CHIME_PASSIVES:
+        chime_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
     # Linea Remoraid: Prendimira (mirino + ricarica) e munizioni disponibili.
     if p.passive_id in ("cecchino", "ventose"):
         _draw_octi(surface, font, p, bx, y0, bh, ctx)

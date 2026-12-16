@@ -16,6 +16,7 @@ import pygame
 from .animdata import AnimInfo, parse_anim_data
 
 NUM_DIRECTIONS = 8
+LEFT_DIRS = (5, 6, 7)   # UpLeft, Left, DownLeft (engine.vec.DIR_NAMES)
 
 
 @dataclass
@@ -23,6 +24,12 @@ class LoadedAnim:
     frames: list[list[pygame.Surface]]  # frames[direction][frame_idx]
     durations: list[int]                # durata (in unità) di ogni frame
     hit_frame: int = -1                 # <HitFrame> di AnimData.xml (-1 = assente)
+    # Animazione SOSTITUTIVA (manca nella cartella): effetto disegnato a runtime
+    # dall'animatore sopra i fotogrammi presi in prestito (vedi _fill_missing):
+    # "bob" (dondolio di chi levita), "hop" (rimbalzo a ogni passo), "squash"
+    # (schiacciamento + lampo bianco), "hurt" (lampo rosso + scossa), "faint"
+    # (sbiadisce e scende). "" = animazione vera.
+    fx: str = ""
 
     @property
     def frame_count(self) -> int:
@@ -32,11 +39,13 @@ class LoadedAnim:
 class AnimationSet:
     """Tutte le animazioni di un Pokémon, pronte per il rendering."""
 
-    def __init__(self, anims: dict[str, LoadedAnim], key: str | None = None):
+    def __init__(self, anims: dict[str, LoadedAnim], key: str | None = None,
+                 levitate: bool = False):
         self.anims = anims
         # Nome della cartella sprite (es. "0856"): chiave delle regolazioni
         # dell'editor delle animazioni (game/anim_tuning.py).
         self.key = key
+        self.levitate = levitate   # segnato "levita" nel JSON del Pokémon
 
     def has(self, name: str) -> bool:
         return name in self.anims
@@ -54,11 +63,103 @@ def _source_sheet_name(info: AnimInfo) -> str:
 _ROOT = Path(__file__).resolve().parents[2]
 
 
-def load_pokemon_animations(sprite_dir: str | Path) -> AnimationSet | None:
+# --- Animazioni sostitutive ------------------------------------------------------
+# Se a uno sprite manca un'animazione che il gioco usa, il loader la sostituisce
+# (senza errori) e lo scrive in console, una volta per cartella:
+#   Walk                 -> Idle con dondolio (chi levita) o rimbalzo a ogni passo
+#   Attack/Shoot/Charge  -> Rotate (una volta), altrimenti Idle schiacciata + lampo
+#   Hurt                 -> Idle con lampo rosso e scossa orizzontale
+#   Faint                -> Idle che sbiadisce e scende di 6 px in 0,6 s
+# I fotogrammi sono gli stessi (nessuna Surface nuova): l'effetto lo applica
+# l'animatore al disegno (game/sprites/animator.py, campo LoadedAnim.fx).
+FALLBACK_LOG: list[str] = []      # messaggi gia' scritti (anche per i test)
+FX_TIME = {"squash": 0.08, "hurt": 0.12, "faint": 0.6}   # s dell'effetto
+_LEVITATING: set | None = None
+
+
+def _norm_dir(path) -> str:
+    """Percorso di una cartella sprite relativo al gioco, con le barre in avanti."""
+    p = Path(path)
+    if p.is_absolute():
+        try:
+            p = p.relative_to(_ROOT)
+        except ValueError:
+            pass
+    return p.as_posix().strip("/").lower()
+
+
+def levitating_dirs() -> set:
+    """Cartelle sprite segnate "levita": true nei JSON del roster (in qualunque
+    blocco con "sprite_dir": forma base, evoluzioni, forme temporanee). Letto
+    una volta sola: e' solo grafica (Walk sostitutiva con dondolio)."""
+    global _LEVITATING
+    if _LEVITATING is None:
+        import json
+        found: set = set()
+
+        def walk(node):
+            if isinstance(node, dict):
+                if node.get("levita") and node.get("sprite_dir"):
+                    found.add(_norm_dir(node["sprite_dir"]))
+                for v in node.values():
+                    walk(v)
+            elif isinstance(node, list):
+                for v in node:
+                    walk(v)
+        for f in sorted((_ROOT / "data" / "pokemon").glob("*.json")):
+            try:
+                data = json.loads(f.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if data.get("levita") and data.get("sprite_dir"):
+                found.add(_norm_dir(data["sprite_dir"]))
+            walk(data)
+        _LEVITATING = found
+    return _LEVITATING
+
+
+def _log_fallback(key: str, name: str, how: str) -> None:
+    msg = f"[sprite] {key}: manca {name} -> {how}"
+    if msg not in FALLBACK_LOG:
+        FALLBACK_LOG.append(msg)
+        print(msg)
+
+
+def _fill_missing(loaded: dict, key: str, levitate: bool) -> None:
+    """Aggiunge le animazioni sostitutive (vedi sopra) a quelle caricate."""
+    idle = loaded.get("Idle") or loaded.get("Walk") or next(iter(loaded.values()))
+    still = [[row[0]] for row in idle.frames if row]   # primo fotogramma per direzione
+    if "Walk" not in loaded:
+        loaded["Walk"] = LoadedAnim(frames=idle.frames, durations=list(idle.durations),
+                                    fx="bob" if levitate else "hop")
+        _log_fallback(key, "Walk", "Idle con dondolio" if levitate
+                      else "Idle con rimbalzo a ogni passo")
+    rot = loaded.get("Rotate")
+    for name in ("Attack", "Shoot", "Charge"):
+        if name in loaded:
+            continue
+        if rot is not None:
+            loaded[name] = LoadedAnim(frames=rot.frames, durations=list(rot.durations),
+                                      hit_frame=rot.hit_frame)
+            _log_fallback(key, name, "Rotate (una volta)")
+        else:
+            loaded[name] = LoadedAnim(frames=still, durations=[8], fx="squash")
+            _log_fallback(key, name, "Idle schiacciata con lampo bianco")
+    if "Hurt" not in loaded:
+        loaded["Hurt"] = LoadedAnim(frames=still, durations=[4], fx="hurt")
+        _log_fallback(key, "Hurt", "Idle con lampo rosso e scossa")
+    if "Faint" not in loaded:
+        loaded["Faint"] = LoadedAnim(frames=still, durations=[18], fx="faint")
+        _log_fallback(key, "Faint", "Idle che sbiadisce e scende")
+
+
+def load_pokemon_animations(sprite_dir: str | Path,
+                            levitate: bool | None = None) -> AnimationSet | None:
     """Carica le animazioni da una cartella sprite PMD.
 
     Ritorna None se la cartella o AnimData.xml non esistono: in tal caso il
-    client userà il fallback a cerchio colorato.
+    client userà il fallback a cerchio colorato. Le animazioni mancanti vengono
+    sostituite (_fill_missing); `levitate` None = lo dice il JSON ("levita").
     """
     d = Path(sprite_dir)
     if not d.is_absolute():
@@ -97,7 +198,15 @@ def load_pokemon_animations(sprite_dir: str | Path) -> AnimationSet | None:
 
     if not loaded:
         return None
-    return AnimationSet(loaded, key=d.name)
+    # Chiave = nome della cartella; per una sottocartella di forma (es. 0358/Mega)
+    # anche la cartella del Pokémon, cosi' due forme "Mega" non si confondono.
+    key = d.name
+    if d.parent.name.isdigit() and not d.name[:1].isdigit() and not d.name.startswith("unown"):
+        key = f"{d.parent.name}/{d.name}"
+    if levitate is None:
+        levitate = _norm_dir(d) in levitating_dirs()
+    _fill_missing(loaded, key, levitate)
+    return AnimationSet(loaded, key=key, levitate=levitate)
 
 
 def _cut_frames(sheet: pygame.Surface, fw: int, fh: int, frame_count: int) -> list[list[pygame.Surface]]:
@@ -117,10 +226,28 @@ def _cut_frames(sheet: pygame.Surface, fw: int, fh: int, frame_count: int) -> li
             row_frames.append(frame)
         out.append(row_frames)
 
+    if len(out) == 1:
+        # Una sola direzione: verso sinistra (Su-Sx, Sx, Giu'-Sx) la si ribalta.
+        flipped = [pygame.transform.flip(f, True, False) for f in out[0]]
+        return [flipped if d in LEFT_DIRS else out[0] for d in range(NUM_DIRECTIONS)]
     # Se il foglio ha meno di 8 righe, riusa l'ultima per le direzioni mancanti.
     while len(out) < NUM_DIRECTIONS and out:
         out.append(out[-1])
     return out
+
+
+# Forme con lo sprite in una SOTTOCARTELLA (non assets/pokemon/<dex>): dex della
+# forma -> cartella. Mega Chimecho (forma temporanea della R, engine/chimecho.py)
+# ha un dex interno (CHIME_MEGA_DEX) perche' la Megaevoluzione non ha un id suo.
+FORM_SPRITE_DIRS = {10358: "assets/pokemon/0358/Mega"}
+# Cartella della forma -> cartella dello sprite usato per la MORTE: Mega Chimecho
+# sconfitto torna allo sprite di Chimecho e ne usa la Faint.
+DEATH_BASE = {"0358/Mega": "assets/pokemon/0358"}
+
+
+def sprite_dir_for_dex(dex: int) -> str:
+    """Cartella sprite di un dex (forme in sottocartella comprese)."""
+    return FORM_SPRITE_DIRS.get(int(dex), f"assets/pokemon/{int(dex):04d}")
 
 
 # Leggendari neutrali della giungla: (cartella sprite, scala).

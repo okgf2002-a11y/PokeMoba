@@ -311,6 +311,19 @@
    "CHUNSOFT"
   ]
  },
+ "0358": {
+  "name": "Chimecho",
+  "authors": [
+   "CHUNSOFT"
+  ]
+ },
+ "0358/Mega": {
+  "name": "Mega Chimecho",
+  "authors": [
+   "Emmuffin"
+  ],
+  "dex": 358
+ },
  "0382": {
   "name": "Kyogre",
   "authors": [
@@ -352,6 +365,13 @@
    "CHUNSOFT"
   ],
   "role": "minion rosso cannone"
+ },
+ "0433": {
+  "name": "Chingling",
+  "authors": [
+   "CHUNSOFT",
+   "anomalocaris"
+  ]
  },
  "0442": {
   "name": "Spiritomb",

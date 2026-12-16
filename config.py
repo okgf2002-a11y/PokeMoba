@@ -65,6 +65,7 @@ ROSTER = [
     "data/pokemon/litten.json",
     "data/pokemon/delibird.json",
     "data/pokemon/pichu.json",
+    "data/pokemon/chingling.json",
 ]
 DEFAULT_MAP = "data/maps/map_3v3.json"
 # Mappe selezionabili dalla lobby (nome, percorso).

@@ -62,6 +62,10 @@ class SpriteAnimator:
         self.kick_t = 0.0
         self.stop_t = 0.0           # pausa d'impatto: l'animazione resta ferma
         self._die = False           # morte: a fine una-tantum resta fermo sull'ultima posa
+        # Animazioni sostitutive (spritesheet._fill_missing): tempo passato nello
+        # stato attuale, per dondolio / rimbalzo / schiacciamento / scossa / svanire.
+        self._st = 0.0
+        self._flash_col = (255, 255, 255)   # colore del lampo (rosso per Hurt sostitutiva)
 
     def _tuning(self, action):
         if not action:
@@ -92,6 +96,17 @@ class SpriteAnimator:
             self._set_range(cfg, self.anim_set.get(name))
             self.frame = self._lo
             self.timer = 0.0
+            self._start_fx(self.anim_set.get(name))
+
+    def _start_fx(self, anim) -> None:
+        """Avvio di un'animazione: azzera il tempo dell'effetto sostitutivo e
+        accende il lampo (bianco per lo schiacciamento, rosso per Hurt)."""
+        self._st = 0.0
+        fx = getattr(anim, "fx", "") if anim is not None else ""
+        if fx == "squash":
+            self.hit_flash(0.12, 190)
+        elif fx == "hurt":
+            self.hit_flash(0.12, 210, col=(255, 40, 40))
 
     # --- attacco base sincronizzato ----------------------------------------------
     def play_aa(self, windup: float, cycle: float, fallback: str = "Attack") -> None:
@@ -125,6 +140,7 @@ class SpriteAnimator:
         self._aa, self._aa_hit = True, max(start, min(hi, hit))
         self._aa_s1, self._aa_s2 = s1 * k, s2 * k
         self._aa_rel, self._aa_hold = False, 0.0
+        self._start_fx(anim)
 
     def release_aa(self) -> None:
         """Il motore ha rilasciato il colpo: si va al fotogramma del colpo e si
@@ -147,9 +163,10 @@ class SpriteAnimator:
         if self.oneshot and self._action == f"move:{move_id}":
             self.oneshot = None
 
-    def hit_flash(self, dur: float = 0.12, strength: int = 200) -> None:
+    def hit_flash(self, dur: float = 0.12, strength: int = 200, col=None) -> None:
         self.flash_t = self._flash_max = dur
         self._flash_a = strength
+        self._flash_col = col or (255, 255, 255)
 
     def hit_kick(self, dx: int, dy: int, dur: float = 0.07) -> None:
         """Scatto di 1-2 px dello sprite colpito, lontano da chi colpisce."""
@@ -181,6 +198,7 @@ class SpriteAnimator:
             self._cfg, self._action = None, None
             self._set_range(None, anim)
             self.frame = max(0, anim.frame_count - 1)
+            self._start_fx(anim)
 
     def die(self, speed: float = 1.8) -> None:
         """Morte rapida (minion, neutrali): Faint se c'e', altrimenti Hurt,
@@ -198,6 +216,7 @@ class SpriteAnimator:
         self._set_range(None, self.anim_set.get(name))
         self.frame, self.timer = 0, 0.0
         self._die = True
+        self._st = 0.0
 
     def _frame_surface(self, state, direction, idx, frame):
         if self.scale == 1.0:
@@ -226,6 +245,7 @@ class SpriteAnimator:
 
     def update(self, dt: float, moving: bool, facing: int) -> None:
         self.facing = facing
+        self._st += dt
         if self.flash_t > 0.0:
             self.flash_t -= dt
         if self.kick_t > 0.0:
@@ -250,6 +270,7 @@ class SpriteAnimator:
             self._set_range(cfg, self.anim_set.get(target))
             self.frame = self._lo
             self.timer = 0.0
+            self._start_fx(self.anim_set.get(target))
 
         anim = self.anim_set.get(self.state)
         if anim is None or anim.frame_count == 0:
@@ -286,6 +307,24 @@ class SpriteAnimator:
                 self.frame = lo               # animazione normale: in loop
         self.frame %= anim.frame_count
 
+    def fx_mods(self, anim) -> tuple:
+        """(dx, dy, scala_x, scala_y, alfa) dell'animazione sostitutiva in corso
+        (spritesheet._fill_missing); (0, 0, 1, 1, 1) per quelle vere."""
+        fx = getattr(anim, "fx", "")
+        t = self._st
+        if fx == "bob":      # levita: sinusoide di 2 px, un ciclo al secondo
+            return 0, int(round(2.0 * math.sin(math.tau * t))), 1.0, 1.0, 1.0
+        if fx == "hop":      # piccolo rimbalzo a ogni passo (un passo = 0,25 s)
+            return 0, -int(round(2.0 * abs(math.sin(math.pi * t / 0.25)))), 1.0, 1.0, 1.0
+        if fx == "squash" and t < 0.08:   # schiacciamento 1,1 x 0,9 per 80 ms
+            return 0, 0, 1.1, 0.9, 1.0
+        if fx == "hurt" and t < 0.12:     # scossa orizzontale di 2 px
+            return (2 if int(t / 0.03) % 2 == 0 else -2), 0, 1.0, 1.0, 1.0
+        if fx == "faint":    # sbiadisce e scende di 6 px in 0,6 s
+            k = min(1.0, t / 0.6)
+            return 0, int(round(6.0 * k)), 1.0, 1.0, 1.0 - k
+        return 0, 0, 1.0, 1.0, 1.0
+
     def draw(self, surface: pygame.Surface, sx: int, sy: int, alpha: int = 255,
              grow: float = 1.0) -> None:
         if self.kick_t > 0.0:
@@ -294,12 +333,44 @@ class SpriteAnimator:
         anim = self.anim_set.get(self.state)
         if anim is None or anim.frame_count == 0:
             return
+        squash = None
+        if anim.fx:
+            fdx, fdy, ksx, ksy, ka = self.fx_mods(anim)
+            sx += fdx
+            sy += fdy
+            alpha = int(alpha * ka)
+            if alpha <= 0:
+                return
+            if ksx != 1.0 or ksy != 1.0:
+                squash = (ksx, ksy)
         direction = self.facing % len(anim.frames)
         frames = anim.frames[direction]
         if not frames:
             return
         idx = self.frame % len(frames)
         frame = self._frame_surface(self.state, direction, idx, frames[idx])
+        if squash is not None and grow == 1.0:
+            # Schiacciamento (attacco sostitutivo): scala NEAREST, in cache; si
+            # tratta come una crescita a parte (ancora in basso al centro).
+            skey = (self.state, direction, idx, "sq")
+            big = self._scaled.get(skey)
+            if big is None:
+                big = pygame.transform.scale(frame, (max(1, int(frame.get_width() * squash[0])),
+                                                     max(1, int(frame.get_height() * squash[1]))))
+                self._scaled[skey] = big
+                self._bboxes[skey] = big.get_bounding_rect()
+            bb = self._bboxes[skey]
+            if bb.width == 0:
+                return
+            x, y = sx - bb.centerx, sy - bb.bottom
+            self.hit_parts = [(big, x, y, bb.move(x, y))]
+            if alpha < 255:
+                big = big.copy()
+                big.fill((255, 255, 255, max(0, alpha)), None, pygame.BLEND_RGBA_MULT)
+            surface.blit(big, (x, y))
+            if self.flash_t > 0.0 and alpha >= 200:
+                self._blit_flash(surface, skey, big, x, y)
+            return
         if grow != 1.0:   # ingrandito a tempo (Luna Piena): scala NEAREST, in cache
             g = round(grow, 2)
             gkey = (self.state, direction, idx, g)
@@ -342,11 +413,12 @@ class SpriteAnimator:
     def _blit_flash(self, surface, key, frame, x, y) -> None:
         """Lampo del colpo subito: sagoma bianca (in cache) sopra lo sprite, che
         si spegne in ~0,12 s. Un solo blit in piu', nessuna allocazione per frame."""
-        w = self._white.get(key)
+        wkey = (key, self._flash_col)
+        w = self._white.get(wkey)
         if w is None:
             w = pygame.mask.from_surface(frame, 60).to_surface(
-                setcolor=(255, 255, 255, 255), unsetcolor=(0, 0, 0, 0))
-            self._white[key] = w
+                setcolor=(*self._flash_col, 255), unsetcolor=(0, 0, 0, 0))
+            self._white[wkey] = w
         w.set_alpha(int(self._flash_a * min(1.0, self.flash_t / max(1e-3, self._flash_max))))
         surface.blit(w, (x, y))
 
@@ -385,10 +457,10 @@ class GroupAnimator(SpriteAnimator):
         for c, _, _ in self.companions:
             c.cancel_move(move_id)
 
-    def hit_flash(self, dur=0.12, strength=200):
-        super().hit_flash(dur, strength)
+    def hit_flash(self, dur=0.12, strength=200, col=None):
+        super().hit_flash(dur, strength, col)
         for c, _, _ in self.companions:
-            c.hit_flash(dur, strength)
+            c.hit_flash(dur, strength, col)
 
     def die(self, speed=1.8):
         super().die(speed)
@@ -438,7 +510,7 @@ class FallbackAnimator:
     def cancel_aa(self) -> None:
         pass
 
-    def hit_flash(self, dur: float = 0.12, strength: int = 200) -> None:
+    def hit_flash(self, dur: float = 0.12, strength: int = 200, col=None) -> None:
         pass
 
     def hit_kick(self, dx: int, dy: int, dur: float = 0.07) -> None:
@@ -470,3 +542,23 @@ class FallbackAnimator:
         nx, ny = dv.x / dl, dv.y / dl
         tip = (int(sx + nx * self.radius), int(cy + ny * self.radius))
         pygame.draw.circle(surface, (255, 255, 255), tip, max(2, self.radius // 3))
+
+
+def make_death_animator(anim, facing, load):
+    """Animatore della MORTE di un Pokémon, staccato da quello condiviso (che
+    resta pulito per il respawn). Di norma la posa Hurt ferma mentre l'unità
+    svanisce; chi levita ("levita" nel JSON) cade con la Faint (vera o
+    sostitutiva). Una forma temporanea in DEATH_BASE (Mega Chimecho) torna
+    prima allo sprite della forma base. `load` = cartella -> AnimationSet."""
+    from .spritesheet import DEATH_BASE
+    aset = anim.anim_set
+    base = DEATH_BASE.get(getattr(aset, "key", None))
+    if base:
+        aset = load(base) or aset
+    death = SpriteAnimator(aset, scale=anim.scale)
+    death.facing = facing
+    if getattr(aset, "levitate", False) and aset.has("Faint"):
+        death.die(speed=1.0)
+    else:
+        death.freeze("Hurt")
+    return death

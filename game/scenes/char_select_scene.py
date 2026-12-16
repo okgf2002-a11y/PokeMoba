@@ -54,6 +54,7 @@ LANES = {
     "Hatenna": ("mid",),
     "Magnemite": ("mid",),
     "Pichu": ("mid",),
+    "Chingling": ("support",),
     "Eevee": ("mid", "bottom", "support"),
     "Rowlet": ("bottom",),
     "Noibat": ("bottom",),

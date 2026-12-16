@@ -19,7 +19,7 @@ from engine.wards import SWEEP_RADIUS
 from engine.entities import Core, Pillar, Pokemon, Structure, Unit, Ward
 from engine.grid import (TILE_BUSH, TILE_FLOOR, TILE_JUNGLE_WALL, TILE_LANE,
                          TILE_PUDDLE, TILE_RIVER, TILE_WALL)
-from . import char_fx, deli_fx, pika_fx, spirit_fx
+from . import char_fx, chime_fx, deli_fx, pika_fx, spirit_fx
 from . import (arch_fx, recall_fx, eevee_fx, hatt_fx, mag_fx, mien_fx, noivern_fx,
                flor_fx, incin_fx, moth_fx, octi_fx, scy_fx, swine_fx,
                sneasel_fx, ursa_fx)
@@ -729,6 +729,8 @@ class Renderer:
             return   # linea Delibird (pacco pronto in punta alla corsia)
         if pika_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, self._aim_lane):
             return   # linea Pichu
+        if chime_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, self._aim_lane):
+            return   # linea Chingling
         lane = self._aim_lane
         if shape == "rockwave":   # Rocciotomba: corsia dell'onda + pilastro in fondo
             ex, ey = ox + nx * rng, oy + ny * rng
@@ -1039,6 +1041,8 @@ class Renderer:
                 # vede come un'ombra traslucida.
                 ghost = isinstance(e, Pokemon) and getattr(e, "invisible", False)
                 grow = ursa_fx.grow(e, now) if isinstance(e, Pokemon) else 1.0
+                if isinstance(e, Pokemon):
+                    grow *= chime_fx.grow(e, now)   # pulsazione della Megaevoluzione
                 if isinstance(e, Pokemon):   # alone di Luna Piena / Dentistretti
                     ursa_fx.draw_unit_under(surface, e, gx, gy, now, ts)
                     sneasel_fx.draw_unit_under(surface, e, gx, gy, now, ts)   # Notte Fonda
@@ -1237,6 +1241,7 @@ class Renderer:
         top = gy - 2 * r - 8
         if "regigigas" in (getattr(u, "kind", ""), getattr(u, "minion_type", "")):
             top -= r // 3       # sprite alto: la barra sta sopra la testa
+        top -= chime_fx.hp_lift(u)   # Mega Chimecho: sprite alto 46 px
         w = max(14, r * 2)
         self._hp_bar(surface, gx, top, max(0.0, u.hp / u.max_hp), col, width=w)
         if self.aa_meter is not None and u.id == self._sel:
