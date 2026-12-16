@@ -337,6 +337,7 @@ class OnlineMatchScene(NetMatchScene):
     def _draw_world_extras(self, surface):
         me = self.world.get(self.your_id)
         self.renderer.flower_source = lambda: self.world.fxs.flowers
+        self.renderer.arena_source = lambda: getattr(self.world.fxs, "kommo_arenas", ())
         draw_world_effects(surface, self.camera, self.world, self.world.fxs, self.team,
                            self.vision, self.world.match_time,
                            me.id if me is not None else self.your_id)

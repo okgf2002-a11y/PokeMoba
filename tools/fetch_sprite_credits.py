@@ -76,6 +76,7 @@ def main() -> int:
                     authors.append(who)
         name = (FORMS[folder][1] if folder in FORMS
                 else tracker.get(folder, {}).get("name", folder))
+        name = re.sub(r"_o$", "-o", name)   # Jangmo_o -> Jangmo-o (nome col trattino)
         credits[folder] = {"name": name, "authors": authors or ["sconosciuto"]}
         if folder in FORMS:   # numero del Pokédex vero (la cartella è un id di forma)
             credits[folder]["dex"] = int(FORMS[folder][0].split("/")[0])

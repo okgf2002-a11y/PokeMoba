@@ -15,11 +15,12 @@ import math
 import random
 
 import config
+from engine.vec import Vec2
 from engine.wards import SWEEP_RADIUS
 from engine.entities import Core, Pillar, Pokemon, Structure, Unit, Ward
 from engine.grid import (TILE_BUSH, TILE_FLOOR, TILE_JUNGLE_WALL, TILE_LANE,
                          TILE_PUDDLE, TILE_RIVER, TILE_WALL)
-from . import char_fx, chime_fx, deli_fx, pika_fx, spirit_fx
+from . import char_fx, chime_fx, deli_fx, kommo_fx, pika_fx, spirit_fx
 from . import (arch_fx, recall_fx, eevee_fx, hatt_fx, mag_fx, mien_fx, noivern_fx,
                flor_fx, incin_fx, moth_fx, octi_fx, scy_fx, swine_fx,
                sneasel_fx, ursa_fx)
@@ -730,6 +731,8 @@ class Renderer:
             return   # linea Delibird (pacco pronto in punta alla corsia)
         if pika_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, self._aim_lane):
             return   # linea Pichu
+        if kommo_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move):
+            return
         if chime_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, self._aim_lane, mega):
             return   # linea Chingling
         lane = self._aim_lane
@@ -980,6 +983,11 @@ class Renderer:
         for pl in getattr(world, "pillars", ()):
             if x0 - 2 <= pl.pos.x <= x1 + 2 and y0 - 2 <= pl.pos.y <= y1 + 2:
                 drawables.append(pl)
+        # Muri dell'Arena del Guerriero (Kommo-o): un blocco per tile dell'anello,
+        # ordinati in profondità come i pilastri.
+        asrc = getattr(self, "arena_source", None)
+        if asrc is not None:
+            drawables.extend(kommo_fx.arena_segments(asrc(), x0, y0, x1, y1, Vec2))
 
         # Spettrosonda attiva: scansione a terra attorno a chi la usa.
         for u in drawables:
@@ -997,6 +1005,8 @@ class Renderer:
             gx, gy = camera.world_to_screen(e.pos.x * ts, e.pos.y * ts)
             if isinstance(e, Pillar):
                 self._draw_pillar(surface, e, gx, gy, now)
+            elif isinstance(e, kommo_fx.ArenaSeg):
+                kommo_fx.draw_arena_seg(surface, e, gx, gy, now, ts)
             elif isinstance(e, Ward):
                 img, bx, by = ward_fx.draw_ward(surface, e, gx, gy, now, player_team)
                 if e.team != player_team:      # cliccabile: ordine di attacco

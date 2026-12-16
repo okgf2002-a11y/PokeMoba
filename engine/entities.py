@@ -541,6 +541,26 @@ class Pokemon(Unit):
     chime_saved: object = None         # forma Chimecho salvata durante la Mega
     chime_stone_until: float = -1.0    # Chimechite: finestra della Mega fino a qui
     chime_armed: bool = False          # Chimechite premuta: la R e' la Mega
+    # Linea Jangmo-o (engine/kommoo.py): Codice del Guerriero, Scaglie Risonanti,
+    # Sfida, Doppia carica, Anima Rimbombante.
+    kommo_state: int = 0               # Codice del Guerriero: bit 1 Duello, 2 in inferiorita', 4 da solo
+    kommo_scale_until: float = -1.0    # Scaglie Risonanti subite: Difesa ridotta
+    kommo_scale_mult: float = 1.0
+    kommo_self_until: float = -1.0     # Scaglie Risonanti lanciate: Difesa ridotta a Kommo-o
+    kommo_self_mult: float = 1.0
+    kommo_tie_src: int = -1            # Sfida: legato a questo Kommo-o (-1 = nessuno)
+    kommo_tie_until: float = -1.0
+    kommo_tie_range: float = 6.0
+    kommo_tie_pull: float = 4.5
+    kommo_tie_slow: tuple = (0.6, 1.0)
+    kommo_charge_t: list = field(default_factory=list)   # Doppia carica: cariche in ricarica
+    kommo_charge_ct: float = 10.0
+    kommo_soul_until: float = -1.0     # Anima Rimbombante attiva fino a qui
+    kommo_soul_mult: float = 1.0
+    kommo_atk_mult: float = 1.0        # moltiplicatori ricalcolati a ogni tick
+    kommo_spa_mult: float = 1.0
+    kommo_def_mult: float = 1.0
+    kommo_spdef_mult: float = 1.0
     # Oggetti dell'aggiornamento 3.1 (engine/item_effects.py).
     evio_mult: float = 1.0             # Evolcondensa: x1,25 Dif./Dif. Sp. se non completamente evoluto
     prism_until: float = -1.0          # Squama Bella ricevuta: +vel. d'attacco e +danno agli attacchi base
@@ -585,7 +605,8 @@ class Pokemon(Unit):
             atk *= 1.0 + config.SEAL_EARTH_POWER * self.seal_earth   # Sigillo della Terra
         if self.pika_ball:
             atk *= 1.5   # Elettropalla di Pikachu: +50% Attacco
-        return atk * self.scy_atk_mult * self.incin_atk_mult   # Troppoforte; Prepotenza/Bullo
+        return (atk * self.scy_atk_mult * self.incin_atk_mult   # Troppoforte; Prepotenza/Bullo
+                * self.kommo_atk_mult)                   # Anima Rimbombante
 
     def eff_sp_attack(self) -> float:
         # Nel modello MOBA la statistica speciale per livello e' sparita: le
@@ -610,7 +631,7 @@ class Pokemon(Unit):
             ap *= self.quiver_spa      # Eledanza: +30% Att. Sp.
         if self.quark_active and self.quark_stat == "sp_attack":
             ap *= 1.3                  # Propulsione Quark (Ferrosacco)
-        return ap
+        return ap * self.kommo_spa_mult   # Anima Rimbombante
 
     def snatch_mult(self) -> float:
         """Arraffalesto: -5% per carica rubata, +5% per carica guadagnata."""
@@ -633,7 +654,8 @@ class Pokemon(Unit):
         if self.quark_active and self.quark_stat == "defense":
             d *= 1.3                    # Propulsione Quark (Ferrosacco)
         d *= self.evio_mult             # Evolcondensa
-        return max(0.0, d * self.scy_def_mult)   # Troppoforte, Spaccaroccia, campo di schegge
+        return max(0.0, d * self.scy_def_mult   # Troppoforte, Spaccaroccia, campo di schegge
+                   * self.kommo_def_mult)   # Codice del Guerriero, Scaglie Risonanti, Anima
 
     def eff_sp_defense(self) -> float:
         d = (self.stats.sp_defense + self._bonus("sp_defense") + self._soul()
@@ -653,7 +675,8 @@ class Pokemon(Unit):
         if self.quark_active and self.quark_stat == "sp_defense":
             d *= 1.3                    # Propulsione Quark (Ferrosacco)
         d *= self.evio_mult             # Evolcondensa
-        return max(0.0, d * self.scy_spdef_mult)   # campo di schegge (Kleavor)
+        return max(0.0, d * self.scy_spdef_mult   # campo di schegge (Kleavor)
+                   * self.kommo_spdef_mult)   # Codice del Guerriero (Duello), Anima Rimbombante
     # Ordine corrente impartito dal giocatore (o dal controllo): guida l'IA.
     #   "idle" | "move" | "attack" | "attackmove" | "stop" (stop = tieni la posizione)
     order: str = "idle"

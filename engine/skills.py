@@ -68,9 +68,11 @@ def _apply_passive(p) -> None:
         if mv is None or ms.rank <= 0:
             continue
         pas = mv.passive
-        if pas:
-            stat = pas.get("stat")
-            amounts = pas.get("amount", [])
+        # Un bonus {"stat","amount"} o una lista di bonus (Granfisico di Kommo-o:
+        # Attacco E Difesa per grado).
+        for one in (pas if isinstance(pas, list) else [pas] if pas else []):
+            stat = one.get("stat")
+            amounts = one.get("amount", [])
             if stat and amounts:
                 idx = min(ms.rank, len(amounts)) - 1
                 bonus[stat] = bonus.get(stat, 0.0) + float(amounts[idx])

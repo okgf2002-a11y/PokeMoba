@@ -1,0 +1,113 @@
+{
+  "_comment": "Jangmo-o -> Hakamo-o (liv.4) -> Kommo-o (liv.8). Duellante SPLIT-PUSHER da corsia laterale (engine/kommoo.py): vince l'uno contro uno, scappa quando arrivano in due, spinge da solo. Tipi: Jangmo-o Drago, Hakamo-o e Kommo-o Drago/Lotta. Danno fisico (Scaglie Risonanti e il cono di Granfisico sono speciali come nei giochi). Statistiche = valori base reali (la derivazione le scala). Passiva Codice del Guerriero (tutta la linea): un solo Pokemon nemico entro 8 tile = Duello (+10% danno, +10% Dif. e Dif. Sp.); due o piu' = +15% velocita'; nessun alleato entro 10 tile = +25% danno a torri e minion. Mosse con id propri (kommoo_*). Potenziamenti ai livelli standard Q5/W6/E7, R al liv.8.",
+  "dex": 782,
+  "name": "Jangmo-o",
+  "types": ["Dragon"],
+  "role": "combattente",
+  "recommended_items": ["rusted_sword", "focus_band", "snowball", "dragon_fang", "acro_bike"],
+  "color": [150, 160, 170],
+  "radius": 0.36,
+  "base_speed": 3.6,
+  "attack_range": 1.6,
+  "attack_cooldown": 0.85,
+  "sprite_dir": "assets/pokemon/0782",
+  "passive": "codiceguerriero",
+  "attack_fx": "kommoclaw",
+
+  "base_stats": {"hp": 45, "attack": 55, "defense": 65, "sp_attack": 45, "sp_defense": 45, "speed": 45},
+
+  "evolutions": [
+    {"stage": 0, "level": 1, "name": "Jangmo-o", "dex": 782, "sprite_dir": "assets/pokemon/0782",
+     "types": ["Dragon"], "passive": "codiceguerriero", "role": "combattente", "color": [150, 160, 170],
+     "attack_fx": "kommoclaw", "attack_range": 1.6, "ranged": false, "radius": 0.36,
+     "base_stats": {"hp": 45, "attack": 55, "defense": 65, "sp_attack": 45, "sp_defense": 45, "speed": 45}},
+
+    {"stage": 1, "level": 4, "name": "Hakamo-o", "dex": 783, "sprite_dir": "assets/pokemon/0783",
+     "types": ["Dragon", "Fighting"], "passive": "codiceguerriero", "role": "combattente", "color": [170, 150, 120],
+     "attack_fx": "kommoclaw", "attack_range": 1.6, "ranged": false, "radius": 0.46,
+     "base_stats": {"hp": 55, "attack": 75, "defense": 90, "sp_attack": 65, "sp_defense": 70, "speed": 65}},
+
+    {"stage": 2, "level": 8, "name": "Kommo-o", "dex": 784, "sprite_dir": "assets/pokemon/0784",
+     "types": ["Dragon", "Fighting"], "passive": "codiceguerriero", "role": "combattente", "color": [200, 170, 70],
+     "attack_fx": "kommopunch", "attack_range": 1.7, "ranged": false, "radius": 0.56,
+     "base_stats": {"hp": 75, "attack": 110, "defense": 125, "sp_attack": 100, "sp_defense": 105, "speed": 85}}
+  ],
+
+  "moves": {
+    "Q": {
+      "base": {"id": "kommoo_dragonclaw", "name": "Dragartigli", "type": "Dragon", "category": "physical",
+               "shape": "kommoclaw", "fx": "kommoclaw", "target": "direction",
+               "power": [60, 90, 120, 150], "ratio": 0.8,
+               "cooldown": [5, 4.5, 4, 3.5], "range": 2.0, "angle": 60},
+      "upgrades": [
+        {"id": "kommoo_skyuppercut", "name": "Stramontante", "type": "Fighting", "category": "physical",
+         "shape": "kommouppercut", "fx": "kommouppercut", "target": "direction",
+         "power": [70, 105, 140, 175], "ratio": 0.9,
+         "cooldown": [8, 7.5, 7, 6.5], "range": 1.9, "angle": 50,
+         "effects": {"air": 0.75, "anti_air": true}},
+        {"id": "kommoo_drainpunch", "name": "Assorbipugno", "type": "Fighting", "category": "physical",
+         "shape": "kommodrain", "fx": "kommodrain", "target": "direction",
+         "power": [65, 98, 130, 163], "ratio": 0.85,
+         "cooldown": [7, 6.5, 6, 5.5], "range": 1.9, "angle": 50,
+         "effects": {"drain": 0.5}}
+      ]
+    },
+    "W": {
+      "base": {"id": "kommoo_clangingscales", "name": "Scaglie Risonanti", "type": "Dragon", "category": "special",
+               "shape": "kommoscales", "fx": "kommoscales", "target": "direction", "sound": true,
+               "power": [60, 90, 120, 150], "ratio": 0.6,
+               "cooldown": [9, 8.5, 8, 7.5], "range": 3.5, "angle": 50,
+               "effects": {"def_down": 0.8, "duration": 4.0, "self_def": 0.9}},
+      "upgrades": [
+        {"id": "kommoo_challenge", "name": "Sfida", "type": "Fighting", "category": "physical",
+         "shape": "kommochallenge", "fx": "kommochallenge", "target": "unit",
+         "power": [50, 75, 100, 125], "ratio": 0.6,
+         "cooldown": [12, 11.5, 11, 10.5], "range": 5.0,
+         "effects": {"provoke": 1.0, "tether": 3.0, "tether_range": 6.0, "pull_to": 4.5,
+                     "pull_slow": {"mult": 0.6, "duration": 1.0}}},
+        {"id": "kommoo_bulkup", "name": "Granfisico", "type": "Fighting", "category": "none",
+         "shape": "kommoscales", "fx": "kommobulkup", "target": "direction", "sound": true,
+         "power": [60, 90, 120, 150],
+         "cooldown": [12, 11.5, 11, 10.5], "range": 3.5, "angle": 50,
+         "passive": [{"stat": "attack", "amount": [5, 10, 15, 20]},
+                     {"stat": "defense", "amount": [5, 10, 15, 20]}],
+         "effects": {"def_down": 0.8, "duration": 4.0, "self_def": 0.9,
+                     "cone": {"type": "Dragon", "category": "special", "power": [60, 90, 120, 150], "ratio": 0.6},
+                     "bulk": {"atk": 1.25, "def": 1.25, "duration": 4.0}}}
+      ]
+    },
+    "E": {
+      "base": {"id": "kommoo_dragonrush", "name": "Carica Draconica", "type": "Dragon", "category": "physical",
+               "shape": "kommorush", "fx": "kommorush", "target": "direction",
+               "power": [70, 105, 140, 175], "ratio": 0.8,
+               "cooldown": [11, 10, 9, 8], "range": 4.0, "radius": 0.6, "speed": 14.0},
+      "upgrades": [
+        {"id": "kommoo_dragontail", "name": "Codadrago", "type": "Dragon", "category": "physical",
+         "shape": "kommorush", "fx": "kommorush", "target": "direction",
+         "power": [70, 105, 140, 175], "ratio": 0.8,
+         "cooldown": [11, 10, 9, 8], "range": 4.0, "radius": 0.6, "speed": 14.0,
+         "effects": {"knockback": 4.0, "kb_speed": 16.0}},
+        {"id": "kommoo_doublerush", "name": "Doppia carica", "type": "Dragon", "category": "physical",
+         "shape": "kommorush", "fx": "kommorush", "target": "direction",
+         "power": [70, 105, 140, 175], "ratio": 0.8,
+         "cooldown": [0.6, 0.6, 0.6, 0.6], "charges": 2, "charge_time": 11, "refund_on_hit": false,
+         "range": 4.0, "radius": 0.6, "speed": 14.0,
+         "effects": {"charge_times": [11, 10, 9, 8]}}
+      ]
+    },
+    "R": {
+      "upgrades": [
+        {"id": "kommoo_clangoroussoul", "name": "Anima Rimbombante", "type": "Dragon", "category": "none",
+         "shape": "kommosoul", "fx": "kommosoul", "target": "self", "sound": true,
+         "power": [0, 0, 0],
+         "cooldown": [90, 80, 70], "range": 0, "radius": 1.0,
+         "effects": {"hp_cost": 0.33, "mult": 1.3, "duration": 8.0}},
+        {"id": "kommoo_warriorarena", "name": "Arena del Guerriero", "type": "Fighting", "category": "none",
+         "shape": "kommoarena", "fx": "kommoarena", "target": "unit",
+         "power": [0, 0, 0],
+         "cooldown": [100, 90, 80], "range": 5.0, "radius": 4.0,
+         "effects": {"duration": 4.0}}
+      ]
+    }
+  }
+}

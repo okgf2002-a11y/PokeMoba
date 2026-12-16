@@ -19,7 +19,7 @@ import pygame
 
 import config
 
-from . import (arch_fx, char_fx, charcadet_fx, corvi_fx, deli_fx, den_fx, eevee_fx, gastly_fx, hatt_fx, mag_fx, mien_fx, noivern_fx,
+from . import (arch_fx, char_fx, charcadet_fx, corvi_fx, deli_fx, den_fx, eevee_fx, gastly_fx, hatt_fx, kommo_fx, mag_fx, mien_fx, noivern_fx,
                chime_fx, flor_fx, moth_fx, octi_fx, pika_fx, poli_fx, scy_fx, sneasel_fx, spirit_fx, swine_fx, totodile_fx, ursa_fx)
 from .fx import SHOT_LIFT, type_color
 from .roggen_fx import draw_avalanche, draw_sandstorm
@@ -73,6 +73,13 @@ def draw_world_effects(surface, camera, world, m, team, vision, now, player_id,
     for st in m.swift_stars:
         if seen(st["pos"], st["team"]):
             eevee_fx.draw_swift_star(surface, camera, st, now)
+    # Linea Jangmo-o: laccio di Sfida tra il legato e Kommo-o.
+    for p in world.pokemons():
+        if getattr(p, "kommo_tie_src", -1) >= 0 and p.alive and enemy_seen(p):
+            src = world.get(p.kommo_tie_src)
+            if src is not None and getattr(src, "alive", False):
+                kommo_fx.draw_tether(surface, camera, p.pos, src.pos, now,
+                                     p.pos.dist(src.pos) > 5.0)
     # Linea Rookidee: correnti di Ventoincoda e Taxi Volante (il punto
     # d'atterraggio lo vedono anche i nemici).
     for tw in getattr(m, "tailwinds", ()):

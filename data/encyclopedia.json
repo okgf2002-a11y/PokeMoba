@@ -226,6 +226,13 @@
         "levitazione": {"name": "Levitazione (tutta la linea)", "text": "Fluttua sopra le pozze della pioggia di Kyogre, che non la rallentano."},
         "eco": {"name": "Eco (Chimecho)", "text": "Quando una mossa di Chimecho colpisce o protegge un Pokémon alleato (cura, scudo, velocità, Desiderio Curativo), per 4 secondi la prossima mossa dell'alleato che colpisce un nemico fa +15% di danno, con un'onda sonora."}
       }
+    },
+    "jangmoo": {
+      "summary": "Duellante split-pusher Drago (Hakamo-o e Kommo-o Drago/Lotta) da corsia laterale, con danno fisico: vince l'uno contro uno, scappa quando arrivano in due e spinge le torri da solo. Jangmo-o diventa Hakamo-o al livello 4 e Kommo-o al livello 8. Scaglie Risonanti e il cono di Granfisico fanno danno speciale, come nei giochi.",
+      "tips": ["Guarda l'icona sopra la testa: spade incrociate = Duello (un solo nemico vicino), ali = in inferiorita' (scappa, sei piu' veloce), torre = da solo (spingi: +25% a torri e minion).", "Scaglie Risonanti abbassa anche la tua Difesa: usala quando sei tu ad attaccare, non quando scappi.", "Stramontante abbatte chi vola: Taxi Volante, Volo di Charizard, Rimbalzo e salti sui muri.", "L'Arena del Guerriero chiude fuori gli alleati del nemico: dentro sei sempre in Duello."],
+      "passives": {
+        "codiceguerriero": {"name": "Codice del Guerriero (tutta la linea)", "text": "Con esattamente un Pokemon nemico entro 8 tile e' in Duello: +10% di danno inflitto e +10% di Difesa e Dif. Sp. Con due o piu' Pokemon nemici entro 8 tile ha +15% di velocita' di movimento. Senza Pokemon alleati entro 10 tile fa +25% di danno a torri e minion. Durante la sua Arena del Guerriero e' sempre in Duello. Lo stato attivo si vede con un'icona sopra la testa."}
+      }
     }
   },
   "moves": {
@@ -315,6 +322,17 @@
     "hatenna:psybeam": "Raggio psichico dritto di 10 tile: danneggia tutti i nemici attraversati e li confonde per 1,5 secondi. Si ferma contro i muri.",
     "hatenna:psyshock": "Come Confusione, ma il danno è calcolato sulla Difesa (non sulla Dif. Sp.): ottima contro i tank speciali. Dopo mezzo secondo danno e confusione per 1,5 secondi.",
     "hatenna:trickroom": "Crea una grande zona per 6 secondi, visibile a tutti: dentro, chi ha Velocità base sotto 70 va il 40% più veloce e chi l'ha sopra va il 40% più lento. Ribalta gli inseguimenti.",
+    "jangmoo:kommoo_bulkup": "Mossa di potenziamento: ogni grado da' Attacco e Difesa permanenti. Lanciata, fa lo stesso cono di Scaglie Risonanti e da' +25% di Attacco e Difesa per 4 secondi.",
+    "jangmoo:kommoo_challenge": "Colpo su un Pokemon nemico entro 5 tile (il piu' vicino al mirino): e' provocato per 1 secondo e resta legato a Kommo-o per 3 secondi. Se si allontana oltre 6 tile viene trascinato indietro e rallentato del 40% per 1 secondo.",
+    "jangmoo:kommoo_clangingscales": "Le scaglie risuonano in un cono davanti: danno Drago speciale e -20% di Difesa ai nemici colpiti per 4 secondi. Anche Kommo-o perde il 10% di Difesa per 4 secondi.",
+    "jangmoo:kommoo_clangoroussoul": "Kommo-o sacrifica il 33% degli HP massimi (non scende mai sotto 1 HP) e per 8 secondi ha +30% di Attacco, Difesa, Att. Sp., Dif. Sp. e velocita' di movimento.",
+    "jangmoo:kommoo_doublerush": "Carica Draconica con 2 cariche: ognuna si ricarica per conto suo, quindi si possono fare due scatti di fila.",
+    "jangmoo:kommoo_dragonclaw": "Fendente ad arco davanti a se': danno Drago a tutti i nemici nell'arco.",
+    "jangmoo:kommoo_dragonrush": "Scatto di 4 tile che si ferma sul primo nemico incontrato e lo colpisce.",
+    "jangmoo:kommoo_dragontail": "Carica Draconica che, a fine scatto, respinge di 4 tile il nemico colpito (si ferma contro i muri).",
+    "jangmoo:kommoo_drainpunch": "Pugno ravvicinato su un solo nemico: Kommo-o si cura della meta' del danno inflitto.",
+    "jangmoo:kommoo_skyuppercut": "Montante ravvicinato su un solo nemico, lanciato in aria per 0,75 secondi. Colpisce anche chi e' in volo o non bersagliabile perche' in aria (Volo di Charizard, Taxi Volante di Corviknight, Rimbalzo, salti sui muri) e lo riporta a terra, interrompendo il volo.",
+    "jangmoo:kommoo_warriorarena": "Sceglie un Pokemon nemico entro 5 tile e crea un anello di muri di raggio 4, a meta' strada tra i due, per 4 secondi. Nessuno entra ne' esce: scatti, teletrasporti e richiami si fermano contro il muro. Durante l'Arena il Codice del Guerriero e' sempre in Duello.",
     "litten:incineroar_bulkup": "Come Bullo (provocazione di 1,5 secondi nel cono) e in più Incineroar gonfia i muscoli: +20% di Attacco e Difesa per 2,5 secondi.",
     "litten:incineroar_bully": "Un ruggito nel cono davanti: i nemici colpiti sono PROVOCATI per 1,5 secondi (possono solo attaccare Incineroar) e Incineroar guadagna +10% di Attacco per 4 secondi.",
     "litten:incineroar_championgrab": "Afferra il nemico più vicino entro 2 tile e lo scaglia lontano. Se finisce contro un muro subisce metà del danno in più ed è stordito per 1,5 secondi; i nemici sulla traiettoria del volo prendono metà danno e vengono lanciati in aria per 1 secondo.",
