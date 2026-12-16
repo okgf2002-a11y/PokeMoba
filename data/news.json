@@ -1,5 +1,19 @@
 [
   {
+    "version": "3.4.1",
+    "date": "2026-12-16",
+    "title": "Sabbia, campane e duelli",
+    "items": [
+      "Nuovo Pokémon: Trapinch, controllo della zona. Piazza fosse di sabbia che rallentano e trascinano i nemici (nei cespugli non si vedono) e li morde per il doppio del danno quando ci cadono dentro. Diventa Vibrava al livello 4 e Flygon al livello 8, che si nasconde nella sua Tempesta di Sabbia e colpisce per primo.",
+      "Nuovo Pokémon: Chingling, supporto Psico. Diventa Chimecho al livello 8, cura e protegge gli alleati con il suono. Con la Chimechite (200 oro) per 10 secondi la R diventa la Megaevoluzione in Mega Chimecho.",
+      "Nuovo Pokémon: Jangmo-o, duellante da corsia laterale. Diventa Hakamo-o al livello 4 e Kommo-o al livello 8. Più forte uno contro uno, più veloce quando arrivano in due, e da solo spinge meglio le torri. La sua ultimate può chiudere un nemico in un'arena di scaglie.",
+      "Negozio rifatto: categorie a sinistra, oggetti al centro, dettagli e albero di costruzione a destra. Se un oggetto costa troppo il gioco ti suggerisce il pezzo da comprare subito.",
+      "Enciclopedia: la lista dei Pokémon ora scorre con rotella e frecce, così si raggiungono anche le ultime linee.",
+      "Sprite più robusti: se a un Pokémon manca un'animazione il gioco ne usa una sostitutiva invece di bloccarsi.",
+      "Online: aggiornate tutti, la 3.4.1 non può giocare con la 3.4.0."
+    ]
+  },
+  {
     "version": "3.4.0.1",
     "date": "2026-12-15",
     "title": "Hotfix: potenziamenti di Pichu",
@@ -112,17 +126,6 @@
       "Enciclopedia: tutte le mosse hanno una descrizione nuova e più dettagliata, con i numeri (gittata, durata, percentuali) e a cosa serve la mossa.",
       "In ogni mossa una riga arancio \"Sul bersaglio\" dice che effetti subisce il Pokémon colpito (es. Stordimento, Rallentato).",
       "Nuova pagina \"Stati ed effetti\" (pulsante verde in alto a destra dell'enciclopedia o tasto F1): stordimento, congelamento, sonno, scottatura, veleno, rallentamento, paura, fascino, cali di statistiche e tutti gli altri, spiegati uno per uno."
-    ]
-  },
-  {
-    "version": "3.0.1",
-    "date": "2026-11-19",
-    "title": "Codici online corti e pannello Novità",
-    "items": [
-      "Online: i codici di invito e di risposta sono lunghi circa la metà (75 caratteri invece di oltre 150), più facili da copiare su Discord o WhatsApp.",
-      "I codici della versione precedente non funzionano più: chi gioca insieme deve avere la stessa versione (il gioco si aggiorna da solo).",
-      "Nuovo pannello Novità nel menu principale, in alto a sinistra: qui trovi le novità e le patch notes delle ultime 10 versioni.",
-      "Il gioco passa alla serie 3: la versione è mostrata in basso a destra nel menu (3.0.1, 3.0.2, ...)."
     ]
   }
 ]

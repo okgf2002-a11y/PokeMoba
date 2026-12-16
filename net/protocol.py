@@ -29,7 +29,7 @@ from __future__ import annotations
 import math
 import struct
 
-PROTO_VERSION = 11      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
+PROTO_VERSION = 12      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
                         # 6: ping e chat rapida di squadra (R_TEAM), resa (ACT_SURRENDER)
                         # 7: custodi della tana alta (neutrali e minion nuovi, Chiave Regi),
                         #    via dallo snapshot lo stato della tana di Arceus
@@ -38,6 +38,7 @@ PROTO_VERSION = 11      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo 
                         # 9: stato visivo a differenze
                         # 10: stato visivo sul canale state (S_VIS) con numero, base e conferma
                         # 11: eventi FX compatti (campi e testi a tabella, numeri corti)
+                        # 12: roster 3.4.1 (Chimecho, Kommo-o, Flygon): una 3.4.0 non li conosce
 
 # --- data channel -------------------------------------------------------------
 CH_STATE = 0
