@@ -501,6 +501,8 @@ class Pokemon(Unit):
     incin_lariat_until: float = -1.0   # Darkest Lariat in corso
     incin_lariat_next: float = -1.0
     incin_ring_n: int = 0              # Cattivo del Ring: nemici entro 5 tile (max 3)
+    incin_chase: bool = False          # Caccia (Torracat/Incineroar): +60% velocità
+    incin_revealed: bool = False       # Darkest Lariat: si rivela ai nemici
     incin_atk_mult: float = 1.0        # ricalcolato a ogni tick
     # Linea Delibird (engine/delibird.py): coda dei pacchi della Q e forma Ferrosacco.
     deli_queue: list = field(default_factory=list)   # prossimi pacchi: "s"/"m"/"l"/"g"

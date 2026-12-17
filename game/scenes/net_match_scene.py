@@ -406,6 +406,10 @@ class NetMatchScene(MatchMenuMixin):
         self.vision.reveals[self.team] += [
             (z["c"].x, z["c"].y, z["radius"]) for z in getattr(fxs, "honey_zones", ())
             if z.get("team") == self.team and z.get("end", 0.0) > self.world.match_time]
+        # Darkest Lariat (Incineroar): si rivela, visibile anche nella nebbia.
+        self.vision.reveals[self.team] += [
+            (u.pos.x, u.pos.y, max(0.3, u.radius)) for u in self.world.pokemons()
+            if u.team != self.team and u.alive and getattr(u, "incin_revealed", False)]
         self.vision.update(self.world, self.team)
         v = self.vision.version.get(self.team, 0)
         if v != self._mm_version:

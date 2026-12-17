@@ -193,10 +193,10 @@
     },
     "litten": {
       "summary": "Combattente lottatore di Fuoco (Incineroar Fuoco/Buio) da top lane: provoca, trascina i nemici contro i muri come contro le corde del ring, poi afferra e scaglia.",
-      "tips": ["Aspetta 5 s di calma prima di aprire lo scontro: Prepotenza indebolisce tutti.", "Corsa alle Corde rimbalza sui muri e sui pilastri."],
+      "tips": ["Aspetta 5 s di calma prima di aprire lo scontro: Prepotenza indebolisce tutti.", "Corsa alle Corde rimbalza sui muri e sui pilastri.", "Chi viene preso dalla Corsa alle Corde arriva sempre in fondo: finisci la corsa vicino a un muro per lo stordimento."],
       "passives": {
-        "prepotenza": {"name": "Prepotenza", "text": "Dopo 5 s senza fare ne' subire danni, il primo danno a un Pokemon nemico da' -20% di Attacco ai Pokemon nemici entro 4 tile per 4 s."},
-        "cattivodelring": {"name": "Cattivo del Ring (Incineroar)", "text": "+5% di danno per ogni Pokemon nemico entro 5 tile, fino a +15%. Prepotenza resta."}
+        "prepotenza": {"name": "Prepotenza", "text": "Dopo 5 s senza fare ne' subire danni, il primo danno a un Pokemon nemico da' -20% di Attacco ai Pokemon nemici entro 4 tile per 4 s. Caccia (da Torracat in poi): +60% di velocita' di movimento con un Pokemon nemico visibile entro 4 tile."},
+        "cattivodelring": {"name": "Cattivo del Ring (Incineroar)", "text": "+5% di danno per ogni Pokemon nemico entro 5 tile, fino a +15%. Prepotenza e Caccia restano."}
       }
     },
     "delibird": {
@@ -354,14 +354,14 @@
     "trapinch:flygon_bigsandtomb": "Crea in un punto entro 8 tile una fossa enorme di raggio 4, attiva per 3 secondi: i Pokemon nemici dentro subiscono danno Terra fisico, sono rallentati del 50%, trascinati verso il centro e non possono usare scatti ne' teletrasporti. Flygon ci vola sopra senza effetti.",
     "litten:incineroar_bulkup": "Come Bullo (provocazione di 1,5 secondi nel cono) e in più Incineroar gonfia i muscoli: +20% di Attacco e Difesa per 2,5 secondi.",
     "litten:incineroar_bully": "Un ruggito nel cono davanti: i nemici colpiti sono PROVOCATI per 1,5 secondi (possono solo attaccare Incineroar) e Incineroar guadagna +10% di Attacco per 4 secondi.",
-    "litten:incineroar_championgrab": "Afferra il nemico più vicino entro 2 tile e lo scaglia lontano. Se finisce contro un muro subisce metà del danno in più ed è stordito per 1,5 secondi; i nemici sulla traiettoria del volo prendono metà danno e vengono lanciati in aria per 1 secondo.",
-    "litten:incineroar_crosschop": "Due braccia incrociate a X davanti a sé: chi sta al centro della X subisce il 25% di danno in più di chi è preso solo da un braccio.",
-    "litten:incineroar_darkestlariat": "Incineroar gira su sé stesso a braccia tese per 3 secondi, muovendosi al 70% della velocità: ogni mezzo secondo colpisce i nemici attorno, ignorando i loro potenziamenti di Difesa.",
-    "litten:incineroar_doublebounce": "Corsa alle Corde con due rimbalzi: dopo lo schianto (stordimento di 1 secondo) Incineroar rimbalza due volte sulle corde, colpendo ancora chi incontra.",
+    "litten:incineroar_championgrab": "Afferra il nemico più vicino entro 2 tile e lo scaglia lontano. All'atterraggio subisce lo schianto (metà del danno in più); se finisce contro un muro è anche stordito per 2,25 secondi. I nemici sulla traiettoria del volo prendono metà danno e vengono lanciati in aria per 1 secondo.",
+    "litten:incineroar_crosschop": "Due braccia incrociate a X davanti a sé, molto più forte di Doppiocalcio: chi sta al centro della X subisce il 25% di danno in più di chi è preso solo da un braccio, e il colpo ha +40% di probabilità di brutto colpo.",
+    "litten:incineroar_darkestlariat": "Incineroar canalizza fino a 2,5 secondi (muovendosi al 70% della velocità) e si rivela ai nemici: ogni 0,166 secondi tira un pugno a ognuno dei 3 nemici più vicini entro 3 tile, prima i Pokémon. Ogni pugno fa danno fisico e danno speciale, applica gli effetti al colpo e all'attacco degli oggetti con efficacia ridotta (25%) e dà cure ridotte per 3 secondi. Uno stordimento la interrompe.",
+    "litten:incineroar_doublebounce": "Corsa alle Corde con due rimbalzi: se la corsa va a vuoto contro le corde, Incineroar rimbalza fino a due volte. Il nemico preso viene portato fino in fondo e schiantato (stordimento di 1 secondo contro un muro).",
     "litten:incineroar_doublekick": "Due calci rapidi nel cono davanti a sé, a 0,18 secondi l'uno dall'altro: ognuno fa metà del danno, ma chi li prende tutti e due subisce il colpo pieno.",
     "litten:incineroar_firefang": "Morso infuocato sul nemico davanti: danno Fuoco e 30% di probabilità di scottarlo per 3 secondi (danno nel tempo e Attacco ridotto).",
-    "litten:incineroar_momentum": "Corsa alle Corde che, rimbalzando sul muro, dimezza la propria ricarica: si può ripartire quasi subito. Lo schianto stordisce comunque per 1 secondo.",
-    "litten:incineroar_ropes": "Corsa in linea retta che trascina il primo nemico preso. Se finisce contro un muro (le corde del ring) il nemico viene schiantato e stordito per 1 secondo e Incineroar rimbalza indietro; il colpo base successivo, entro 3 secondi, fa +50% e stordisce per mezzo secondo.",
+    "litten:incineroar_momentum": "Corsa alle Corde che, rimbalzando sul muro, dimezza la propria ricarica: si può ripartire quasi subito. Il nemico preso viene portato fino in fondo e schiantato; contro un muro è stordito per 1 secondo.",
+    "litten:incineroar_ropes": "Corsa in linea retta: il primo nemico preso resta bloccato e viene portato fino alla fine della corsa (Incineroar intanto è inarrestabile). Contro un muro (le corde del ring) lo schianta (danno) e lo stordisce per 1 secondo; se la corsa finisce senza muro lo scaglia per 2 tile verso il muro più vicino: se ci sbatte schianto e stordimento, altrimenti solo lo schianto. A vuoto contro il muro Incineroar rimbalza indietro e il colpo base o la Q successivi, entro 3 secondi, fanno +50% e stordiscono per mezzo secondo.",
     "litten:incineroar_taunt": "Una provocazione più lunga: i nemici nel cono possono solo attaccare Incineroar per 2,5 secondi. Incineroar guadagna +10% di Attacco per 4 secondi.",
     "magnemite:doubledash": "Voltcambio rilanciabile: dopo il primo scatto se ne può fare subito un secondo.",
     "magnemite:doublepolarity": "Campo Magnetico più potente: lo scudo all'alleato è più forte del 50% e dura 5 secondi.",

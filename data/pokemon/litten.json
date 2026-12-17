@@ -1,10 +1,10 @@
 {
-  "_comment": "Litten -> Torracat (liv.4) -> Incineroar (liv.8). Combattente LOTTATORE da top lane (engine/incineroar.py): provoca (Bullo), trascina e schianta contro i muri (Corsa alle Corde: i muri e i pilastri sono le corde del ring), afferra e scaglia (R Presa del Campione) oppure gira inarrestabile (R Darkest Lariat). Tipi: Fuoco, Incineroar Fuoco/Buio. Statistiche = valori base reali (la derivazione le scala). Passive: Prepotenza (tutta la linea: dopo 5 s senza infliggere ne' subire danni, il primo danno a un Pokemon nemico da' -20% Attacco ai Pokemon nemici entro 4 tile per 4 s) e, con Incineroar, in piu' Cattivo del Ring (+5% danno per ogni Pokemon nemico entro 5 tile, max +15%). Mosse con id propri (incineroar_*). Potenziamenti ai livelli standard Q5/W6/E7, R al liv.8.",
+  "_comment": "Litten -> Torracat (liv.4) -> Incineroar (liv.8). Combattente LOTTATORE da top lane (engine/incineroar.py): provoca (Bullo), trascina e schianta contro i muri (Corsa alle Corde: i muri e i pilastri sono le corde del ring), afferra e scaglia (R Presa del Campione) oppure tempesta di pugni i 3 nemici piu' vicini (R Darkest Lariat, danno fisico + speciale con effetti al colpo ridotti). Tipi: Fuoco, Incineroar Fuoco/Buio. Statistiche = valori base reali (la derivazione le scala). Passive: Prepotenza (tutta la linea: dopo 5 s senza infliggere ne' subire danni, il primo danno a un Pokemon nemico da' -20% Attacco ai Pokemon nemici entro 4 tile per 4 s), Caccia (da Torracat: +60% velocita' con un Pokemon nemico visibile entro 4 tile) e, con Incineroar, in piu' Cattivo del Ring (+5% danno per ogni Pokemon nemico entro 5 tile, max +15%). Mosse con id propri (incineroar_*). Potenziamenti ai livelli standard Q5/W6/E7, R al liv.8.",
   "dex": 725,
   "name": "Litten",
   "types": ["Fire"],
   "role": "combattente",
-  "recommended_items": ["oran_berry", "rusted_sword", "heat_rock", "focus_band", "weakness_policy", "rocky_helmet", "never_melt_ice"],
+  "recommended_items": ["oran_berry", "black_sludge", "rusted_sword", "expert_belt", "snowball", "soft_sand", "rocky_helmet"],
   "color": [200, 70, 50],
   "radius": 0.36,
   "base_speed": 3.6,
@@ -37,20 +37,20 @@
     "Q": {
       "base": {"id": "incineroar_doublekick", "name": "Doppiocalcio", "type": "Fighting", "category": "physical",
                "shape": "incinkick", "fx": "incinkick", "target": "direction",
-               "power": [50, 75, 100, 125], "ratio": 0.7,
+               "power": [70, 105, 140, 175], "ratio": 0.8,
                "cooldown": [6, 5.5, 5, 4.5], "range": 1.9, "angle": 40,
                "effects": {"kicks": 2, "kick_mult": 0.5, "kick_gap": 0.18}},
       "upgrades": [
         {"id": "incineroar_firefang", "name": "Fuocodenti", "type": "Fire", "category": "physical",
          "shape": "incinfang", "fx": "incinfang", "target": "direction",
-         "power": [65, 98, 130, 163], "ratio": 0.91,
+         "power": [95, 140, 185, 230], "ratio": 1.0,
          "cooldown": [6, 5.5, 5, 4.5], "range": 1.9, "radius": 0.7,
          "effects": {"burn": {"chance": 0.3, "duration": 3.0}}},
         {"id": "incineroar_crosschop", "name": "Incrocolpo", "type": "Fighting", "category": "physical",
          "shape": "incincross", "fx": "incincross", "target": "direction",
-         "power": [60, 90, 120, 150], "ratio": 0.8, "crit_bonus": 0.4,
+         "power": [110, 165, 220, 275], "ratio": 1.1, "crit_bonus": 0.4,
          "cooldown": [7, 6.5, 6, 5.5], "range": 2.3, "radius": 0.45,
-         "effects": {"center": 1.25, "arm": 1.05}}
+         "effects": {"center": 1.25, "arm": 1.05, "center_mult": 1.25}}
       ]
     },
     "W": {
@@ -76,22 +76,22 @@
     "E": {
       "base": {"id": "incineroar_ropes", "name": "Corsa alle Corde", "type": "Fighting", "category": "physical",
                "shape": "incinropes", "fx": "incinropes", "target": "direction",
-               "power": [70, 105, 140, 175], "ratio": 0.8,
+               "power": [90, 135, 180, 225], "ratio": 0.9,
                "cooldown": [12, 11, 10, 9], "range": 5.0, "radius": 0.6, "speed": 13.0,
-               "effects": {"slam_stun": 1.0, "bounces": 1, "bounce_speed": 1.5,
+               "effects": {"slam_stun": 1.0, "toss": 2.0, "toss_speed": 10.0, "bounces": 1, "bounce_speed": 1.5,
                            "empower": {"mult": 1.5, "stun": 0.5, "window": 3.0}}},
       "upgrades": [
         {"id": "incineroar_doublebounce", "name": "Doppio Rimbalzo", "type": "Fighting", "category": "physical",
          "shape": "incinropes", "fx": "incinropes", "target": "direction",
-         "power": [70, 105, 140, 175], "ratio": 0.8,
+         "power": [90, 135, 180, 225], "ratio": 0.9,
          "cooldown": [12, 11, 10, 9], "range": 5.0, "radius": 0.6, "speed": 13.0,
-         "effects": {"slam_stun": 1.0, "bounces": 2, "bounce_speed": 1.5,
+         "effects": {"slam_stun": 1.0, "toss": 2.0, "toss_speed": 10.0, "bounces": 2, "bounce_speed": 1.5,
                      "empower": {"mult": 1.5, "stun": 0.5, "window": 3.0}}},
         {"id": "incineroar_momentum", "name": "Slancio", "type": "Fighting", "category": "physical",
          "shape": "incinropes", "fx": "incinropes", "target": "direction",
-         "power": [70, 105, 140, 175], "ratio": 0.8,
+         "power": [90, 135, 180, 225], "ratio": 0.9,
          "cooldown": [12, 11, 10, 9], "range": 5.0, "radius": 0.6, "speed": 13.0,
-         "effects": {"slam_stun": 1.0, "bounces": 1, "bounce_speed": 1.5, "bounce_cdr": 0.5,
+         "effects": {"slam_stun": 1.0, "toss": 2.0, "toss_speed": 10.0, "bounces": 1, "bounce_speed": 1.5, "bounce_cdr": 0.5,
                      "empower": {"mult": 1.5, "stun": 0.5, "window": 3.0}}}
       ]
     },
@@ -99,14 +99,16 @@
       "upgrades": [
         {"id": "incineroar_darkestlariat", "name": "Darkest Lariat", "type": "Dark", "category": "physical",
          "shape": "incinlariat", "fx": "incinlariat", "target": "self",
-         "power": [40, 60, 80], "ratio": 0.35,
-         "cooldown": [80, 70, 60], "range": 0, "radius": 2.5,
-         "effects": {"duration": 3.0, "interval": 0.5, "move_mult": 0.7, "ignore_def_buffs": true}},
+         "power": [14, 21, 28], "ratio": 0.1,
+         "cooldown": [80, 70, 60], "range": 0, "radius": 3.0,
+         "effects": {"duration": 2.5, "interval": 0.166, "targets": 3, "move_mult": 0.7,
+                     "sp_power": [8, 12, 16], "sp_ratio": 0.06, "proc_mult": 0.25,
+                     "healcut": {"mult": 0.6, "duration": 3.0}}},
         {"id": "incineroar_championgrab", "name": "Presa del Campione", "type": "Fighting", "category": "physical",
          "shape": "incingrab", "fx": "incingrab", "target": "point",
-         "power": [150, 225, 300], "ratio": 1.0,
+         "power": [180, 270, 360], "ratio": 1.1,
          "cooldown": [80, 70, 60], "range": 6.0, "radius": 2.0, "speed": 15.0,
-         "effects": {"grab_range": 2.0, "wall_mult": 0.5, "wall_stun": 1.5,
+         "effects": {"grab_range": 2.0, "wall_mult": 0.5, "wall_stun": 2.25,
                      "path_mult": 0.5, "path_radius": 0.8, "path_air": 1.0}}
       ]
     }

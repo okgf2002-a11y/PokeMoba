@@ -464,6 +464,26 @@ def fx_incinlariattick(fx, e, col):
         col=HEEL[1], life=0.35)
 
 
+def fx_incinlariatpunch(fx, e, col):
+    """Darkest Lariat: pugno rapido sul bersaglio (pugno scuro + stellina di fuoco)."""
+    ab = _ab(e)
+    if ab is None:
+        return
+    a, b = ab
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    L = math.hypot(dx, dy) or 1.0
+    # parte dal bordo del corpo, con un piccolo sfasamento laterale (pugni alternati)
+    sg = 1 if int(e.get("n", 0)) % 2 == 0 else -1
+    j = random.uniform(0.08, 0.2) * sg
+    a2 = (a[0] + dx / L * 0.35 - dy / L * j, a[1] + dy / L * 0.35 + dx / L * j - 0.3)
+    b2 = (b[0] - dy / L * j * 0.5, b[1] + dx / L * j * 0.5 - 0.3)
+    _sh(fx, kind="scyfist", a=a2, b=b2, sz=0.13, cols=(DARK[0], HEEL[1], HEEL[2]),
+        col=HEEL[1], life=0.16)
+    _sh(fx, kind="impactstar", c=(b2[0], b2[1] - 0.05), r=0.22, n=5, rot=random.uniform(0, 1),
+        cols=FIRE, col=FIRE[1], life=0.14, wait=0.05)
+    _bits(fx, b2, 2, (FIRE[1], FIRE[2]), speed=1.4, life=(0.08, 0.2))
+
+
 def fx_incingrab(fx, e, col):
     c = e.get("c") or e.get("b")
     if c is not None:
@@ -513,6 +533,7 @@ STYLES = {
     "incingrabbed": fx_incingrabbed, "incinempower": fx_incinempower,
     "incinintim": fx_incinintim, "incinintimhit": fx_incinintimhit,
     "incinlariat": fx_incinlariat, "incinlariattick": fx_incinlariattick,
+    "incinlariatpunch": fx_incinlariatpunch,
     "incingrab": fx_incingrab, "incingrabhold": fx_incingrabhold,
     "incinthrown": fx_incinthrown, "incinland": fx_incinland,
 }
@@ -521,22 +542,35 @@ STYLES = {
 # --- sulle unità ------------------------------------------------------------------------
 
 def draw_unit_overlay(surface, u, gx, gy, now, ts):
-    """Darkest Lariat (braccia che girano + fiamme scure), pugni accesi dal
+    """Darkest Lariat (raffica di pugni attorno al corpo), pugni accesi dal
     rimbalzo, frecce dell'Attacco (Bullo su, Prepotenza giù: visibili a tutti)."""
     r = int(getattr(u, "radius", 0.5) * ts)
     if getattr(u, "incin_lariat_until", -1.0) > now:
-        ang = now * 14.0
         cy = gy - r * 0.8
         # anello d'ombra a terra
         rect = pygame.Rect(gx - r - 6, gy - (r + 6) // 3, (r + 6) * 2, (r + 6) * 2 // 3)
         pygame.draw.ellipse(surface, DARK[1], rect, 2)
-        for sg in (0, math.pi):   # due braccia tese che girano (prospettiva)
-            an = ang + sg
-            ex = gx + math.cos(an) * (r + 8)
-            ey = cy + math.sin(an) * (r + 8) * 0.4
-            pygame.draw.line(surface, DARK[0], (gx, cy), (ex, ey), 5)
-            pygame.draw.line(surface, HEEL[1], (gx, cy), (ex, ey), 3)
-            draw_flame(surface, ex, ey + 2, 9, 7, 255, (DARK[0], HEEL[1], FIRE[2]))
+        # raffica di pugni: 4 pugni corti che scattano fuori e rientrano a turno
+        # (un pugno ogni 0,166 s), in direzioni che cambiano a ogni colpo
+        beat = now / 0.166
+        k0 = int(beat)
+        for j in range(4):
+            k = k0 - j
+            ph = (beat - k) if j == 0 else 1.0 + j * 0.3   # il pugno attuale si allunga
+            if ph > 1.6:
+                continue
+            an = (k * 2.399) % math.tau                    # angolo "casuale" ma stabile
+            ext = r * 0.5 + (r * 0.9 + 6) * (min(ph, 1.0) if j == 0 else max(0.0, 1.6 - ph))
+            ex = gx + math.cos(an) * ext
+            ey = cy + math.sin(an) * ext * 0.45
+            sx = gx + math.cos(an) * r * 0.4
+            sy = cy + math.sin(an) * r * 0.4 * 0.45
+            pygame.draw.line(surface, DARK[0], (sx, sy), (ex, ey), 4)
+            pygame.draw.line(surface, HEEL[1], (sx, sy), (ex, ey), 2)
+            pygame.draw.circle(surface, DARK[0], (int(ex), int(ey)), 4)
+            pygame.draw.circle(surface, HEEL[2] if j == 0 else HEEL[1], (int(ex), int(ey)), 3)
+            if j == 0:
+                draw_flame(surface, ex, ey + 1, 7, 5, 255, (DARK[0], HEEL[1], FIRE[2]))
     if getattr(u, "incin_rope_until", -1.0) > now:
         ph = (now * 6.0) % 1.0
         for sg in (-1, 1):   # pugni accesi
@@ -598,6 +632,8 @@ def draw_hud(surface, font, p, bx, y0, bh, now):
     n = int(getattr(p, "incin_ring_n", 0)) if pid == "cattivodelring" else 0
     if n:
         label += f" +{5 * n}%"
+    if getattr(p, "incin_chase", False):
+        label += "  Caccia +60%"
     surface.blit(font.render(label, True, frame), (bx - 4, y0 - 18))
     if pid == "cattivodelring":
         x = box.right + 4

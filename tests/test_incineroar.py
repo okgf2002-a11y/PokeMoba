@@ -177,6 +177,28 @@ class TestIncineroar(unittest.TestCase):
         self.assertGreater(self.e.stun_until, self.match.time + 0.3)
         self.assertLess(self.e.pos.x, 25.0)
 
+    def test_ropes_carry_to_end_and_toss(self):
+        # Niente muro a fine corsa: lo porta fino in fondo e lo scaglia verso il muro
+        # più vicino (qui una colonna a meno di 2 tile): schianto + stordimento.
+        self.wall_col(28)
+        hp = self.e.hp
+        self.cast("E", 35.0, 47.5)
+        self.tick(0.25)
+        self.assertTrue(self.match._cc_immune(self.u))   # inarrestabile mentre trasporta
+        self.tick(0.6)
+        self.assertGreater(self.e.pos.x, 26.0)   # portato fino alla fine (5 tile)
+        self.assertGreater(hp - self.e.hp, 0)
+        self.assertGreater(self.e.stun_until, self.match.time + 0.3)
+        self.assertFalse(self.match._cc_immune(self.u))
+
+    def test_ropes_toss_no_wall_only_slam(self):
+        hp = self.e.hp
+        self.cast("E", 35.0, 47.5)
+        self.tick(1.2)
+        self.assertGreater(hp - self.e.hp, 0)   # schianto all'atterraggio
+        self.assertLess(self.e.stun_until, self.match.time + 0.05)   # niente stordimento
+        self.assertFalse(self.match.incin_throws)
+
     def test_ropes_bounce_empowers(self):
         self.e.pos = Vec2(20.5, 40.0)   # fuori dal percorso
         self.wall_col(23)
@@ -213,30 +235,78 @@ class TestIncineroar(unittest.TestCase):
         self.assertGreater(self.u.pos.x, 19.0)   # secondo rimbalzo verso destra
 
     # --- R -----------------------------------------------------------------------
-    def test_lariat(self):
+    def test_lariat_punches(self):
         self.level(8)
         self.choose("R", 0)
+        far = spawn(self.world, FOE, Vec2(20.5, 49.0), 1)
+        far.max_hp = far.hp = 50000.0
         hp = self.e.hp
         self.cast("R", 20.5, 47.5)
-        self.tick(DT)
-        self.assertTrue(self.match._cc_immune(self.u))
-        self.tick(3.1)
+        self.assertTrue(self.u.incin_revealed)
+        self.tick(1.0)
         self.assertGreater(hp - self.e.hp, 0)
+        self.assertLess(far.hp, far.max_hp)            # fino a 3 bersagli
+        self.assertGreater(self.e.healcut_until, self.match.time)   # cure ridotte
+        self.tick(1.6)
         self.assertLess(self.u.incin_lariat_until, self.match.time)
+        self.assertFalse(self.u.incin_revealed)
 
-    def test_lariat_ignores_def_buff(self):
+    def test_lariat_mixed_damage_and_targets(self):
         self.level(8)
         self.choose("R", 0)
         mv = self.u.moveset["R"].chosen
-        random.seed(1)
-        hp = self.e.hp
-        self.match._hit(self.u, mv, 1, self.e)
-        plain = hp - self.e.hp
-        self.match._apply_def_buff(self.e, 2.0, 5.0)
-        self.match._update_status(0)
-        hp = self.e.hp
-        self.match._hit(self.u, mv, 1, self.e)
-        self.assertAlmostEqual(hp - self.e.hp, plain, delta=plain * 0.02)
+        sp = self.match._incin_sp_move(mv)
+        self.assertEqual(sp.category, "special")
+        self.assertGreater(sp.power_at(1), 0)
+        for k in range(4):
+            spawn(self.world, FOE, Vec2(21.5, 46.0 + k * 0.3), 1)
+        self.match._combat_hash.rebuild(self.world.combatants())
+        foes = self.match._incin_lariat_targets(self.u, mv.radius, 3)
+        self.assertEqual(len(foes), 3)
+        self.assertIn(self.e, foes)   # il più vicino
+
+    def test_lariat_onhit_reduced(self):
+        self.level(8)
+        self.choose("R", 0)
+        mv = self.u.moveset["R"].chosen
+        self.u.items = ["rusted_sword"]
+        self.match._incin_punch(self.u, mv, 1, self.e)
+        self.assertGreater(self.u.rust_stacks, 0)   # effetto all'attacco applicato
+        self.assertEqual(self.match._incin_proc, 1.0)
+
+    def test_lariat_interrupted_by_stun(self):
+        self.level(8)
+        self.choose("R", 0)
+        self.cast("R", 20.5, 47.5)
+        self.tick(0.3)
+        self.assertFalse(self.match._cc_immune(self.u))
+        self.match._apply_stun(self.u, 0.5)
+        self.tick(DT * 2)
+        self.assertLess(self.u.incin_lariat_until, self.match.time)
+        self.assertFalse(self.u.incin_revealed)
+
+    def test_chase_speed(self):
+        self.match.vision.update(self.world, 0)
+        self.tick(DT)
+        self.assertFalse(self.u.incin_chase)   # Litten: niente Caccia
+        self.level(4)
+        self.match.vision.update(self.world, 0)
+        self.tick(DT)
+        self.assertTrue(self.u.incin_chase)
+        self.assertAlmostEqual(self.match._incin_speed_mult(self.u), 1.6)
+        self.e.pos = Vec2(40.0, 47.5)
+        self.match.vision.update(self.world, 0)
+        self.tick(DT)
+        self.assertFalse(self.u.incin_chase)
+
+    def test_cross_chop_stronger(self):
+        self.level(5)
+        self.choose("Q", 1)
+        cross = self.u.moveset["Q"].chosen
+        self.assertEqual(cross.id, "incineroar_crosschop")
+        kick = LIT.moves["Q"]["base"]
+        self.assertGreater(cross.power_at(1), kick["power"][0] * 1.4)
+        self.assertGreater(cross.ratio, kick["ratio"])
 
     def test_champion_grab_wall(self):
         self.level(8)
@@ -251,6 +321,16 @@ class TestIncineroar(unittest.TestCase):
         self.assertGreater(self.e.stun_until, self.match.time + 0.4)
         self.assertLess(other.hp, other.max_hp)
         self.assertGreater(other.airborne_until, 0)
+
+    def test_champion_grab_landing_slam(self):
+        self.level(8)
+        self.choose("R", 1)
+        hp = self.e.hp
+        self.cast("R", 30.0, 47.5)
+        grab = hp - self.e.hp
+        self.tick(1.0)
+        self.assertGreater(hp - self.e.hp, grab * 1.2)   # schianto all'atterraggio
+        self.assertLess(self.e.stun_until, self.match.time)   # senza muro: niente stordimento
 
     def test_champion_grab_needs_target(self):
         self.level(8)
