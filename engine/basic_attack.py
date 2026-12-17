@@ -176,6 +176,7 @@ class BasicAttackMixin:
         wu = windup * self._item_aa_windup(u)   # Rapidartigli: 0
         u.aa_until = self.time + wu
         u.attack_timer = cycle            # il ciclo parte dall'inizio dell'attacco
+        self._mien_aa_start(u, t)         # Maniche a Frusta: punto dolce all'inizio
         self._face(u, t)
         # Avvia l'anim: caricamento e ciclo servono SOLO a sincronizzarla (game/aa_sync).
         # "c": dove suona il caricamento (game/sfx); il ciclo "cy" fa anche da

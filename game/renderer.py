@@ -744,8 +744,9 @@ class Renderer:
             pygame.draw.rect(surface, (255, 255, 255),
                              pygame.Rect(S(ex, ey)[0] - ts // 2, S(ex, ey)[1] - ts // 2, ts, ts), 1)
             return
-        if shape == "jumpkick":     # Calcinvolo: balzo a distanza FISSA + area d'impatto
-            ex, ey = ox + nx * rng, oy + ny * rng
+        if shape == "jumpkick":     # Calcinvolo: balzo sul punto scelto (entro la portata) + area d'impatto
+            d = min(dist, rng)
+            ex, ey = ox + nx * d, oy + ny * d
             pygame.draw.line(surface, col, S(ox, oy), S(ex, ey), 1)
             pygame.draw.circle(surface, col, S(ex, ey), int(move.radius * ts), 2)
             pygame.draw.circle(surface, (255, 255, 255), S(ex, ey), max(3, int(0.25 * ts)), 1)

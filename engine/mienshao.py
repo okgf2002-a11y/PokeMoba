@@ -11,7 +11,7 @@ Passiva Maniche a Frusta + Rigenergia (stesso id per le due forme):
     un PUNTO DOLCE: +40% di danno e -1 s alla ricarica di Calcinvolo;
   - dopo 4 s senza subire né infliggere danni rigenera il 3% degli HP max
     al secondo (si ferma al primo danno, subito o inflitto).
-Mosse: Calcinvolo (balzo a distanza fissa: a vuoto costa HP e stordisce),
+Mosse: Calcinvolo (balzo sul punto scelto entro la portata: a vuoto costa HP e stordisce),
 Individua (parata breve), Bruciapelo (stordisce solo dopo 4 s di calma),
 R Danza delle Maniche (Q/W/E in fila senza ripetere -> colpo finale) o
 Contropiede (più danno con meno HP).
@@ -113,12 +113,25 @@ class MienshaoMixin:
         if ms is not None and ms.chosen is not None and ms.chosen.shape == "jumpkick":
             ms.cooldown_remaining = max(0.0, ms.cooldown_remaining - secs)
 
-    def _mien_before_aa(self, u, tgt) -> None:
-        """Prima del danno dell'attacco base: punto dolce e brutto colpo di Individua."""
+    def _mien_sweet_aa(self, u, tgt) -> bool:
+        d = u.pos.dist(tgt.pos) - getattr(tgt, "radius", 0.0) - u.radius   # bordo a bordo
+        return self._sweet(d, self._auto_reach(u))
+
+    def _mien_aa_start(self, u, tgt) -> None:
+        """Inizio dell'attacco base: se il bersaglio è nel punto dolce ADESSO il
+        colpo resta potenziato anche se poi si avvicina durante il caricamento."""
         if not isinstance(u, Pokemon) or u.passive_id != MIEN_ID:
             return
-        d = u.pos.dist(tgt.pos) - getattr(tgt, "radius", 0.0) - u.radius   # bordo a bordo
-        u._mien_sweet = self._sweet(d, self._auto_reach(u))
+        u._mien_sweet_start = self._mien_sweet_aa(u, tgt)
+
+    def _mien_before_aa(self, u, tgt) -> None:
+        """Prima del danno dell'attacco base: punto dolce (all'inizio del
+        caricamento o al rilascio) e brutto colpo di Individua."""
+        if not isinstance(u, Pokemon) or u.passive_id != MIEN_ID:
+            return
+        u._mien_sweet = (getattr(u, "_mien_sweet_start", False)
+                         or self._mien_sweet_aa(u, tgt))
+        u._mien_sweet_start = False
         if u.mien_crit_until > self.time:
             u._force_crit = True
 
@@ -228,11 +241,14 @@ class MienshaoMixin:
 
     # --- Q: Calcinvolo ------------------------------------------------------------
     def _cast_jumpkick(self, p, mv, rank, origin, tgt, dirv):
-        """Balzo a distanza FISSA nella direzione scelta (fermato dai muri)."""
+        """Balzo sul punto scelto, fino alla portata massima (fermato dai muri)."""
         p.mien_act_at = self.time
         if p.dashlock_until > self.time:   # Cucitombra / Abbattimento: niente balzi
             return
-        dest = self._clamp_to_wall(origin, origin + dirv * mv.range)
+        dist = mv.range
+        if tgt is not None:
+            dist = min(mv.range, (tgt - origin).length())
+        dest = self._clamp_to_wall(origin, origin + dirv * dist)
         dest, _ = self._intercept_dash(p, origin, dest)
         dur = float(mv.effects.get("leap_time", 0.45))
         p.stop()
@@ -359,6 +375,14 @@ class MienshaoMixin:
             self.fx_events.append({"kind": "hit", "a": (origin.x, origin.y), "b": (b.x, b.y),
                                    "mtype": mv.type, "miss": True})
             self._dance_step(p, "E", False)
+            return
+        # Individua del bersaglio: parato, niente effetti extra (Privazione,
+        # rilancio di Doppio Bruciapelo, punto dolce, stordimento).
+        if (isinstance(e, Pokemon) and e.parry_until > now and e.team != p.team):
+            self._hit(p, mv, rank, e)   # la parata scatta qui (ricompense di Individua)
+            self.fx_events.append({"kind": "hit", "a": (origin.x, origin.y), "b": (e.pos.x, e.pos.y),
+                                   "mtype": mv.type, "miss": True})
+            self._dance_step(p, "E", True)
             return
         d = origin.dist(e.pos) - e.radius
         sweet = self._sweet(d, mv.range)
@@ -492,7 +516,7 @@ class MienshaoMixin:
 
     # --- bot ------------------------------------------------------------------------
     def _bot_mien_cast(self, p, target) -> bool:
-        """Calcinvolo solo se il bersaglio è a ~5 tile (a vuoto fa male), Individua
+        """Calcinvolo sul bersaglio entro 5 tile (a vuoto fa male), Individua
         quando è sotto attacco, Bruciapelo dal punto dolce, R da vicino."""
         d = p.pos.dist(target.pos)
         now = self.time
@@ -511,7 +535,7 @@ class MienshaoMixin:
                     and d - getattr(target, "radius", 0.0) <= ms.chosen.range):
                 p.pending_cast = ("E", target.pos.x, target.pos.y)
                 return True
-            if "Q" not in seq and ready("Q") and abs(d - 5.0) <= 0.8:
+            if "Q" not in seq and ready("Q") and d <= 5.0:
                 p.pending_cast = ("Q", target.pos.x, target.pos.y)
                 return True
             return True
@@ -520,7 +544,7 @@ class MienshaoMixin:
             if ms.chosen.shape == "sleevedance" or p.hp < p.max_hp * 0.5:
                 p.pending_cast = ("R", target.pos.x, target.pos.y)
                 return True
-        if ready("Q") and abs(d - 5.0) <= 0.8 and not isinstance(target, Structure):
+        if ready("Q") and 2.5 <= d <= 5.0 and not isinstance(target, Structure):
             p.pending_cast = ("Q", target.pos.x, target.pos.y)
             return True
         ms = ready("W")

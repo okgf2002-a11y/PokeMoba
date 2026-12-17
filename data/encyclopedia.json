@@ -126,7 +126,7 @@
       "summary": "Assassino Lotta da combo, difficile: le maniche colpiscono piu' forte al limite della portata. Parate, calci volanti e la Danza delle Maniche per finire il bersaglio.",
       "tips": ["Tieniti a distanza: il punto dolce e' la fascia esterna della portata.", "Stai fuori dagli scontri per qualche secondo per rigenerarti."],
       "passives": {
-        "manichefrusta": {"name": "Maniche a Frusta + Rigenergia", "text": "Il 30% piu' esterno della portata degli attacchi base e di Bruciapelo e' un punto dolce: +40% di danno e -1 s alla ricarica di Calcinvolo. Rigenergia: dopo 4 s senza subire ne' infliggere danni rigenera il 3% degli HP max al secondo."}
+        "manichefrusta": {"name": "Maniche a Frusta + Rigenergia", "text": "Il 30% piu' esterno della portata degli attacchi base e di Bruciapelo e' un punto dolce: +40% di danno e -1 s alla ricarica di Calcinvolo (basta che il bersaglio ci sia quando parte l'attacco base). Rigenergia: dopo 4 s senza subire ne' infliggere danni rigenera il 3% degli HP max al secondo."}
       }
     },
     "duraludon": {
@@ -380,7 +380,7 @@
     "mienfoo:fakeout": "Schiaffo rapido sul nemico davanti. Se è la PRIMA azione dopo 4 secondi di calma, lo stordisce per 1 secondo; altrimenti fa solo il 40% del danno.",
     "mienfoo:fakeoutdark": "Schiaffo che fa sempre danno pieno, senza stordire, e DISATTIVA gli oggetti del bersaglio per 3 secondi (perde gli effetti unici, non le statistiche).",
     "mienfoo:fakeoutdouble": "Bruciapelo che si può rilanciare entro 3 secondi: anche il secondo schiaffo stordisce per 1 secondo come il primo.",
-    "mienfoo:highjumpkick": "Balzo a distanza fissa nella direzione scelta (fermato dai muri) con calcio all'atterraggio. Se non colpisce nessuno, Mienshao si schianta: perde il 15% degli HP ed è stordito per mezzo secondo.",
+    "mienfoo:highjumpkick": "Balzo sul punto scelto, fino a 5 tile (fermato dai muri), con calcio all'atterraggio. Se non colpisce nessuno, Mienshao si schianta: perde il 15% degli HP ed è stordito per mezzo secondo.",
     "mienfoo:jumpkickreckless": "Calcinvolo più rischioso: colpisce più forte, ma mancando il bersaglio Mienshao perde il 30% degli HP e resta stordito per mezzo secondo.",
     "mienfoo:jumpkicksafe": "Calcinvolo senza rischi: se manca non si fa male, ma la ricarica raddoppia.",
     "mienfoo:reversal": "Colpo disperato in mischia: più Mienshao ha poca vita, più fa male, fino al triplo del danno sotto il 15% degli HP.",
