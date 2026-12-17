@@ -365,6 +365,7 @@ class ClientSession:
     def send_trinket(self, kind):
         self._act(P.ACT_TRINKET, index=P.TRINKET_KINDS.index(kind))
     def send_surrender(self, yes=True): self._act(P.ACT_SURRENDER, yes=yes)
+    def send_autobuy(self, on): self._act(P.ACT_AUTOBUY, on=on)
 
     def close(self) -> None:
         try:

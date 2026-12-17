@@ -98,6 +98,7 @@ class NetMatchScene(MatchMenuMixin):
         self.renderer.map.set_terrain(self._base_tiles, self.map_data)
         self._applied_weather = None
         self._choice_rects = []   # righe cliccabili dei popup delle evoluzioni
+        self._auto_buy_sent = False   # auto-acquisto mandato all'host (al primo HUD)
         client.on_snapshot = self._on_snapshot
 
     def _sync_terrain(self):
@@ -195,6 +196,12 @@ class NetMatchScene(MatchMenuMixin):
                 mag_fx.toggle_polarity()   # Bombagnete / Campo Elettrico: + <-> -
 
     # --- opzioni in partita (game/ingame_menu.py) ------------------------------
+    def _send_auto_buy(self) -> None:
+        self._auto_buy_sent = True
+        send = getattr(self.client, "send_autobuy", None)   # la vecchia LAN non ce l'ha
+        if send is not None:
+            send(keybinds.auto_buy)
+
     def _cancel_aim(self) -> None:
         self.aiming_slot = None
 
@@ -350,6 +357,8 @@ class NetMatchScene(MatchMenuMixin):
         now = time.monotonic()
         if self.world.winner is not None:
             self.match_menu = None      # fine partita: resta la schermata finale
+        if not self._auto_buy_sent and self.world.hud is not None:
+            self._send_auto_buy()       # partita partita: l'host sa l'auto-acquisto scelto
         self.comm.update(now)
         msgs = getattr(self.client, "team_msgs", None)
         while msgs:
@@ -667,7 +676,9 @@ class NetMatchScene(MatchMenuMixin):
                            h.get("items", []), self.pdef.recommended_items or self.pdef.role,
                            near, self._me_vis().get("item_cd", {}), self.world.match_time,
                            evo=scy_fx.evo_hint(self.world.get(self.your_id)),   # Scyther
-                           trinket=self._me_vis().get("trinket"))
+                           trinket=self._me_vis().get("trinket"),
+                           dead=me is None or me.id in getattr(self.world, "dead", ()),
+                           auto_buy=keybinds.auto_buy)
         rows = self._score_rows()
         if (rows and pygame.key.get_pressed()[keybinds.key("score")] and self.aiming_slot is None):
             match_ui.draw_scoreboard(surface, rows, self.team, self.world.match_time, icon,

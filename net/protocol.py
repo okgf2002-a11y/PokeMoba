@@ -29,7 +29,7 @@ from __future__ import annotations
 import math
 import struct
 
-PROTO_VERSION = 12      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
+PROTO_VERSION = 13      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
                         # 6: ping e chat rapida di squadra (R_TEAM), resa (ACT_SURRENDER)
                         # 7: custodi della tana alta (neutrali e minion nuovi, Chiave Regi),
                         #    via dallo snapshot lo stato della tana di Arceus
@@ -39,6 +39,7 @@ PROTO_VERSION = 12      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo 
                         # 10: stato visivo sul canale state (S_VIS) con numero, base e conferma
                         # 11: eventi FX compatti (campi e testi a tabella, numeri corti)
                         # 12: roster 3.4.1 (Chimecho, Kommo-o, Flygon): una 3.4.0 non li conosce
+                        # 13: auto-acquisto (ACT_AUTOBUY), acquisti da KO
 
 # --- data channel -------------------------------------------------------------
 CH_STATE = 0
@@ -110,9 +111,10 @@ ACT_USE = 9             # attiva l'oggetto di uno slot (Mentalerba, Palla Fumo)
 ACT_SURRENDER = 10      # voto di resa (1 = sì, 0 = no); il primo sì apre la votazione
 ACT_VISION = 11         # tasto V verso (x, y): lume, Spettrosonda o Chiave Regi
 ACT_TRINKET = 12        # cambia lo strumento dello slot visione (indice in TRINKET_KINDS)
+ACT_AUTOBUY = 13        # auto-acquisto dei consigliati (1 = attivo, 0 = no)
 TRINKET_KINDS = ("ward", "sweeper")   # come engine/wards.TRINKETS
 ACTIONS = (ACT_RANK, ACT_CHOOSE, ACT_BUY, ACT_SELL, ACT_USE, ACT_SURRENDER, ACT_VISION,
-           ACT_TRINKET)
+           ACT_TRINKET, ACT_AUTOBUY)
 
 # --- tipi di entità --------------------------------------------------------------
 K_POKEMON = 0
@@ -1247,6 +1249,8 @@ def enc_action(seq, kind, **f) -> bytes:
         w.pos(f.get("x", 0.0)).pos(f.get("y", 0.0))
     elif kind == ACT_TRINKET:
         w.u8(f["index"])
+    elif kind == ACT_AUTOBUY:
+        w.u8(1 if f["on"] else 0)
     else:
         raise ValueError(f"azione sconosciuta {kind}")
     return w.bytes()
@@ -1274,6 +1278,8 @@ def dec_action(data) -> dict:
         out["x"] = r.pos(); out["y"] = r.pos()
     elif k == ACT_TRINKET:
         out["index"] = r.u8()
+    elif k == ACT_AUTOBUY:
+        out["on"] = bool(r.u8())
     else:
         raise ProtocolError(f"azione sconosciuta {k}")
     return out

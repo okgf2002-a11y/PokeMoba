@@ -314,9 +314,11 @@ class ShopUI:
         return s
 
     def draw(self, surface, font, catalog, gold, owned, recommended, near_base,
-             cooldowns=None, now=0.0, evo=None, trinket=None):
+             cooldowns=None, now=0.0, evo=None, trinket=None, dead=False, auto_buy=False):
         """`recommended` = lista di id (o un ruolo: si usano i consigliati del ruolo).
-        `evo` = oggetti evolutivi da evidenziare (id -> forma che danno; Scyther)."""
+        `evo` = oggetti evolutivi da evidenziare (id -> forma che danno; Scyther).
+        `dead` = KO in attesa del respawn: si compra e si vende anche lontano dalla
+        base (lo slot visione no). `auto_buy` = auto-acquisto attivo (intestazione)."""
         self._evo = dict(evo or {})
         if isinstance(recommended, str):
             recommended = catalog.recommended_for(recommended)
@@ -342,19 +344,20 @@ class ShopUI:
         surface.blit(self._background((pw, ph), (side, grid, det, foot)), p)
         mouse = pygame.mouse.get_pos()
 
-        self._draw_header(surface, p, gold, near_base)
+        shop_ok = near_base or dead
+        self._draw_header(surface, p, gold, near_base, dead, auto_buy)
         self._draw_tabs(surface, catalog, side.move(p.x, p.y), mouse)
         self._draw_grid(surface, font, catalog, grid.move(p.x, p.y), recommended, owned,
-                        gold, near_base, mouse)
+                        gold, shop_ok, mouse)
         self._draw_detail(surface, font, catalog, det.move(p.x, p.y), owned, gold,
-                          near_base, mouse)
+                          shop_ok, mouse)
         self._draw_footer(surface, font, catalog, foot.move(p.x, p.y), owned, cooldowns,
                           now, trinket, near_base, mouse)
         if self._tip is not None:
             self._draw_tip(surface, *self._tip)
 
     # header ------------------------------------------------------------------
-    def _draw_header(self, surface, p, gold, near_base):
+    def _draw_header(self, surface, p, gold, near_base, dead=False, auto_buy=False):
         ui.title(surface, "NEGOZIO", p.x + 18, p.y + 9, 24, shadow=2)
         # oro
         x = p.x + 168
@@ -370,15 +373,23 @@ class ShopUI:
         # stato base
         if near_base:
             msg, col = "Sei in base: puoi comprare", _OK
+        elif dead:
+            msg, col = "KO: puoi comprare fino al rientro in campo", _OK
         else:
             msg, col = "Lontano dalla base: torna in base per comprare", ui.RED
         t = self._t(msg, 13, col)
         surface.blit(t, (pill.right + 16, cy - t.get_height() // 2))
+        msg_right = pill.right + 16 + t.get_width()
         # chiudi
         t = self._t("chiudi", 12, ui.DIM)
         tx = p.right - 16 - t.get_width()
         surface.blit(t, (tx, cy - t.get_height() // 2))
         ui.keycap(surface, "P", tx - 30, cy - 11)
+        if auto_buy:   # promemoria (si cambia dalle opzioni, ESC), se c'è posto
+            a = self._t("AUTO-ACQUISTO", 11, _OK, True)
+            ax = tx - 30 - 18 - a.get_width()
+            if ax > msg_right + 16:
+                surface.blit(a, (ax, cy - a.get_height() // 2))
 
     # categorie ---------------------------------------------------------------
     def _draw_tabs(self, surface, catalog, side, mouse):
