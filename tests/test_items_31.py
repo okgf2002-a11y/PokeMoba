@@ -208,14 +208,14 @@ class TestItems31(unittest.TestCase):
         self.assertGreater(ally.shield, 0.0)
         self.assertEqual(self.b.shield, 0.0)
 
-    def test_oran_berry_regen_until_minute_15(self):
+    def test_oran_berry_regen_until_minute_10(self):
         self.give(self.a, "oran_berry")
         self.a.last_damaged_at = -1e9
         self.a.hp = self.a.max_hp * 0.5
         h = self.a.hp
         self.match._update_items(1.0)
-        self.assertAlmostEqual(self.a.hp - h, self.a.max_hp * 0.002, delta=0.01)
-        self.match.time = 16 * 60.0   # dopo il minuto 15: solo gli HP
+        self.assertAlmostEqual(self.a.hp - h, self.a.max_hp * 0.0015, delta=0.01)
+        self.match.time = 10 * 60.0   # dal minuto 10: solo gli HP
         h = self.a.hp
         self.match._update_items(1.0)
         self.assertAlmostEqual(self.a.hp, h)
