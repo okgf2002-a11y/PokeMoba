@@ -111,6 +111,8 @@ class OptionsScene:
     BACK_LABEL = "Indietro"
     ESC_HINT = "ESC: menu"
     leave_note = ""
+    EXTRA_LABELS: dict = {}      # righe in più della versione in partita
+    EXTRA_NOTES: dict = {}
 
     def __init__(self, app):
         self.app = app
@@ -284,7 +286,8 @@ class OptionsScene:
                   "fps": "Limite FPS", "camera": "Velocità camera (bordi)",
                   "smart": "Lancio rapido (smart cast)",
                   "aa_range": "Mostra gittata attacco base", "keys": "Tasti...",
-                  "back": self.BACK_LABEL, "leave": "Esci dalla partita"}
+                  "back": self.BACK_LABEL, "leave": "Esci dalla partita",
+                  **self.EXTRA_LABELS}
         gap = 6
         sec = small.get_height() + 6                 # spazio per l'intestazione "AUDIO"/"GIOCO"
         y0 = ty + title.get_height() + 12
@@ -337,7 +340,7 @@ class OptionsScene:
                  "combat": "Colpi, mosse, proiettili, torri e morti delle unità.",
                  "ui": "Clic e scorrimento dei menu, acquisti e vendite nel negozio.",
                  "alert": "Ping, chat rapida, voto di resa, livelli, evoluzioni, uccisioni, oro.",
-                 "leave": self.leave_note}
+                 "leave": self.leave_note, **self.EXTRA_NOTES}
         if compact:
             return
         note = notes.get(self.ROWS[self.sel])

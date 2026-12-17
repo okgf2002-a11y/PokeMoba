@@ -12,11 +12,13 @@ from engine.world import World
 import config
 from engine import evolution, skills
 
-from .commands import (AttackCommand, AttackMoveCommand, BuyItemCommand,
+from .commands import (AttackCommand, AttackMoveCommand, AutoBuyCommand, BuyItemCommand,
                        ChooseUpgradeCommand, Command, CastMoveCommand, MoveCommand,
                        RankMoveCommand, RecallCommand, SellItemCommand, SmiteCommand, StopCommand,
                        SurrenderVoteCommand,
                        TrinketCommand, UseItemCommand, VisionCommand)
+
+_DEAD_OK = (BuyItemCommand, SellItemCommand, AutoBuyCommand)
 
 
 class Simulation:
@@ -46,7 +48,10 @@ class Simulation:
     # --- applicazione comandi ------------------------------------------------
     def _apply(self, cmd: Command) -> None:
         unit = self.world.get(cmd.entity_id)
-        if unit is None or not getattr(unit, "alive", True):
+        if unit is None:
+            return
+        # Da KO si può solo fare acquisti (negozio e auto-acquisto).
+        if not getattr(unit, "alive", True) and not isinstance(cmd, _DEAD_OK):
             return
         if isinstance(cmd, MoveCommand):
             self._drop_lock(unit)
@@ -81,6 +86,9 @@ class Simulation:
         elif isinstance(cmd, SellItemCommand):
             if self.match is not None:
                 self.match.shop_sell(unit, cmd.slot)
+        elif isinstance(cmd, AutoBuyCommand):
+            if self.match is not None:
+                self.match.set_auto_buy(unit, cmd.on)
         elif isinstance(cmd, UseItemCommand):
             if self.match is not None:
                 self.match.use_item(unit, cmd.slot, cmd.x, cmd.y)

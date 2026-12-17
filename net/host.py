@@ -735,7 +735,8 @@ class HostSession:
                 self._send(o, data)
 
     def _on_action(self, s, a):
-        from sim.commands import (BuyItemCommand, ChooseUpgradeCommand, RankMoveCommand,
+        from sim.commands import (AutoBuyCommand, BuyItemCommand, ChooseUpgradeCommand,
+                                  RankMoveCommand,
                                   SellItemCommand, SurrenderVoteCommand, TrinketCommand,
                                   UseItemCommand, VisionCommand)
         if not s.guard.actions.take():
@@ -766,6 +767,8 @@ class HostSession:
                 cmd = VisionCommand(seq=seq, entity_id=eid, x=pt[0], y=pt[1])
         elif k == P.ACT_TRINKET and 0 <= a["index"] < len(P.TRINKET_KINDS):
             cmd = TrinketCommand(seq=seq, entity_id=eid, kind=P.TRINKET_KINDS[a["index"]])
+        elif k == P.ACT_AUTOBUY:
+            cmd = AutoBuyCommand(seq=seq, entity_id=eid, on=a["on"])
         if cmd is None:
             self._strike(s)
         else:

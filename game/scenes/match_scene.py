@@ -20,7 +20,7 @@ from engine.match import Match
 from engine.vec import Vec2
 from engine.eevee import CHOICE_SLOTS, chosen_index, eevee_candidates, eevee_forms
 from engine.world import World
-from sim.commands import (BuyItemCommand, ChooseUpgradeCommand, MoveCommand,
+from sim.commands import (AutoBuyCommand, BuyItemCommand, ChooseUpgradeCommand, MoveCommand,
                           RankMoveCommand, RecallCommand, SellItemCommand, SmiteCommand,
                           SurrenderVoteCommand,
                           TrinketCommand, UseItemCommand, VisionCommand)
@@ -148,6 +148,7 @@ class MatchScene(MatchMenuMixin):
         # Atmosfera a schermo del meteo (pioggia/sole/vento): solo grafica.
         self.weather_fx = WeatherFx()
         self._menu_seq = 0
+        self._send_auto_buy()   # auto-acquisto scelto nelle opzioni (keybinds)
         # Nebbia di guerra + minimappa solo nelle mappe MOBA. La visione è
         # calcolata dal Match (motore), così la condividono bot e client.
         self.vision = self.match.vision if self.match is not None else None
@@ -395,6 +396,13 @@ class MatchScene(MatchMenuMixin):
         return wx / config.TILE_SIZE, wy / config.TILE_SIZE
 
     # --- opzioni in partita (game/ingame_menu.py) ------------------------------
+    def _send_auto_buy(self) -> None:
+        if self.match is None or self.player is None:
+            return
+        self._menu_seq += 1
+        self.sim.queue_command(AutoBuyCommand(seq=60_000 + self._menu_seq,
+                                              entity_id=self.player.id, on=keybinds.auto_buy))
+
     def _cancel_aim(self) -> None:
         self.input.aiming_slot = None
 
@@ -840,7 +848,7 @@ class MatchScene(MatchMenuMixin):
             self.shop.draw(surface, font, self.match.item_catalog, p.gold, p.items,
                            p.rec_items or self.pdef.role, near_base, p.item_cd, self.match.time,
                            evo=scy_fx.evo_hint(p),   # Scyther: oggetti evolutivi in evidenza
-                           trinket=p.trinket)
+                           trinket=p.trinket, dead=not p.alive, auto_buy=p.auto_buy)
         # Tabellone: TAB tenuto premuto (se non si sta mirando: li' TAB cambia polarita').
         if pygame.key.get_pressed()[keybinds.key("score")] and not self.input.aiming_slot:
             match_ui.draw_scoreboard(surface, match_ui.rows_from_world(self.world, p.id),

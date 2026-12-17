@@ -114,3 +114,9 @@ class TrinketCommand(Command):
 class SurrenderVoteCommand(Command):
     """Voto di resa (il primo si' apre la votazione; online ACT_SURRENDER)."""
     yes: bool = True
+
+
+@dataclass
+class AutoBuyCommand(Command):
+    """Attiva/disattiva l'auto-acquisto dei consigliati (online ACT_AUTOBUY)."""
+    on: bool = False

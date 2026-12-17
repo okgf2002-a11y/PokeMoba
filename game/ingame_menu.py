@@ -12,7 +12,8 @@ from __future__ import annotations
 
 import pygame
 
-from . import sfx
+from . import keybinds, sfx
+from .app import _save_options
 from .scenes.options_scene import KeybindScene, OptionsScene
 
 VEIL = (10, 12, 18, 238)
@@ -32,7 +33,12 @@ def _veil(surface) -> None:
 
 
 class _MatchOptions(OptionsScene):
-    ROWS = OptionsScene.ROWS + ("leave",)
+    # Auto-acquisto: solo qui, dopo le altre opzioni di gioco.
+    ROWS = (OptionsScene.ROWS[:OptionsScene.ROWS.index("keys")] + ("autobuy",)
+            + OptionsScene.ROWS[OptionsScene.ROWS.index("keys"):] + ("leave",))
+    EXTRA_LABELS = {"autobuy": "Auto-acquisto oggetti consigliati"}
+    EXTRA_NOTES = {"autobuy": "In base (o da KO) compra da solo i consigliati: "
+                              "prima i pezzi base, poi gli intermedi, poi l'oggetto finale."}
     BACK_LABEL = "Torna alla partita"
     ESC_HINT = "ESC: torna alla partita"
 
@@ -49,8 +55,17 @@ class _MatchOptions(OptionsScene):
     def _back(self):
         self.menu.closed = True
 
+    def _value(self, key):
+        if key == "autobuy":
+            return "SÌ" if keybinds.auto_buy else "NO"
+        return super()._value(key)
+
     def _change(self, key, delta):
-        if key == "leave":
+        if key == "autobuy":
+            keybinds.auto_buy = not keybinds.auto_buy
+            _save_options(keybinds.to_options())
+            self.menu.on_auto_buy()
+        elif key == "leave":
             if delta == 0:
                 self.menu.leave()
         elif key == "keys":
@@ -75,9 +90,10 @@ class _MatchKeys(KeybindScene):
 
 
 class InGameMenu:
-    def __init__(self, app, on_leave, leave_note=""):
+    def __init__(self, app, on_leave, leave_note="", on_auto_buy=None):
         self.app = app
         self.on_leave = on_leave
+        self.on_auto_buy = on_auto_buy or (lambda: None)
         self.leave_note = leave_note
         self.closed = False
         self.page = _MatchOptions(app, self)
@@ -124,7 +140,8 @@ class MatchMenuMixin:
         self.comm.key_held = False
         self.comm.wheel = None
         app = getattr(self, "app", None) or getattr(self, "options_app", None)
-        self.match_menu = InGameMenu(app, self._leave_match, self._leave_note())
+        self.match_menu = InGameMenu(app, self._leave_match, self._leave_note(),
+                                     self._send_auto_buy)
         sfx.play("ui_confirm")
 
     def _menu_event(self, ev) -> None:
@@ -132,6 +149,10 @@ class MatchMenuMixin:
         menu.handle_event(ev)
         if menu.closed:
             self.match_menu = None
+
+    def _send_auto_buy(self) -> None:
+        """Manda alla simulazione l'auto-acquisto scelto (keybinds.auto_buy): a
+        inizio partita e a ogni cambio nelle opzioni."""
 
     def _cancel_aim(self) -> None:
         raise NotImplementedError

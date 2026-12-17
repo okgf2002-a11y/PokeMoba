@@ -2182,10 +2182,14 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         if p.inversion_stacks < cap:
             p.inversion_stacks = min(cap, p.inversion_stacks + n)
 
+    @staticmethod
+    def can_shop(unit) -> bool:
+        """Si compra e si vende in base, oppure da KO in attesa del respawn."""
+        return isinstance(unit, Pokemon) and (
+            not unit.alive or unit.pos.dist(unit.spawn_pos) <= config.SHOP_RANGE)
+
     def shop_buy(self, unit, item_id: str) -> bool:
-        if not isinstance(unit, Pokemon) or not unit.alive:
-            return False
-        if unit.pos.dist(unit.spawn_pos) > config.SHOP_RANGE:
+        if not self.can_shop(unit):
             return False
         it = self.item_catalog.get(item_id)
         if it is None:
@@ -2209,9 +2213,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         return True
 
     def shop_sell(self, unit, slot: int) -> bool:
-        if not isinstance(unit, Pokemon) or not unit.alive:
-            return False
-        if unit.pos.dist(unit.spawn_pos) > config.SHOP_RANGE:
+        if not self.can_shop(unit):
             return False
         if slot < 0 or slot >= len(unit.items):
             return False
@@ -2225,10 +2227,27 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
     def _apply_items(self, unit) -> None:
         self._recompute_stats(unit, preserve_ratio=True)   # ricalcola anche item_bonus
 
+    def set_auto_buy(self, unit, on: bool) -> None:
+        """Opzione in partita: il giocatore compra da solo la linea dei consigliati."""
+        if isinstance(unit, Pokemon) and not unit.is_bot:
+            unit.auto_buy = bool(on)
+
     def _update_bot_shop(self, dt: float) -> None:
-        """I bot comprano oggetti quando tornano in base con abbastanza oro."""
+        """I bot comprano oggetti quando tornano in base con abbastanza oro. I
+        giocatori con l'auto-acquisto fanno lo stesso (solo i consigliati, niente
+        visione), anche da KO in attesa del respawn."""
         for p in self.world.pokemons():
-            if not p.alive or not p.is_bot or p.bot_standin:
+            if p.bot_standin:
+                continue
+            if not p.is_bot:
+                if p.auto_buy and self.can_shop(p):
+                    st = self._ai.setdefault(p.id, {})
+                    st["auto_cd"] = st.get("auto_cd", 0.0) - dt
+                    if st["auto_cd"] <= 0.0:
+                        st["auto_cd"] = 0.25   # un pezzo alla volta, a raffica breve
+                        self._bot_buy(p)
+                continue
+            if not p.alive:
                 continue
             if p.pos.dist(p.spawn_pos) > config.SHOP_RANGE:
                 continue
