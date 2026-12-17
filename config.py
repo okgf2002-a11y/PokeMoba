@@ -86,6 +86,8 @@ TEAM_COLORS = {
 FIRST_WAVE_TIME = 20.0      # quando parte la prima ondata
 WAVE_INTERVAL = 25.0        # secondi tra un'ondata e l'altra
 CANNON_EVERY = 3            # un minion cannone ogni N ondate
+CANNON_EVERY_LATE = 2       # ...e ogni 2 ondate da CANNON_LATE_TIME in poi
+CANNON_LATE_TIME = 900.0    # s: minuto 15
 MELEE_PER_WAVE = 3          # minion corpo-a-corpo per lane per ondata
 CASTER_PER_WAVE = 3         # minion caster (dalla distanza) per lane per ondata
 MINION_SPAWN_GAP = 0.5      # ritardo tra un minion e il successivo nell'ondata
@@ -216,6 +218,29 @@ CAMP_GOLD_PER_LEVEL = 0.02  # +2% di oro per livello medio dei giocatori
 # Campi "grandi" (buff), più tosti e redditizi dei piccoli.
 CAMP_BIG_MULT = 1.8         # hp/danno dei campi grandi
 CAMP_BIG_REWARD_MULT = 240.0 / 170.0  # buff camp = 240 XP (solo XP)
+# Guinzaglio dei campi: chi viene colpito insegue l'attaccante; se lo trascinano
+# troppo lontano dalla tana (o resta senza combattere) torna indietro
+# invulnerabile e recupera tutta la vita. Niente piu' farm gratis dalla distanza.
+CAMP_SPEED = 3.3             # tile/s nell'inseguimento (i campioni ~3,5-3,9)
+CAMP_LEASH = 5.0             # tile: distanza massima dalla tana (>= gittata max dei campioni)
+CAMP_RESET_IDLE = 4.0        # s senza subire danni e senza bersaglio -> reset
+CAMP_RETURN_SPEED_MULT = 1.6 # velocita' del ritorno alla tana
+CAMP_RESET_REGEN = 0.25      # frazione degli HP max/s recuperata mentre torna
+# Comportamento di ogni campo (engine/jungle.py, CAMP_SPECIES).
+CARNIVINE_PULL_MIN = 3.0     # tile: chi lo colpisce da piu' lontano viene attirato
+CARNIVINE_PULL_SPEED = 12.0  # tile/s della liana
+CARNIVINE_PULL_CD = 8.0      # s tra due liane
+SPIDER_WEB_SLOW = {"ariados": (0.70, 1.5), "spinarak": (0.85, 1.0)}  # (molt. vel., durata)
+HOPPIP_SPEED = 4.3           # tile/s: piu' veloci dei campioni
+HOPPIP_FLEE = 1.4            # s di fuga dopo un colpo
+HOPPIP_FLEE_CD = 3.0         # s prima di poter scappare di nuovo
+# Buff dei campi grandi (a chi da' l'ultimo colpo; chi uccide il portatore lo
+# prende per il tempo che resta, come in LoL). Durano 90 s, persi morendo.
+CAMP_BUFF_DURATION = 90.0
+SLOWBRO_BUFF_HASTE = 20.0     # Slowbro: +20 velocita' di ricarica (ricariche -17%)
+MAGMA_BURN_DUR = 3.0          # Magmortar: gli attacchi base bruciano per 3 s...
+MAGMA_BURN_BASE = 4.0         # ...per (4 + 1 x livello) danni senza tipo al secondo
+MAGMA_BURN_PER_LEVEL = 1.0    # (si rinnova a ogni colpo, non si cumula)
 # Passiva Corpofunesto (linea Gastly): cariche d'anima.
 SOUL_PER_KILL = 10
 SOUL_PER_ASSIST = 5
@@ -259,8 +284,18 @@ STRUCT_MINION_DMG_MULT = 0.5
 TOWER_RAMP_PER_HIT = 0.28
 TOWER_RAMP_MAX = 3.0
 # I minion crescono col tempo: rompono gli stalli e fanno finire le partite
-# (verso i 18-24 min diventano forti abbastanza da sfondare).
+# (verso i 18-24 min diventano forti abbastanza da sfondare). Vita e danno
+# contro minion e strutture crescono del 22%/min; il danno contro i campioni
+# molto meno, cosi' a fine partita un'ondata non scioglie chi la difende.
 MINION_SCALE_PER_MIN = 0.22
+MINION_CHAMP_SCALE_PER_MIN = 0.07
+# Il cannone e' l'unita' d'assedio: alle strutture fa il doppio degli altri.
+CANNON_STRUCT_DMG_MULT = 1.0
+# Oro e XP di corpo a corpo e a distanza crescono un po' col tempo (con tetto).
+MINION_GOLD_PER_MIN = 0.5    # +0,5 oro/min...
+MINION_GOLD_MAX_BONUS = 7    # ...fino a +7 (minuto 14)
+MINION_XP_PER_MIN = 0.015    # +1,5% XP/min...
+MINION_XP_MAX_BONUS = 0.25   # ...fino a +25% (minuto ~17)
 
 # Visione (usata davvero in Fase 4 per la nebbia; qui solo come dato).
 VISION_POKEMON = 9.0

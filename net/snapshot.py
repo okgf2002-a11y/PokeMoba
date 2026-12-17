@@ -16,7 +16,7 @@ from engine.jungle import WEATHER_CODE
 
 from .protocol import (EF_ALIVE, EF_DISCONNECTED, EF_MOVING, K_CORE, K_MINION,
                        K_POKEMON, K_TOWER, K_WARD, K_WILD, ME_ALIVE, ME_CAN_MOVE, ME_HAS_ACK,
-                       ME_MOVING, MINION_TYPES, WILD_KINDS, WILD_WEATHERS,
+                       ME_MOVING, MINION_TYPES, WILD_KINDS, WILD_WEATHERS, CAMP_SPECIES,
                        WARD_CONTROL, WARD_DISABLED, WARD_HIDDEN, WARD_REVEALED,
                        facing_to_angle, q_pos)
 
@@ -50,6 +50,8 @@ def _entity(e, flags_extra=0):
         k = WILD_KINDS.index(e.kind) if e.kind in WILD_KINDS else 0
         if e.kind == "unown":
             var = UNOWN_FORMS.index(e.form) if e.form in UNOWN_FORMS else 0
+        elif e.kind == "camp":
+            var = CAMP_SPECIES.index(e.species) if e.species in CAMP_SPECIES else 0
         else:
             var = WILD_WEATHERS.index(e.weather) if e.weather in WILD_WEATHERS else 0
         extra = k | (var << 4)

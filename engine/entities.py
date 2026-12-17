@@ -426,6 +426,10 @@ class Pokemon(Unit):
     thunder_cd: float = 0.0
     # Linea Hatenna: Quiete (agitato), Magipolvere (tipo Psico temporaneo).
     agitated_until: float = -1.0       # agitato (Quiete) fino a qui: visibile nei cespugli
+    slowbro_buff_until: float = -1.0   # buff di Slowbro (ricariche piu' rapide) fino a qui
+    magmortar_buff_until: float = -1.0 # buff di Magmortar (attacchi base che bruciano) fino a qui
+    magma_burn_until: float = -1.0     # bruciato da un portatore del buff di Magmortar
+    magma_burn_src: int | None = None
     agitated: bool = False             # aggiornato dal Match (per la visione)
     powder_until: float = -1.0         # Magipolvere: tipo Psico fino a qui
     powder_types: list | None = None   # tipi da rimettere a fine Magipolvere
@@ -706,6 +710,7 @@ class Minion(Unit):
     aggro: float = 4.0               # raggio entro cui ingaggia un nemico
     gold: int = 20                   # ricompensa (usata in Fase 6)
     xp: int = 20
+    champ_dmg_mult: float = 1.0      # danno contro i campioni (cresce meno, vedi config)
     chasing: bool = False            # True quando sta inseguendo (usa A*)
     bush_blocks: bool = True         # i minion non attraversano i cespugli
 
@@ -720,6 +725,15 @@ class Wild(Unit):
     reward_xp: float = 0.0
     reward_gold: int = 0
     color: tuple = (180, 180, 150)
+    # Solo i campi (kind "camp"): tana, provocazione e ritorno (JungleSystem.camp_ai).
+    home: Vec2 | None = None        # punto di comparsa: centro del guinzaglio
+    provoked: bool = False          # colpito: insegue l'attaccante
+    resetting: bool = False         # torna alla tana: invulnerabile, si cura
+    species: str = ""               # Pokémon del campo (jungle.CAMP_SPECIES), "" = generico
+    camp_slot: int = -1             # indice del campo in JungleSystem._camps (gruppo)
+    seen_hit_at: float = -1.0       # ultimo colpo gia' gestito (liana, fuga)
+    skill_ready_at: float = 0.0     # liana di Carnivine / fuga di Hoppip pronta
+    flee_until: float = -1.0        # Hoppip: scappa fino a qui
 
 
 @dataclass

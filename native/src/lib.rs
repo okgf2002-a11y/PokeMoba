@@ -1162,6 +1162,9 @@ struct MinionAI {
     aggro_window: f64,
     retaliate: f64,
     tick_dt: f64,
+    return_done: f64,
+    chase: f64,
+    champ_chase: f64,
 }
 
 struct MinionCtx<'a, 'py> {
@@ -1223,7 +1226,7 @@ impl MinionAI {
     }
 
     fn acquire<'py>(&self, c: &MinionCtx<'_, 'py>, m: &Bound<'py, PyAny>, team: i64)
-                    -> PyResult<Option<Bound<'py, PyAny>>> {
+                    -> PyResult<(Option<Bound<'py, PyAny>>, bool)> {
         let py = m.py();
         let (k_team, k_alive, k_rad) = (intern!(py, "team"), intern!(py, "alive"), intern!(py, "radius"));
         let aggro: f64 = m.getattr(intern!(py, "aggro"))?.extract()?;
@@ -1256,7 +1259,7 @@ impl MinionAI {
             }
         }
         if cands.is_empty() {
-            return Ok(None);
+            return Ok((None, false));
         }
         let nearest = |pick: &dyn Fn(&Bound<'py, PyAny>) -> PyResult<bool>|
                        -> PyResult<Option<Bound<'py, PyAny>>> {
@@ -1274,32 +1277,71 @@ impl MinionAI {
         let win = self.aggro_window;
         if let Some(e) = nearest(&|e| Ok(e.is_instance(poke)?
                                      && time - attr_f64_or(e, k_agg, -1e9)? <= win))? {
-            return Ok(Some(e));
+            return Ok((Some(e), false));
         }
         let la = m.getattr(intern!(py, "last_attacker_id"))?;
         if !la.is_none() {
             let ld: f64 = m.getattr(intern!(py, "last_damaged_at"))?.extract()?;
             if time - ld <= self.retaliate {
                 if let Some(a) = c.entities.get_item(&la)? {
-                    if cands.iter().any(|(e, _)| e.is(&a)) {
-                        return Ok(Some(a));
+                    if cands.iter().any(|(e, _)| e.is(&a)) && !a.is_instance(poke)? {
+                        return Ok((Some(a), false));
                     }
                 }
             }
         }
-        for cls in [self.minion_cls.bind(py), poke] {
-            if let Some(e) = nearest(&|e| e.is_instance(cls))? {
-                return Ok(Some(e));
-            }
+        let mc = self.minion_cls.bind(py);
+        if let Some(e) = nearest(&|e| e.is_instance(mc))? {
+            return Ok((Some(e), false));
+        }
+        if let Some(e) = nearest(&|e| e.is_instance(poke))? {
+            return Ok((Some(e), true));
         }
         let st = self.struct_cls.bind(py);
-        nearest(&|e| e.is_instance(st))
+        let e = nearest(&|e| e.is_instance(st))?;
+        let soft = e.is_some();
+        Ok((e, soft))
     }
+
+    /// Match._lane_gap: (oltre il guinzaglio?, punto della lane piu' vicino).
+    fn lane_gap(&self, m: &Bound<'_, PyAny>, px: f64, py_: f64) -> PyResult<(bool, f64, f64)> {
+        let lp = m.getattr(intern!(m.py(), "lane_points"))?;
+        let n = lp.len()?;
+        if n < 2 {
+            return Ok((false, px, py_));
+        }
+        let mut pts: Vec<(f64, f64)> = Vec::with_capacity(n);
+        for i in 0..n {
+            pts.push(xy_of(&lp.get_item(i)?)?);
+        }
+        let (mut bd, mut bx, mut by) = (-1.0f64, px, py_);
+        for i in 0..n - 1 {
+            let (ax, ay) = pts[i];
+            let (qx, qy) = pts[i + 1];
+            let (abx, aby) = (qx - ax, qy - ay);
+            let ll = abx * abx + aby * aby;
+            let mut t = 0.0;
+            if ll > 0.0 {
+                t = ((px - ax) * abx + (py_ - ay) * aby) / ll;
+                t = if t < 0.0 { 0.0 } else if t > 1.0 { 1.0 } else { t };
+            }
+            let (cx, cy) = (ax + abx * t, ay + aby * t);
+            let d = (px - cx) * (px - cx) + (py_ - cy) * (py_ - cy);
+            if bd < 0.0 || d < bd {
+                bd = d;
+                bx = cx;
+                by = cy;
+            }
+        }
+        Ok((bd > self.leash * self.leash, bx, by))
+    }
+
+
 
     fn ai_minion(&self, c: &MinionCtx, m: &Bound<'_, PyAny>, dt: f64) -> PyResult<()> {
         let py = m.py();
-        let (k_tid, k_chasing, k_leash) =
-            (intern!(py, "target_id"), intern!(py, "chasing"), intern!(py, "leash"));
+        let (k_tid, k_chasing, k_ret, k_soft) = (intern!(py, "target_id"), intern!(py, "chasing"),
+                                                 intern!(py, "ret"), intern!(py, "soft"));
         let id = m.getattr(intern!(py, "id"))?;
         let state = match c.ai.get_item(&id)? {
             Some(s) => s.cast_into::<PyDict>()?,
@@ -1311,13 +1353,20 @@ impl MinionAI {
         };
         let team: i64 = m.getattr(intern!(py, "team"))?.extract()?;
         let (mx, my) = pos_of(m)?;
-        let aggro: f64 = m.getattr(intern!(py, "aggro"))?.extract()?;
-        let origin_xy = |state: &Bound<'_, PyDict>| -> PyResult<(f64, f64)> {
-            match state.get_item(k_leash)? {
-                Some(v) => xy_of(&v),
-                None => Ok((mx, my)),
+        // Rientro sulla lane: ignora i nemici finche' non arriva.
+        if let Some(ret) = state.get_item(k_ret)? {
+            let (rx, ry) = xy_of(&ret)?;
+            let (dx, dy) = (mx - rx, my - ry);
+            if dx * dx + dy * dy > self.return_done * self.return_done {
+                m.setattr(k_tid, py.None())?;
+                m.setattr(k_chasing, false)?;
+                self.move_towards(c, m, &ret, self.tick_dt)?;
+                return self.face(c, m, rx, ry);
             }
-        };
+            state.del_item(k_ret)?;
+        }
+        let aggro: f64 = m.getattr(intern!(py, "aggro"))?.extract()?;
+        let poke = self.poke_cls.bind(py);
         // _valid_minion_target
         let mut target = None;
         let tid = m.getattr(k_tid)?;
@@ -1327,29 +1376,40 @@ impl MinionAI {
                     let tt: i64 = t.getattr(intern!(py, "team"))?.extract()?;
                     if tt != team {
                         let (tx, ty) = pos_of(&t)?;
-                        let (ox, oy) = origin_xy(&state)?;
-                        if !(hypot(mx - tx, my - ty) > aggro * 1.6
-                             || hypot(mx - ox, my - oy) > self.leash) {
+                        let k = if t.is_instance(poke)? { self.champ_chase } else { self.chase };
+                        let (dx, dy) = (mx - tx, my - ty);
+                        let r = aggro * k;
+                        if !(dx * dx + dy * dy > r * r) {
                             target = Some(t);
                         }
                     }
                 }
             }
         }
-        if target.is_none() {
-            target = self.acquire(c, m, team)?;
-            match &target {
-                Some(t) => {
-                    m.setattr(k_tid, t.getattr(intern!(py, "id"))?)?;
-                    state.set_item(k_leash, new_vec2(self.vec2.bind(py), mx, my)?)?;
-                }
-                None => {
-                    m.setattr(k_tid, py.None())?;
-                    if state.contains(k_leash)? {
-                        state.del_item(k_leash)?;
+        if target.is_some() && state.contains(k_soft)? {
+            let (better, soft) = self.acquire(c, m, team)?;
+            if let Some(b) = better {
+                if !soft {
+                    m.setattr(k_tid, b.getattr(intern!(py, "id"))?)?;
+                    target = Some(b);
+                    if state.contains(k_soft)? {
+                        state.del_item(k_soft)?;
                     }
                 }
             }
+        }
+        if target.is_none() {
+            let (t, soft) = self.acquire(c, m, team)?;
+            match &t {
+                Some(t) => m.setattr(k_tid, t.getattr(intern!(py, "id"))?)?,
+                None => m.setattr(k_tid, py.None())?,
+            }
+            if soft {
+                state.set_item(k_soft, true)?;
+            } else if state.contains(k_soft)? {
+                state.del_item(k_soft)?;
+            }
+            target = t;
         }
         if let Some(t) = target {
             let (tx, ty) = pos_of(&t)?;
@@ -1359,24 +1419,24 @@ impl MinionAI {
                 m.setattr(intern!(py, "path"), PyList::empty(py))?;
                 m.setattr(intern!(py, "moving"), false)?;
                 self.face(c, m, tx, ty)?;
-                m.setattr(k_chasing, false)?;
-            } else {
-                let (ox, oy) = origin_xy(&state)?;
-                if hypot(mx - ox, my - oy) <= self.leash {
-                    m.setattr(k_chasing, true)?;
-                    let tpos = t.getattr(intern!(py, "pos"))?;
-                    self.move_towards(c, m, &tpos, dt)?;
-                    self.face(c, m, tx, ty)?;
-                } else {
-                    m.setattr(k_tid, py.None())?;
-                    if state.contains(k_leash)? {
-                        state.del_item(k_leash)?;
-                    }
-                    m.setattr(k_chasing, false)?;
-                    self.follow_lane(c, m)?;
-                }
+                return m.setattr(k_chasing, false);
             }
-            return Ok(());
+            let (far, ax, ay) = self.lane_gap(m, mx, my)?;
+            if !far {
+                m.setattr(k_chasing, true)?;
+                let tpos = t.getattr(intern!(py, "pos"))?;
+                self.move_towards(c, m, &tpos, dt)?;
+                return self.face(c, m, tx, ty);
+            }
+            m.setattr(k_tid, py.None())?;
+            if state.contains(k_soft)? {
+                state.del_item(k_soft)?;
+            }
+            let ret = new_vec2(self.vec2.bind(py), ax, ay)?;
+            state.set_item(k_ret, &ret)?;
+            m.setattr(k_chasing, false)?;
+            self.move_towards(c, m, &ret, self.tick_dt)?;
+            return self.face(c, m, ax, ay);
         }
         m.setattr(k_chasing, false)?;
         self.follow_lane(c, m)
@@ -1388,9 +1448,10 @@ impl MinionAI {
     #[new]
     #[allow(clippy::too_many_arguments)]
     fn new(poke_cls: Py<PyAny>, minion_cls: Py<PyAny>, struct_cls: Py<PyAny>, vec2: Py<PyAny>,
-           waypoint: f64, leash: f64, aggro_window: f64, retaliate: f64, tick_dt: f64) -> Self {
+           waypoint: f64, leash: f64, aggro_window: f64, retaliate: f64, tick_dt: f64,
+           return_done: f64, chase: f64, champ_chase: f64) -> Self {
         MinionAI { poke_cls, minion_cls, struct_cls, vec2, waypoint, leash, aggro_window,
-                   retaliate, tick_dt }
+                   retaliate, tick_dt, return_done, chase, champ_chase }
     }
 
     /// Match._update_ai, parte dei minion (stride compreso).

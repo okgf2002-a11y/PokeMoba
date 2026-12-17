@@ -450,6 +450,7 @@ class ItemEffectsMixin:
     def _item_after_aa(self, attacker, target) -> None:
         """Dopo un attacco base a segno: veleno di Fangopece, Bitorzolelmo,
         danni extra di Lastraferro / Polvere Argento / Squama Bella, Sabbia Soffice."""
+        self.jungle.buff_on_aa(attacker, target)   # buff di Magmortar (non e' un oggetto)
         self._item_hit_debuffs(attacker, target, False)   # Velenpuntale
         self._item_aa_extra(attacker, target)
         if self._item_hits_foe(attacker, target) and attacker.items:

@@ -75,7 +75,10 @@ _WAYPOINT_REACHED = 0.6
 _TOWER_AGGRO_WINDOW = 4.0   # s: finestra in cui una torre può colpire un Pokémon
 _UNIT_OR_STRUCT = (Unit, Structure)          # chiave della cache di World._of_type
 _CLEANUP_TYPES = (Minion, Wild, Structure)   # tipi tolti dal mondo alla morte
-_MINION_LEASH = 5.5         # tile: distanza max dalla lane prima di tornare indietro
+_MINION_LEASH = 4.0         # tile: distanza max dalla LANE prima di mollare e rientrare
+_MINION_RETURN_DONE = 0.8   # tile: rientro finito (riprende a cercare bersagli)
+_MINION_CHASE = 1.6         # x aggro: oltre questa distanza molla un minion
+_MINION_CHAMP_CHASE = 1.25  # x aggro: ...e un campione (lo inseguono meno)
 _MINION_AGGRO_WINDOW = 4.0  # s: i minion focalizzano il campione che attacca un alleato
 _MINION_RETALIATE = 2.5     # s: finestra per ritorsione contro chi li ha colpiti
 LANE_REJOIN_DIST = 20.0     # tile: oltre, un bot e' fuori dalla lane (piu' del guinzaglio lane_leash, 14)
@@ -231,7 +234,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         if _native is not None and hasattr(_native, "MinionAI"):
             self._minion_ai = _native.MinionAI(
                 Pokemon, Minion, Structure, Vec2, _WAYPOINT_REACHED, _MINION_LEASH,
-                _MINION_AGGRO_WINDOW, _MINION_RETALIATE, config.TICK_DT)
+                _MINION_AGGRO_WINDOW, _MINION_RETALIATE, config.TICK_DT,
+                _MINION_RETURN_DONE, _MINION_CHASE, _MINION_CHAMP_CHASE)
         # Aiutanti dell'IA dei bot in Rust (stesse scansioni), solo con l'hash nativo.
         self._bot_nat = None
         if _native is not None and hasattr(_native, "BotHelpers")                 and isinstance(self._combat_hash, _native.SpatialHash):
@@ -380,7 +384,9 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             # Composizione dell'ondata: 3 melee + 3 caster, + cannone ogni N ondate.
             comp = (["melee"] * config.MELEE_PER_WAVE
                     + ["caster"] * config.CASTER_PER_WAVE)
-            if self._wave_number % config.CANNON_EVERY == 0:
+            every = (config.CANNON_EVERY_LATE if self.time >= config.CANNON_LATE_TIME
+                     else config.CANNON_EVERY)
+            if self._wave_number % every == 0:
                 comp.append("cannon")
             for team in (0, 1):
                 for lane in self.map.lanes.keys():
@@ -409,10 +415,18 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         jig = (hash((int(self.time * 10), team, lane_i, len(self.world.minions()))) % 7 - 3) * 0.25
         pos = base + d * 3.0 + perp * jig
         stats = dict(MINION_STATS[mtype])
-        # I minion crescono col tempo (hp e danno) per rompere gli stalli.
-        scale = 1.0 + config.MINION_SCALE_PER_MIN * (self.time / 60.0)
+        # I minion crescono col tempo (hp e danno) per rompere gli stalli; contro
+        # i campioni il danno cresce molto meno (champ_dmg_mult).
+        mins = self.time / 60.0
+        scale = 1.0 + config.MINION_SCALE_PER_MIN * mins
         stats["hp"] = stats["hp"] * scale
         stats["attack_damage"] = stats["attack_damage"] * scale
+        stats["champ_dmg_mult"] = (1.0 + config.MINION_CHAMP_SCALE_PER_MIN * mins) / scale
+        if mtype != "cannon":   # il cannone ha la sua crescita (_minion_gold)
+            stats["gold"] = stats["gold"] + min(config.MINION_GOLD_MAX_BONUS,
+                                                int(config.MINION_GOLD_PER_MIN * mins))
+            stats["xp"] = stats["xp"] * (1.0 + min(config.MINION_XP_MAX_BONUS,
+                                                   config.MINION_XP_PER_MIN * mins))
         m = self.world.spawn_minion(pos, team, lane, pts,
                                     self._minion_color(team, mtype),
                                     minion_type=mtype, **stats)
@@ -495,6 +509,9 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             if w.kind == "unown":
                 unown.append(w)
                 continue
+            if w.kind == "camp":
+                self.jungle.camp_ai(w, dt)   # inseguimento + guinzaglio
+                continue
             tgt = self._nearest_wild_target(w)
             w.target_id = tgt.id if tgt is not None else None
             if tgt is not None:
@@ -516,34 +533,78 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
 
     def _ai_minion(self, m: Minion, dt: float) -> None:
         state = self._ai.setdefault(m.id, {})
+        ret = state.get("ret")
+        if ret is not None:
+            # Rientro sulla lane dopo aver mollato: ignora i nemici finche' non arriva.
+            dx, dy = m.pos.x - ret.x, m.pos.y - ret.y
+            if dx * dx + dy * dy > _MINION_RETURN_DONE * _MINION_RETURN_DONE:
+                m.target_id = None
+                m.chasing = False
+                self._move_towards(m, ret, config.TICK_DT, use_astar=True)
+                m.facing = direction_index(ret.x - m.pos.x, ret.y - m.pos.y)
+                return
+            del state["ret"]
         target = self._valid_minion_target(m, state)
+        if target is not None and state.get("soft"):
+            # Bersaglio "di ripiego" (campione o struttura): appena c'e' un minion
+            # nemico a portata passa a lui, come in LoL.
+            better, soft = self._acquire_minion_target(m)
+            if better is not None and not soft:
+                target = better
+                m.target_id = better.id
+                state.pop("soft", None)
         if target is None:
-            target = self._acquire_minion_target(m)
+            target, soft = self._acquire_minion_target(m)
             m.target_id = target.id if target else None
-            if target is not None:
-                # Ancora del guinzaglio: dove il minion si trovava quando ha ingaggiato.
-                state["leash"] = Vec2(m.pos.x, m.pos.y)
+            if soft:
+                state["soft"] = True
             else:
-                state.pop("leash", None)
+                state.pop("soft", None)
         if target is not None:
             if self._within_attack(m, target):
                 m.stop()
                 self._face(m, target)
                 m.chasing = False
-            else:
-                origin = state.get("leash", m.pos)
-                if m.pos.dist(origin) <= _MINION_LEASH:
-                    m.chasing = True
-                    self._chase(m, target, dt)
-                else:
-                    # Troppo lontano dal punto di ingaggio: molla e torna in lane.
-                    m.target_id = None
-                    state.pop("leash", None)
-                    m.chasing = False
-                    self._follow_lane(m)
+                return
+            far, ax, ay = self._lane_gap(m)
+            if not far:
+                m.chasing = True
+                self._chase(m, target, dt)
+                return
+            # Troppo lontano dalla lane: molla e torna indietro senza voltarsi.
+            m.target_id = None
+            state.pop("soft", None)
+            state["ret"] = Vec2(ax, ay)
+            m.chasing = False
+            self._move_towards(m, state["ret"], config.TICK_DT, use_astar=True)
+            m.facing = direction_index(ax - m.pos.x, ay - m.pos.y)
             return
         m.chasing = False
         self._follow_lane(m)
+
+    @staticmethod
+    def _lane_gap(m: Minion) -> tuple[bool, float, float]:
+        """(oltre il guinzaglio?, punto della lane piu' vicino). Il guinzaglio si
+        misura dalla lane, non dal punto d'ingaggio: cosi' un minion che cambia
+        bersaglio non si sposta l'ancora e non insegue per mezza giungla."""
+        pts = m.lane_points
+        px, py = m.pos.x, m.pos.y
+        if len(pts) < 2:
+            return False, px, py
+        bd, bx, by = -1.0, px, py
+        for i in range(len(pts) - 1):
+            a, b = pts[i], pts[i + 1]
+            abx, aby = b.x - a.x, b.y - a.y
+            ll = abx * abx + aby * aby
+            t = 0.0
+            if ll > 0.0:
+                t = ((px - a.x) * abx + (py - a.y) * aby) / ll
+                t = 0.0 if t < 0.0 else (1.0 if t > 1.0 else t)
+            cx, cy = a.x + abx * t, a.y + aby * t
+            d = (px - cx) * (px - cx) + (py - cy) * (py - cy)
+            if bd < 0.0 or d < bd:
+                bd, bx, by = d, cx, cy
+        return bd > _MINION_LEASH * _MINION_LEASH, bx, by
 
     def _valid_minion_target(self, m: Minion, state: dict):
         if m.target_id is None:
@@ -551,21 +612,25 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         t = self.world.get(m.target_id)
         if t is None or not getattr(t, "alive", False) or t.team == m.team:
             return None
-        origin = state.get("leash", m.pos)
-        # Perde il bersaglio se è troppo lontano o se si è allontanato dall'ingaggio.
-        if m.pos.dist(t.pos) > m.aggro * 1.6 or m.pos.dist(origin) > _MINION_LEASH:
+        # Un campione si molla prima di un minion: non lo inseguono a lungo.
+        k = _MINION_CHAMP_CHASE if isinstance(t, Pokemon) else _MINION_CHASE
+        dx, dy = m.pos.x - t.pos.x, m.pos.y - t.pos.y
+        r = m.aggro * k
+        if dx * dx + dy * dy > r * r:
             return None
         return t
 
     def _acquire_minion_target(self, m: Minion):
-        """Scelta del bersaglio in stile LoL.
+        """Scelta del bersaglio in stile LoL -> (bersaglio, di_ripiego).
 
         Priorità:
-          1. Campione nemico che sta attaccando un alleato (difesa).
-          2. Chi ha colpito questo minion di recente (ritorsione).
+          1. Campione nemico che sta attaccando un campione alleato (difesa).
+          2. Minion o torre che ha colpito questo minion (ritorsione). Chi
+             farma i minion NON viene preso di mira per questo.
           3. Minion nemico più vicino.
-          4. Campione nemico più vicino.
-          5. Struttura nemica più vicina.
+          4. Campione nemico più vicino (di ripiego).
+          5. Struttura nemica più vicina (di ripiego).
+        Un bersaglio di ripiego lascia il posto al primo minion nemico a portata.
         """
         cands = []
         for e in self._combat_hash.query_radius(m.pos.x, m.pos.y, m.aggro):
@@ -574,7 +639,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             if m.pos.dist(e.pos) <= m.aggro + getattr(e, "radius", 0.0):
                 cands.append(e)
         if not cands:
-            return None
+            return None, False
 
         def nearest(items):
             return min(items, key=lambda e: m.pos.dist(e.pos)) if items else None
@@ -583,22 +648,24 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         defenders = [e for e in cands if isinstance(e, Pokemon)
                      and self.time - getattr(e, "_minion_aggro_at", -1e9) <= _MINION_AGGRO_WINDOW]
         if defenders:
-            return nearest(defenders)
-        # 2) Ritorsione contro chi ci ha colpito.
+            return nearest(defenders), False
+        # 2) Ritorsione contro chi ci ha colpito (non i campioni che farmano).
         if (m.last_attacker_id is not None
                 and self.time - m.last_damaged_at <= _MINION_RETALIATE):
             attacker = self.world.get(m.last_attacker_id)
-            if attacker in cands:
-                return attacker
+            if attacker in cands and not isinstance(attacker, Pokemon):
+                return attacker, False
         # 3-5) Priorità per tipo.
         minions = [e for e in cands if isinstance(e, Minion)]
         if minions:
-            return nearest(minions)
+            return nearest(minions), False
         pokes = [e for e in cands if isinstance(e, Pokemon)]
         if pokes:
-            return nearest(pokes)
+            return nearest(pokes), True
         structs = [e for e in cands if isinstance(e, Structure)]
-        return nearest(structs)
+        if structs:
+            return nearest(structs), True
+        return None, False
 
     def _ai_player(self, p: Pokemon, dt: float) -> None:
         """Il Pokémon del giocatore è guidato dagli ORDINI (non da un'IA autonoma)."""
@@ -1313,6 +1380,12 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                                    "a": (attacker.pos.x, attacker.pos.y),
                                    "b": (target.pos.x, target.pos.y),
                                    "team": attacker.team, "big": False})
+        elif isinstance(attacker, Wild) and attacker.species == "ariados":
+            # Ragnatela sputata da lontano (rallenta: JungleSystem.on_camp_attack).
+            self.fx_events.append({"kind": "attack",
+                                   "a": (attacker.pos.x, attacker.pos.y),
+                                   "b": (target.pos.x, target.pos.y),
+                                   "mtype": "Normal", "melee": False})   # bianca: ragnatela
         if self._item_dodge(attacker, target):   # Luminpolvere
             return
         if self._mien_parry_aa(attacker, target):   # Individua (Mienshao)
@@ -1321,6 +1394,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         self._deal_damage(attacker, target, dmg)
         self._vamp(attacker, dmg, physical=True)
         self._item_after_aa(attacker, target)
+        if isinstance(attacker, Wild) and attacker.species:
+            self.jungle.on_camp_attack(attacker, target)   # ragnatele
 
     def _nearest_ally(self, u):
         best, bd = None, 1e9
@@ -1373,11 +1448,15 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             magic = False
             power = attacker.attack_damage
             if isinstance(target, Structure):
-                power *= config.STRUCT_MINION_DMG_MULT
+                power *= (config.CANNON_STRUCT_DMG_MULT
+                          if getattr(attacker, "minion_type", "") == "cannon"
+                          else config.STRUCT_MINION_DMG_MULT)
                 # Giudizio: i minion della squadra buffata fanno doppio alle torri.
                 if isinstance(attacker, Minion) and self.jungle.team_has_judgment(attacker.team):
                     power *= 2.0
         if isinstance(target, Pokemon):
+            if isinstance(attacker, Minion):
+                power *= attacker.champ_dmg_mult   # cresce meno contro i campioni
             if (target.passive_id == "mantelneve"
                     and not self._octi_ignores_dodge(attacker, target)):   # Prendimira
                 power *= 0.9   # Mantelneve (Glaceon): attacchi base nemici -10%
@@ -1471,6 +1550,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         # Bersaglio non bersagliabile (es. SUB sotto terra): nessun danno.
         if isinstance(target, Pokemon) and target.untargetable_until > self.time:
             return
+        if isinstance(target, Wild) and target.resetting:
+            return   # campo che torna alla tana: invulnerabile
         amount *= self._honey_wild_mult(attacker, target)   # Miele: +30% ai neutrali
         amount *= self._item_dmg_mult(attacker, target)   # Mielino, Occhialineri, Elettropalla
         amount *= self._sneasel_wild_mult(attacker, target)   # Scalaroccia: +30% ai neutrali
@@ -1646,6 +1727,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             victim.airborne_start = -1.0
             victim.air_z = 0.0
             victim.judgment_until = -1.0   # perde il Giudizio morendo
+            self.jungle.on_pokemon_death(victim, killer)   # buff dei campi: al killer
             victim.sky_rush_until = -1.0   # i Sigilli restano, lo scatto finisce
             victim.ghost = False
             victim.memento_until = -1.0    # Memento interrotto
@@ -2352,7 +2434,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             if ms.charges_cur < 0:
                 ms.charges_cur = float(mv.charges)
             ms.charges_cur = max(0.0, ms.charges_cur - 1.0)
-        ms.cooldown_remaining = mv.cooldown_at(rank) * ability_haste_factor(p.ability_haste)
+        ms.cooldown_remaining = mv.cooldown_at(rank) * ability_haste_factor(
+            p.ability_haste + self.jungle.buff_haste(p))   # + buff di Slowbro
         if p.spite_until > self.time:   # Dispetto: ricariche allungate
             ms.cooldown_remaining *= p.spite_mult
         mv = self._item_on_cast(p, mv, slot)   # Scelta, Assorbisfera, Grandelente (+portata)
