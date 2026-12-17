@@ -12,21 +12,29 @@ Passive:
     4 tile hanno -20% Attacco per 4 s.
   - Cattivo del Ring (in più con Incineroar): +5% danno inflitto per ogni
     Pokémon nemico entro 5 tile, fino a +15%.
+  - Caccia (da Torracat in poi): +60% velocità di movimento con un Pokémon
+    nemico visibile entro 4 tile.
 
 Mosse: Q Doppiocalcio (due calci in un piccolo cono, metà danno l'uno;
 Fuocodenti: morso su un solo bersaglio, 30% scottatura; Incrocolpo: colpo a
 croce, +40% brutto colpo), W Bullo (cono: provoca 1,5 s; i provocati E
 Incineroar +10% Attacco per 4 s; Granfisico: Incineroar +20% Attacco e
 Difesa per 2,5 s; Provocazione: provoca 2,5 s, niente bonus ai nemici),
-E Corsa alle Corde (scatto di 5 tile: trascina il primo Pokémon nemico e lo
-schianta contro il muro = danno + stordimento 1 s; a vuoto contro il muro
+E Corsa alle Corde (scatto di 5 tile: il primo Pokémon nemico preso è
+bloccato e trasportato fino alla fine della corsa, con Incineroar
+inarrestabile; contro il muro = schianto (danno) + stordimento 1 s; senza
+muro a fine corsa lo scaglia per 2 tile verso il muro più vicino: se ci
+sbatte schianto + stordimento, altrimenti solo lo schianto; a vuoto contro il muro
 rimbalza indietro al +50% di velocità e potenzia il prossimo attacco base
 o Q: +50% danno e stordimento 0,5 s; Doppio Rimbalzo: fino a 2 rimbalzi;
 Slancio: ogni rimbalzo dimezza la ricarica rimanente), R Darkest Lariat
-(3 s di rotazione inarrestabile, colpi ogni 0,5 s entro 2,5 tile, ignora i
-bonus temporanei alla Difesa) / Presa del Campione (afferra entro 2 tile e
-scaglia fino a 6 tile: contro il muro danno extra e stordimento 1,5 s; i
-Pokémon nemici sul percorso subiscono danno e volano in aria 1 s).
+(canalizza fino a 2,5 s rivelandosi: un pugno ogni 0,166 s ai 3 nemici più
+vicini entro 3 tile, Pokémon per primi; ogni pugno fa danno fisico E
+speciale, applica gli effetti al colpo/all'attacco degli oggetti al 25% e
+cure ridotte per 3 s; uno stordimento lo interrompe) / Presa del Campione
+(afferra entro 2 tile e scaglia fino a 6 tile: all'atterraggio schianto
+(danno extra), contro il muro anche stordimento 2,25 s; i Pokémon nemici sul
+percorso subiscono danno e volano in aria 1 s).
 """
 from __future__ import annotations
 
@@ -34,6 +42,7 @@ import math
 
 from .entities import Minion, Pokemon, Structure, Wild
 from .hitshapes import in_cone
+from .moves import Move
 from .vec import Vec2
 
 INTIM_ID = "prepotenza"
@@ -49,6 +58,9 @@ RING_RANGE = 5.0            # Cattivo del Ring: +5% per nemico entro 5 tile
 RING_PER = 0.05
 RING_MAX = 3
 DRAG_STUN = 0.12            # chi è trascinato/scagliato non agisce (rinnovato ogni tick)
+CHASE_RANGE = 4.0           # Caccia (Torracat/Incineroar): nemico visibile entro 4 tile...
+CHASE_MULT = 1.6            #   ...+60% velocità di movimento
+WALL_SEARCH = 6.0           # Corsa alle Corde: fin dove cerca il muro più vicino
 
 
 def has_incin(p) -> bool:
@@ -72,7 +84,9 @@ class IncineroarMixin:
         "speed_mult": "_incin_speed_mult",
         # Rete (net/visual.py, game/online_world.py): cosa passa al client.
         "net": {
-            "me": ("incin_calm_at", "incin_ring_n"),
+            "me": ("incin_calm_at", "incin_ring_n", "incin_chase"),
+            # Darkest Lariat: si rivela (visibile ai nemici anche in nebbia/cespuglio).
+            "unit_flags": {"incin_revealed": False},
         },
     }
 
@@ -80,6 +94,8 @@ class IncineroarMixin:
         self.incin_runs: list[dict] = []     # Corsa alle Corde in corso
         self.incin_throws: list[dict] = []   # Presa del Campione: nemici in volo
         self._incin_kicks: list[dict] = []   # secondo calcio di Doppiocalcio
+        self._incin_proc = 1.0               # Darkest Lariat: efficacia degli effetti al colpo
+        self._incin_sp_moves: dict = {}      # Darkest Lariat: parte speciale del pugno
 
     # --- dispatcher --------------------------------------------------------------
     def _incin_cast(self, p, mv, rank, origin, tgt, dirv) -> bool:
@@ -151,8 +167,8 @@ class IncineroarMixin:
     def _incin_dmg_mult(self, attacker) -> float:
         """Cattivo del Ring: +5% per Pokémon nemico entro 5 tile (max +15%)."""
         if getattr(attacker, "passive_id", "") != RING_ID:
-            return 1.0
-        return 1.0 + RING_PER * attacker.incin_ring_n
+            return self._incin_proc   # (pugni del Lariat: effetti al colpo ridotti)
+        return (1.0 + RING_PER * attacker.incin_ring_n) * self._incin_proc
 
     def _incin_ring_count(self, p) -> int:
         n = 0
@@ -258,28 +274,34 @@ class IncineroarMixin:
         self.fx_events.append({"kind": "attack", "a": (origin.x, origin.y), "b": (tip.x, tip.y),
                                "mtype": mv.type, "melee": True, "hit": best is not None})
 
-    def _cross_hit(self, pos, c, dirv, arm, w) -> bool:
-        """Dentro la X centrata in c (due bracci a ±45° dalla direzione)."""
+    def _cross_hit(self, pos, c, dirv, arm, w) -> int:
+        """Quanti bracci della X centrata in c (a ±45° dalla direzione) lo
+        prendono: 2 = al centro della X."""
+        n = 0
         for sg in (1, -1):
             a = math.atan2(dirv.y, dirv.x) + sg * math.pi / 4
             u = Vec2(math.cos(a), math.sin(a))
             if self._point_seg_dist(pos, c - u * arm, c + u * arm) <= w:
-                return True
-        return False
+                n += 1
+        return n
 
     def _cast_incincross(self, p, mv, rank, origin, tgt, dirv):
         fx = mv.effects
         mult, stun = self._incin_q_emp(p)
         c = origin + dirv * float(fx.get("center", 1.25))
         arm = float(fx.get("arm", 1.05))
-        foes = []
+        foes, center = [], set()
+        cm = float(fx.get("center_mult", 1.0))
         for e in self._combat_hash.query_radius(c.x, c.y, arm + 1.5):
             if not self._incin_foe_ok(p, e):
                 continue
-            if self._cross_hit(e.pos, c, dirv, arm, mv.radius + getattr(e, "radius", 0.0)):
+            n = self._cross_hit(e.pos, c, dirv, arm, mv.radius + getattr(e, "radius", 0.0))
+            if n:
                 foes.append(e)
-        for e in foes:
-            self._hit(p, mv, rank, e, mult=mult)   # +40% brutto colpo (crit_bonus)
+                if n >= 2:
+                    center.add(e.id)
+        for e in foes:   # +40% brutto colpo (crit_bonus); +25% al centro della X
+            self._hit(p, mv, rank, e, mult=mult * (cm if e.id in center else 1.0))
         self._incin_stun_hit(p, foes, stun)
         self.fx_events.append({"kind": "area", "c": (c.x, c.y), "dir": (dirv.x, dirv.y),
                                "radius": arm, "mtype": mv.type, "hit": bool(foes)})
@@ -321,11 +343,54 @@ class IncineroarMixin:
         return not self.world.grid.is_walkable_point(pt.x, pt.y)
 
     def _end_run(self, p, run) -> None:
+        """Fine della corsa senza schianto: se trasporta un nemico lo scaglia
+        per 2 tile verso il muro più vicino (schianto; stordimento se ci sbatte)."""
         p.channel_until = self.time
         p.stop()
+        self._incin_unstop_end(p, run)
         e = self.world.get(run["drag"]) if run["drag"] is not None else None
-        if e is not None:
+        if e is not None and e.alive:
             e.stop()
+            self._incin_rope_toss(p, run, e)
+
+    def _incin_unstop_end(self, p, run) -> None:
+        """Fine del trasporto: toglie l'inarrestabilità data dalla presa."""
+        if "unstop" in run:
+            p.cc_immune_until = max(run.pop("unstop"), self.time)
+
+    def _incin_wall_dir(self, pos, fallback):
+        """Direzione del muro più vicino (entro WALL_SEARCH tile)."""
+        g = self.world.grid
+        best, bd = None, 1e9
+        for k in range(24):
+            a = k * math.tau / 24
+            d = Vec2(math.cos(a), math.sin(a))
+            r = 0.25
+            while r <= WALL_SEARCH and r < bd:
+                pt = pos + d * r
+                if not g.is_walkable_point(pt.x, pt.y):
+                    best, bd = d, r
+                    break
+                r += 0.25
+        return best if best is not None else Vec2(fallback.x, fallback.y)
+
+    def _incin_rope_toss(self, p, run, e) -> None:
+        mv = run["mv"]
+        fx = mv.effects
+        d = self._incin_wall_dir(e.pos, run["dir"])
+        dist = float(fx.get("toss", 2.0))
+        self.incin_throws.append({"pid": e.id, "src": p.id, "team": p.team, "dir": d,
+                                  "left": dist, "total": dist,
+                                  "speed": float(fx.get("toss_speed", 10.0)),
+                                  "mv": mv, "rank": run["rank"], "hit": set(),
+                                  "start": Vec2(e.pos.x, e.pos.y), "fx_next": 0.0,
+                                  "wall_mult": 1.0, "land_mult": 1.0,
+                                  "wall_stun": float(fx.get("slam_stun", 1.0)),
+                                  "path": False, "peak": 0.8})
+        e.stun_until = max(e.stun_until, self.time + DRAG_STUN)
+        self.fx_events.append({"kind": "area", "c": (e.pos.x, e.pos.y), "radius": 0.7,
+                               "dir": (d.x, d.y), "mtype": "Fighting", "fx": "incingrabbed"})
+        self.fx_events.append({"eid": e.id, "anim": "Hurt"})
 
     def _update_incin_runs(self, dt: float) -> None:
         alive = []
@@ -333,7 +398,7 @@ class IncineroarMixin:
             p = self.world.get(run["pid"])
             if p is None or not p.alive or self._immobile(p):
                 if p is not None:
-                    p.channel_until = self.time
+                    self._end_run(p, run)
                 continue
             mv, dirv = run["mv"], run["dir"]
             if any(z["team"] != p.team and p.pos.dist(z["c"]) <= z["radius"] + p.radius
@@ -342,7 +407,7 @@ class IncineroarMixin:
                 self._end_run(p, run)
                 continue
             drag = self.world.get(run["drag"]) if run["drag"] is not None else None
-            if drag is not None and (not drag.alive or drag.untargetable_until > self.time):
+            if drag is not None and not drag.alive:   # preso: lo porta fino in fondo
                 drag, run["drag"] = None, None
             step = min(run["speed"] * dt, max(0.0, run["left"]))
             newpos = p.pos + dirv * step
@@ -372,6 +437,13 @@ class IncineroarMixin:
                         continue
                     run["drag"] = e.id
                     drag = e
+                    # Lo porta SEMPRE fino alla fine: inarrestabile finché lo trasporta.
+                    if "unstop" not in run:
+                        run["unstop"] = p.cc_immune_until   # da ripristinare a fine corsa
+                    p.cc_immune_until = max(p.cc_immune_until, self.time
+                                            + run["left"] / max(0.1, run["speed"]) + 0.2)
+                    e.stop()
+                    e.aa_active = False
                     self.fx_events.append({"kind": "area", "c": (e.pos.x, e.pos.y),
                                            "radius": 0.7, "mtype": "Fighting",
                                            "fx": "incingrabbed"})
@@ -381,6 +453,7 @@ class IncineroarMixin:
                 if self.world.grid.is_walkable_point(pt.x, pt.y):
                     drag.pos = pt
                 drag.stop()
+                drag.aa_active = False
                 drag.stun_until = max(drag.stun_until, self.time + DRAG_STUN)
             if self.time >= run["fx_next"]:
                 run["fx_next"] = self.time + 0.05
@@ -395,7 +468,9 @@ class IncineroarMixin:
         self.incin_runs = alive
 
     def _incin_slam(self, p, run, e) -> None:
-        """Il nemico trascinato sbatte contro il muro: danno + stordimento."""
+        """Il nemico trascinato sbatte contro il muro: schianto (danno) + stordimento."""
+        self._incin_unstop_end(p, run)
+        run["drag"] = None   # già schiantato: _end_run non lo scaglia
         mv = run["mv"]
         self._hit(p, mv, run["rank"], e)
         if e.alive:
@@ -429,43 +504,107 @@ class IncineroarMixin:
 
     # --- R Darkest Lariat -------------------------------------------------------------------
     def _cast_incinlariat(self, p, mv, rank, origin, tgt, dirv):
+        """Canalizza fino a 2,5 s: raffica di pugni ai nemici più vicini. Si
+        rivela; uno stordimento (o un altro controllo che lo immobilizza) la interrompe."""
         fx = mv.effects
-        dur = float(fx.get("duration", 3.0))
+        dur = float(fx.get("duration", 2.5))
         p.incin_lariat_until = self.time + dur
-        p.incin_lariat_next = self.time   # il primo colpo parte subito
-        p.cc_immune_until = max(p.cc_immune_until, self.time + dur)   # inarrestabile
+        p.incin_lariat_next = self.time   # il primo pugno parte subito
+        p.incin_revealed = True
         p.channel_until = self.time + dur   # niente attacchi base né altre mosse
         p.aa_active = False
         self.fx_events.append({"kind": "buff", "c": (origin.x, origin.y), "radius": mv.radius,
                                "mtype": mv.type})
 
+    def _incin_stop_lariat(self, p) -> None:
+        if p.incin_lariat_until > self.time:
+            p.channel_until = min(p.channel_until, self.time)
+        p.incin_lariat_until = -1.0
+        p.incin_revealed = False
+
+    def _incin_sp_move(self, mv):
+        """La parte speciale del pugno: stessa mossa, categoria speciale."""
+        m = self._incin_sp_moves.get(mv.id)
+        if m is None or m.d.get("_src") is not mv.d:
+            fx = mv.effects
+            d = dict(mv.d, category="special", power=list(fx.get("sp_power", [0])),
+                     ratio=float(fx.get("sp_ratio", 0.0)), effects={}, _src=mv.d)
+            m = Move(mv.slot, mv.max_rank, d)
+            self._incin_sp_moves[mv.id] = m
+        return m
+
+    def _incin_lariat_targets(self, p, R, n):
+        """I `n` nemici più vicini entro R (prima i Pokémon, poi minion e selvatici)."""
+        cand = []
+        for e in self._combat_hash.query_radius(p.pos.x, p.pos.y, R + 1.0):
+            if not self._incin_foe_ok(p, e) or isinstance(e, Structure):
+                continue
+            d = e.pos.dist(p.pos)
+            if d > R + getattr(e, "radius", 0.0):
+                continue
+            cand.append((0 if isinstance(e, Pokemon) else 1, d, e.id, e))
+        cand.sort(key=lambda t: t[:3])
+        return [t[3] for t in cand[:n]]
+
+    def _incin_punch(self, p, mv, rank, e) -> None:
+        """Un pugno: danno fisico + speciale, effetti al colpo/all'attacco degli
+        oggetti ridotti, cure ridotte (effects.healcut, via _hit)."""
+        fx = mv.effects
+        proc = float(fx.get("proc_mult", 0.25))
+        # all'attacco (Rapidartigli, Zoomlente): moltiplicatore ridotto
+        am = 1.0 + (self._item_aa_mult(p, e) - 1.0) * proc
+        self._hit(p, mv, rank, e, mult=am)
+        if e.alive:
+            self._hit(p, self._incin_sp_move(mv), rank, e, mult=am)
+        if not (p.alive and e.alive):
+            return
+        self._incin_proc = proc   # al colpo (Lastraferro, Fangopece, Bitorzolelmo...)
+        try:
+            self._item_after_aa(p, e)
+        finally:
+            self._incin_proc = 1.0
+
     def _incin_lariat_tick(self, p) -> None:
         ms = p.moveset.get("R")
         mv = ms.chosen if ms is not None else None
         if mv is None or mv.shape != "incinlariat":
-            p.incin_lariat_until = -1.0
+            self._incin_stop_lariat(p)
             return
-        if p.incin_lariat_next > self.time:
-            return
-        p.incin_lariat_next = self.time + float(mv.effects.get("interval", 0.5))
-        R = mv.radius
-        hit = 0
-        for e in self._combat_hash.query_radius(p.pos.x, p.pos.y, R + 1.0):
-            if not self._incin_foe_ok(p, e) or isinstance(e, Structure):
-                continue
-            if e.pos.dist(p.pos) > R + getattr(e, "radius", 0.0):
-                continue
-            self._hit(p, mv, ms.rank, e)   # ignore_def_buffs: la Difesa potenziata non conta
-            hit += 1
-        self.fx_events.append({"kind": "area", "c": (p.pos.x, p.pos.y), "radius": R,
-                               "mtype": mv.type, "fx": "incinlariattick", "hit": hit})
+        fx = mv.effects
+        step = float(fx.get("interval", 0.166))
+        n = int(fx.get("targets", 3))
+        while p.incin_lariat_next <= self.time and p.alive:
+            p.incin_lariat_next += step
+            foes = self._incin_lariat_targets(p, mv.radius, n)
+            for k, e in enumerate(foes):
+                self._incin_punch(p, mv, ms.rank, e)
+                self.fx_events.append({"kind": "attack", "a": (p.pos.x, p.pos.y),
+                                       "b": (e.pos.x, e.pos.y), "mtype": mv.type,
+                                       "melee": True, "fx": "incinlariatpunch",
+                                       "src": p.id, "tgt": e.id, "n": k})
+            if not foes:
+                self.fx_events.append({"kind": "area", "c": (p.pos.x, p.pos.y),
+                                       "radius": mv.radius, "mtype": mv.type,
+                                       "fx": "incinlariattick", "hit": 0})
 
     def _incin_speed_mult(self, p) -> float:
+        m = CHASE_MULT if p.incin_chase else 1.0
         if p.incin_lariat_until > self.time:
             ms = p.moveset.get("R")
             mv = ms.chosen if ms is not None else None
-            return float(mv.effects.get("move_mult", 0.7)) if mv is not None else 0.7
-        return 1.0
+            m *= float(mv.effects.get("move_mult", 0.7)) if mv is not None else 0.7
+        return m
+
+    def _incin_chasing(self, p) -> bool:
+        """Caccia: da Torracat, un Pokémon nemico visibile entro 4 tile."""
+        if p.stage < 1 or not p.alive:
+            return False
+        seen = self.vision.visible_enemies.get(p.team, ())
+        for e in self.world.pokemons():
+            if (e.team != p.team and e.alive and not e.is_decoy and e.id in seen
+                    and e.pos.dist(p.pos) <= CHASE_RANGE + e.radius):
+                return True
+        return False
 
     # --- R Presa del Campione -------------------------------------------------------------
     def _incin_grab_target(self, p, mv):
@@ -495,7 +634,12 @@ class IncineroarMixin:
         self.incin_throws.append({"pid": e.id, "src": p.id, "team": p.team, "dir": Vec2(dirv.x, dirv.y),
                                   "left": mv.range, "total": mv.range, "speed": mv.speed,
                                   "mv": mv, "rank": rank, "hit": set(), "start": start,
-                                  "fx_next": 0.0})
+                                  "fx_next": 0.0,
+                                  # schianto all'atterraggio; contro il muro anche lo stordimento
+                                  "wall_mult": float(fx.get("wall_mult", 0.5)),
+                                  "land_mult": float(fx.get("land_mult", fx.get("wall_mult", 0.5))),
+                                  "wall_stun": float(fx.get("wall_stun", 1.5)),
+                                  "path": True, "peak": 1.4})
         e.stop()
         e.aa_active = False
         e.stun_until = max(e.stun_until, self.time + DRAG_STUN)
@@ -515,27 +659,27 @@ class IncineroarMixin:
             nxt = e.pos + d * step
             front = nxt + d * (e.radius * 0.8)
             if not g.is_walkable_point(front.x, front.y):
-                # Contro il muro: danno extra e stordimento lungo.
+                # Contro il muro: schianto (danno) e stordimento.
                 e.air_z = 0.0
                 if src is not None:
-                    self._hit(src, mv, th["rank"], e, mult=float(fx.get("wall_mult", 0.5)))
+                    self._hit(src, mv, th["rank"], e, mult=th["wall_mult"])
                 if e.alive:
-                    self._apply_stun(e, float(fx.get("wall_stun", 1.5)))
+                    self._apply_stun(e, th["wall_stun"])
                 wall = e.pos + d * (e.radius + 0.2)
                 self.fx_events.append({"kind": "area", "c": (wall.x, wall.y), "radius": 1.2,
                                        "dir": (d.x, d.y), "mtype": "Fighting",
-                                       "fx": "incinslam", "big": True})
+                                       "fx": "incinslam", "big": th["path"]})
                 self.fx_events.append({"eid": e.id, "anim": "Hurt"})
                 continue
             e.pos = nxt
             e.stop()
             th["left"] -= step
             u = 1.0 - th["left"] / max(1e-6, th["total"])
-            e.air_z = 1.4 * 4.0 * u * (1.0 - u)
+            e.air_z = th["peak"] * 4.0 * u * (1.0 - u)
             e.stun_until = max(e.stun_until, self.time + DRAG_STUN)
             # Chi sta sul percorso viene travolto (danno + in aria).
             pr = float(fx.get("path_radius", 0.8))
-            if src is not None:
+            if src is not None and th["path"]:
                 for o in self._combat_hash.query_radius(e.pos.x, e.pos.y, pr + 1.0):
                     if (o is e or not isinstance(o, Pokemon) or o.id in th["hit"]
                             or not self._incin_foe_ok(src, o, True)
@@ -550,9 +694,13 @@ class IncineroarMixin:
                                        "b": (e.pos.x, e.pos.y), "mtype": "Fighting",
                                        "fx": "incinthrown", "z": e.air_z})
             if th["left"] <= 0.0:
+                # Atterraggio senza muro: solo lo schianto (danno, niente stordimento).
                 e.air_z = 0.0
+                if src is not None:
+                    self._hit(src, mv, th["rank"], e, mult=th["land_mult"])
                 self.fx_events.append({"kind": "area", "c": (e.pos.x, e.pos.y), "radius": 0.9,
                                        "mtype": "Fighting", "fx": "incinland"})
+                self.fx_events.append({"eid": e.id, "anim": "Hurt"})
                 continue
             keep.append(th)
         self.incin_throws = keep
@@ -579,10 +727,14 @@ class IncineroarMixin:
                 continue
             p.incin_calm_at = max(p.incin_last_dealt, p.last_damaged_at)
             p.incin_ring_n = self._incin_ring_count(p) if (p.passive_id == RING_ID and p.alive) else 0
-            if p.incin_lariat_until > now and p.alive:
+            p.incin_chase = self._incin_chasing(p)
+            if p.incin_lariat_until > now and p.alive and not self._immobile(p):
                 self._incin_lariat_tick(p)
-            elif p.incin_lariat_until > -1.0 and (p.incin_lariat_until <= now or not p.alive):
-                p.incin_lariat_until = -1.0
+                if p.incin_revealed:   # visibile ai nemici anche nella nebbia
+                    self.vision.reveals.setdefault(1 - p.team, []).append(
+                        (p.pos.x, p.pos.y, max(0.3, p.radius)))
+            elif p.incin_lariat_until > -1.0 or p.incin_revealed:
+                self._incin_stop_lariat(p)   # finita, morto o interrotto da un controllo
 
     # --- bot --------------------------------------------------------------------------------
     def _bot_incin_cast(self, p, target) -> bool:
