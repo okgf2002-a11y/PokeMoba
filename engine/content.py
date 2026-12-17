@@ -25,7 +25,9 @@ class MapData:
     puddles: list = field(default_factory=list)   # punti pozza (vecchio reticolo; ripiego)
     puddle_spots: list = field(default_factory=list)   # dischi pozza grandi: {"pos":[x,y], "r":int}
     wind_passages: list = field(default_factory=list)  # varchi del Vento: {"pos":[x,y], "r":int}
-    camps: list = field(default_factory=list)     # campi neutrali: {"pos":[x,y], "type": "big"|"small"}
+    # campi neutrali: {"pos":[x,y], "type": "big"|"small", "species": jungle.CAMP_SPECIES,
+    # "flip": true sul lato rosso (disposizione del gruppo ruotata di 180 gradi)}
+    camps: list = field(default_factory=list)
     team_size: int = 3                            # giocatori per squadra (3v3 o 5v5)
 
     @property

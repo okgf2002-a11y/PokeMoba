@@ -176,6 +176,7 @@ class BasicAttackMixin:
         wu = windup * self._item_aa_windup(u)   # Rapidartigli: 0
         u.aa_until = self.time + wu
         u.attack_timer = cycle            # il ciclo parte dall'inizio dell'attacco
+        self._mien_aa_start(u, t)         # Maniche a Frusta: punto dolce all'inizio
         self._face(u, t)
         # Avvia l'anim: caricamento e ciclo servono SOLO a sincronizzarla (game/aa_sync).
         # "c": dove suona il caricamento (game/sfx); il ciclo "cy" fa anche da
@@ -321,11 +322,15 @@ class BasicAttackMixin:
             if isinstance(e, Minion):
                 if e.pos.dist(attacker.pos) > e.aggro + getattr(attacker, "radius", 0.0):
                     continue
+                st = self._ai.setdefault(e.id, {})
+                if "ret" in st:
+                    continue   # sta rientrando in lane: non torna indietro
                 cur = self.world.get(e.target_id) if e.target_id is not None else None
-                if isinstance(cur, Pokemon) and getattr(cur, "alive", False):
-                    continue   # già su un Pokémon: non rimbalza tra i due
+                if (isinstance(cur, Pokemon) and getattr(cur, "alive", False)
+                        and "soft" not in st):
+                    continue   # già su un Pokémon che difende: non rimbalza tra i due
                 e.target_id = attacker.id
-                self._ai.setdefault(e.id, {})["leash"] = Vec2(e.pos.x, e.pos.y)
+                st.pop("soft", None)
             elif isinstance(e, Structure) and e.kind == "tower" and e.attack_damage > 0:
                 rng = e.attack_range
                 if (e.pos.dist(attacker.pos) <= rng + getattr(attacker, "radius", 0.0)

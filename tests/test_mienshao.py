@@ -116,6 +116,27 @@ class TestMienshao(unittest.TestCase):
         near = self.aa_once(self.e)
         self.assertAlmostEqual(sweet / near, SWEET_MULT, places=2)
 
+    def test_sweet_spot_locked_at_aa_start(self):
+        """Bersaglio nel punto dolce quando parte l'attacco: resta potenziato
+        anche se durante il caricamento si avvicina."""
+        self.level(2)
+        u, m = self.u, self.match
+        ur, er = u.radius, self.e.radius
+        self.e.pos = Vec2(26.5 + ur + er + 0.55, 47.5)     # riferimento: colpo vicino
+        near = self.aa_once(self.e)
+        self.e.pos = Vec2(26.5 + ur + er + 1.4, 47.5)      # punto dolce all'inizio
+        u.attack_timer = 0.0
+        u.moving = False
+        u.target_id = self.e.id
+        m._pokemon_auto_attack(u)
+        self.assertTrue(u.aa_active)
+        self.e.pos = Vec2(26.5 + ur + er + 0.55, 47.5)     # si avvicina nel caricamento
+        m.time = u.aa_until + 0.001
+        hp0 = self.e.hp
+        m._pokemon_auto_attack(u)
+        self.assertAlmostEqual((hp0 - self.e.hp) / near, SWEET_MULT, places=2)
+        self.assertAlmostEqual(self.aa_once(self.e), near, places=3)   # il prossimo no
+
     def test_sweet_spot_cuts_jumpkick_cd(self):
         self.level(2)
         ms = self.u.moveset["Q"]
@@ -138,14 +159,33 @@ class TestMienshao(unittest.TestCase):
         self.assertEqual(self.u.hp, hp)
 
     # --- Q: Calcinvolo ---------------------------------------------------------------------
-    def test_jumpkick_fixed_distance_hits(self):
+    def test_jumpkick_lands_on_point(self):
+        self.level(2)
+        self.e.pos = Vec2(29.5, 47.5)
+        hp0 = self.e.hp
+        self.cast("Q", 29.5, 47.5)          # mira a 3 tile: atterra lì, non a 5
+        self.land()
+        self.assertAlmostEqual(self.u.pos.x, 29.5, places=1)
+        self.assertLess(self.e.hp, hp0)
+        self.assertAlmostEqual(self.u.hp, self.u.max_hp)
+
+    def test_jumpkick_capped_at_range(self):
         self.level(2)
         hp0 = self.e.hp
-        self.cast("Q", 27.5, 47.5)          # mira vicino: il balzo è comunque di 5 tile
+        self.cast("Q", 40.0, 47.5)          # oltre la portata: si ferma a 5 tile
         self.land()
         self.assertAlmostEqual(self.u.pos.x, 31.5, places=1)
         self.assertLess(self.e.hp, hp0)
-        self.assertAlmostEqual(self.u.hp, self.u.max_hp)
+
+    def test_jumpkick_upgrades_land_on_point(self):
+        self.level(5)
+        self.choose("Q", 1)                 # Calcio Controllato
+        self.e.pos = Vec2(28.5, 47.5)
+        hp0 = self.e.hp
+        self.cast("Q", 28.5, 47.5)
+        self.land()
+        self.assertAlmostEqual(self.u.pos.x, 28.5, places=1)
+        self.assertLess(self.e.hp, hp0)
 
     def test_jumpkick_miss_crashes(self):
         self.level(2)
@@ -257,6 +297,46 @@ class TestMienshao(unittest.TestCase):
         self.cast("E", self.e.pos.x, 47.5)
         near = hp0 - self.e.hp
         self.assertAlmostEqual(far / near, SWEET_MULT, places=2)
+
+    def _mien_foe(self):
+        f = spawn(self.world, MIEN, Vec2(28.0, 47.5), 1)
+        f.max_hp = f.hp = 50000.0
+        f.crit = 0.0
+        self.e.pos = Vec2(40.0, 40.0)
+        ms = f.moveset["W"]
+        ms.rank = 1
+        return f
+
+    def test_detect_parries_fakeout(self):
+        self.level(3)
+        f = self._mien_foe()
+        self.calm()
+        self.cast("W", f.pos.x, f.pos.y, who=f)
+        self.u.moveset["Q"].cooldown_remaining = 5.0
+        self.cast("E", 28.0, 47.5)
+        self.assertAlmostEqual(f.hp, f.max_hp)
+        self.assertLessEqual(f.stun_until, self.match.time)
+        self.assertGreater(f.mien_crit_until, self.match.time)   # ricompensa di Individua
+        self.assertAlmostEqual(self.u.moveset["Q"].cooldown_remaining, 5.0)   # niente punto dolce
+
+    def test_detect_parries_feint_and_double(self):
+        self.level(7)
+        self.choose("E", 0)                  # Privazione: niente oggetti spenti se parata
+        f = self._mien_foe()
+        f.items = ["leftovers"]
+        self.cast("W", f.pos.x, f.pos.y, who=f)
+        self.cast("E", 28.0, 47.5)
+        self.assertAlmostEqual(f.hp, f.max_hp)
+        self.assertEqual(self.match._fx_items(f), ["leftovers"])
+        self.u.moveset["E"].upgrade_index = None
+        self.choose("E", 1)                  # Doppio Bruciapelo: niente rilancio se parato
+        self.calm()
+        f.parry_cast_at = -1e9
+        self.cast("W", f.pos.x, f.pos.y, who=f)
+        self.cast("E", 28.0, 47.5)
+        self.assertAlmostEqual(f.hp, f.max_hp)
+        self.assertLessEqual(f.stun_until, self.match.time)
+        self.assertLessEqual(self.u.double_until, self.match.time)
 
     def test_feint_locks_items(self):
         self.level(7)

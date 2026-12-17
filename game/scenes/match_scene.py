@@ -37,7 +37,8 @@ from ..weather_fx import WeatherFx
 from ..renderer import Renderer
 from ..shop_ui import ShopUI
 from ..sprites.animator import FallbackAnimator, SpriteAnimator, make_death_animator
-from ..sprites.spritesheet import load_pokemon_animations, make_wild_animator, sprite_dir_for_dex
+from ..sprites.spritesheet import (load_pokemon_animations, make_wild_animator,
+                                  minion_sprite_mult, sprite_dir_for_dex)
 from .. import hud
 from ..fx import type_color
 from .. import keybinds, match_ui, sfx
@@ -309,7 +310,7 @@ class MatchScene(MatchMenuMixin):
     def _minion_scale(unit, aset):
         wf = aset.get("Walk") or aset.get("Idle")
         fh = wf.frames[0][0].get_height() if (wf and wf.frames and wf.frames[0]) else 48
-        target = max(16, int(unit.radius * config.TILE_SIZE * 4.5))
+        target = max(16, int(unit.radius * config.TILE_SIZE * 4.5 * minion_sprite_mult(unit)))
         return target / max(1, fh)
 
     # --- ciclo ---------------------------------------------------------------

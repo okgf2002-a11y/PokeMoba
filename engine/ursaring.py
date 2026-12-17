@@ -80,7 +80,8 @@ class UrsaringMixin:
     def _honey_on_wild_death(self, victim, killer) -> None:
         """Ripulire un campo (ultimo colpo) dà un vasetto di miele."""
         if (victim.kind == "camp" and isinstance(killer, Pokemon) and has_honey(killer)
-                and killer.honey < HONEY_MAX):
+                and killer.honey < HONEY_MAX
+                and self.jungle.camp_cleared_by(victim)):   # un vasetto per campo
             killer.honey += 1
             self.fx_events.append({"kind": "buff", "c": (killer.pos.x, killer.pos.y),
                                    "mtype": "Normal", "fx": "honeygain", "radius": 0.8})

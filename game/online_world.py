@@ -167,10 +167,11 @@ class OnlineWorld(NetWorld):
         else:
             k, var = ex & 15, ex >> 4
             wk = P.WILD_KINDS[k] if k < len(P.WILD_KINDS) else "camp"
-            names = UNOWN_FORMS if wk == "unown" else P.WILD_WEATHERS
+            field_name, names = {"unown": ("form", UNOWN_FORMS),
+                                 "camp": ("species", P.CAMP_SPECIES)}.get(
+                wk, ("weather", P.WILD_WEATHERS))
             name = names[var] if var < len(names) else names[0]
-            obj = Wild(id=eid, pos=pos, kind=wk, team=2,
-                       **{"form" if wk == "unown" else "weather": name},
+            obj = Wild(id=eid, pos=pos, kind=wk, team=2, **{field_name: name},
                        color=_WILD_COLORS.get(wk, (180, 180, 150)))
         self.entities[eid] = obj
         return obj

@@ -50,7 +50,7 @@ class SmiteMixin:
         """Neutrale vivo piu' conveniente entro la gittata (leggendari prima)."""
         best, bk = None, None
         for w in self.world.wilds():
-            if not w.alive:
+            if not w.alive or w.resetting:
                 continue
             d = p.pos.dist(w.pos)
             if d > SMITE_RANGE + w.radius:
@@ -67,7 +67,8 @@ class SmiteMixin:
                 or self._immobile(p)):
             return False
         w = target if target is not None else self.smite_target(p)
-        if w is None or not w.alive or p.pos.dist(w.pos) > SMITE_RANGE + w.radius:
+        if (w is None or not w.alive or w.resetting
+                or p.pos.dist(w.pos) > SMITE_RANGE + w.radius):
             return False
         p.smite_charges -= 1
         p.smite_ready_at = self.time + SMITE_LOCK

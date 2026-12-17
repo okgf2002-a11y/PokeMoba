@@ -33,7 +33,8 @@ from ..renderer import Renderer
 from ..shop_ui import ShopUI
 from ..team_comm import TeamComm
 from ..sprites.animator import FallbackAnimator, SpriteAnimator
-from ..sprites.spritesheet import load_pokemon_animations, make_wild_animator, sprite_dir_for_dex
+from ..sprites.spritesheet import (load_pokemon_animations, make_wild_animator,
+                                  minion_sprite_mult, sprite_dir_for_dex)
 
 ROOT = Path(__file__).resolve().parents[2]
 ABILITY_KEYS = {pygame.K_q: 0, pygame.K_w: 1, pygame.K_e: 2, pygame.K_r: 3}
@@ -314,7 +315,8 @@ class NetMatchScene(MatchMenuMixin):
             if aset is not None:
                 wf = aset.get("Walk") or aset.get("Idle")
                 fh = wf.frames[0][0].get_height() if (wf and wf.frames and wf.frames[0]) else 48
-                return SpriteAnimator(aset, scale=max(16, int(u.radius * config.TILE_SIZE * 4.5)) / max(1, fh))
+                return SpriteAnimator(aset, scale=max(16, int(u.radius * config.TILE_SIZE * 4.5
+                                                        * minion_sprite_mult(u))) / max(1, fh))
         wild = make_wild_animator(u, self._load)
         if wild is not None:
             return wild

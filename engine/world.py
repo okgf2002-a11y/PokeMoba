@@ -98,12 +98,13 @@ class World:
                      color: tuple, hp: float = 140.0, attack_damage: float = 14.0,
                      attack_range: float = 1.3, attack_cooldown: float = 1.0,
                      speed: float = 3.1, minion_type: str = "melee",
-                     radius: float = 0.28, gold: int = 20, xp: int = 20) -> Minion:
+                     radius: float = 0.28, gold: int = 20, xp: int = 20,
+                     champ_dmg_mult: float = 1.0) -> Minion:
         m = Minion(pos=pos, team=team, lane=lane, minion_type=minion_type,
                    lane_points=list(lane_points), hp=hp, max_hp=hp,
                    attack_damage=attack_damage, attack_range=attack_range,
                    attack_cooldown=attack_cooldown, speed=speed, radius=radius,
-                   vision=6.0, gold=gold, xp=xp)
+                   vision=6.0, gold=gold, xp=xp, champ_dmg_mult=champ_dmg_mult)
         m.color = color  # type: ignore[attr-defined]
         self.add(m)
         return m

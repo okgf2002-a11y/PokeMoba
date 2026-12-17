@@ -1,5 +1,22 @@
 [
   {
+    "version": "3.4.2",
+    "date": "2026-12-17",
+    "title": "Giungla viva e minion d'assedio",
+    "items": [
+      "Mostri della giungla con guinzaglio: inseguono chi li colpisce, ma se li porti troppo lontano dalla tana tornano indietro, invulnerabili, e si curano.",
+      "Ogni campo ha il suo carattere: Carnivine attira a sé chi lo colpisce da lontano, Tangela sono tre mostri veri da colpire ad area, Ariados arriva con tre Spinarak e le ragnatele rallentano, i due Hoppip scappano quando li colpisci.",
+      "Buff dei campi grandi per 90 secondi: Slowbro rende le ricariche più rapide (circa -17%), Magmortar fa bruciare i campioni nemici a ogni attacco base. Prende il buff chi dà l'ultimo colpo, anche con lo Smite, e chi uccide il portatore glielo ruba.",
+      "Minion rifatti: il loro danno contro i campioni cresce molto più piano (7% al minuto invece del 22%), mentre vita e danno contro minion e torri crescono come prima. Oro ed esperienza dei minion salgono un po' col tempo. Il cannone diventa l'unità d'assedio: è più grande, fa il doppio dei danni alle torri e dal minuto 15 arriva ogni 2 ondate.",
+      "Minion più tranquilli: non ti inseguono più nella giungla (al massimo 4 caselle dalla corsia, poi tornano indietro), non ti attaccano solo perché li stai farmando e, se stavano puntando te, passano a un minion nemico appena arriva.",
+      "Auto-acquisto: nuova opzione nel menu ESC che compra da sola gli oggetti consigliati quando sei in base. Da KO, in attesa di rinascere, puoi comprare e vendere ovunque.",
+      "Rework di Litten/Incineroar: Caccia (+60% velocità vicino a un nemico), Corsa alle Corde che porta il nemico fino in fondo e lo scaglia verso il muro, e un nuovo Darkest Lariat a raffica di pugni sui tre nemici più vicini.",
+      "Mienfoo/Mienshao: Calcinvolo atterra sul punto che clicchi, Individua para davvero Bruciapelo e il punto dolce conta già dall'inizio dell'attacco.",
+      "Baccarancia indebolita: 0,15% degli HP al secondo e solo fino al minuto 10.",
+      "Online: aggiornate tutti, la 3.4.2 non può giocare con la 3.4.1."
+    ]
+  },
+  {
     "version": "3.4.1",
     "date": "2026-12-16",
     "title": "Sabbia, campane e duelli",
@@ -116,16 +133,6 @@
       "Pietrastante: blocca l'evoluzione e l'ultimate ma dà il 50% di esperienza in più fino al livello 15; quando la vendi ti evolvi subito. L'Evolcondensa ora costa 650 e dà +25% di Difesa e Difesa Speciale finché non sei completamente evoluto.",
       "Negozio con le nuove schede Iniziali e Consumabili. Limiti: un solo oggetto iniziale (Baccarancia, Mielino o Condividi Esp.), un paio di scarpe, una Pietrastante. Oggetti consigliati aggiornati per tutti i Pokémon.",
       "Corretto: la partita offline si chiudeva all'avvio."
-    ]
-  },
-  {
-    "version": "3.0.2",
-    "date": "2026-11-19",
-    "title": "Enciclopedia più completa e stati spiegati",
-    "items": [
-      "Enciclopedia: tutte le mosse hanno una descrizione nuova e più dettagliata, con i numeri (gittata, durata, percentuali) e a cosa serve la mossa.",
-      "In ogni mossa una riga arancio \"Sul bersaglio\" dice che effetti subisce il Pokémon colpito (es. Stordimento, Rallentato).",
-      "Nuova pagina \"Stati ed effetti\" (pulsante verde in alto a destra dell'enciclopedia o tasto F1): stordimento, congelamento, sonno, scottatura, veleno, rallentamento, paura, fascino, cali di statistiche e tutti gli altri, spiegati uno per uno."
     ]
   }
 ]

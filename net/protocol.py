@@ -29,7 +29,7 @@ from __future__ import annotations
 import math
 import struct
 
-PROTO_VERSION = 13      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
+PROTO_VERSION = 14      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
                         # 6: ping e chat rapida di squadra (R_TEAM), resa (ACT_SURRENDER)
                         # 7: custodi della tana alta (neutrali e minion nuovi, Chiave Regi),
                         #    via dallo snapshot lo stato della tana di Arceus
@@ -40,6 +40,7 @@ PROTO_VERSION = 13      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo 
                         # 11: eventi FX compatti (campi e testi a tabella, numeri corti)
                         # 12: roster 3.4.1 (Chimecho, Kommo-o, Flygon): una 3.4.0 non li conosce
                         # 13: auto-acquisto (ACT_AUTOBUY), acquisti da KO
+                        # 14: campi a piu' unita' con la specie nella variante (CAMP_SPECIES)
 
 # --- data channel -------------------------------------------------------------
 CH_STATE = 0
@@ -129,10 +130,12 @@ WARD_CONTROL, WARD_REVEALED, WARD_DISABLED, WARD_HIDDEN = 1, 2, 4, 8
 # Significato del campo `extra` per tipo di entità.
 #   Pokémon: numero di dex (forma attuale)   Torre: tier
 #   Minion: indice in MINION_TYPES           Neutrale: kind | (variante << 4)
-#   (variante = indice del meteo, o della forma per gli Unown)
+#   (variante = indice del meteo, della forma per gli Unown, della specie per i campi)
 MINION_TYPES = ["melee", "caster", "cannon", "regigigas"]
 WILD_KINDS = ["camp", "meteo", "arceus", "unown", "regigigas"]
 WILD_WEATHERS = ["", "sun", "rain", "wind"]
+CAMP_SPECIES = ["", "slowbro", "magmortar", "carnivine", "tangela", "ariados", "spinarak",
+                "hoppip"]   # Wild.species dei campi (engine/jungle.py)
 
 # --- snapshot ----------------------------------------------------------------------
 F_KEYFRAME = 0x01       # nessuna base: tutte le entità sono complete
