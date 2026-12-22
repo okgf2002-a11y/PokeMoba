@@ -48,9 +48,9 @@ def build_of(ver: str) -> int:
 def notes(entry: dict) -> str:
     lines = [f"**{entry.get('title', '')}**", ""]
     lines += [f"- {it}" for it in entry.get("items", [])]
-    lines += ["", "**Download:** scarica ed esegui **PokeMoba-Setup.exe**. Chi ha già "
+    lines += ["", "**Download:** scarica ed esegui **PokeVictoria-Setup.exe**. Chi ha già "
               "il gioco riceve l'aggiornamento da solo all'avvio.", "",
-              "<sub>PokeMoba.exe è il file usato dall'aggiornamento automatico.</sub>"]
+              "<sub>PokeMoba.exe (il vecchio nome del gioco) è il file usato dall'aggiornamento automatico.</sub>"]
     return "\n".join(lines) + "\n"
 
 

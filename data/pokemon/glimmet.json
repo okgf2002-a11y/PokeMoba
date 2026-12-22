@@ -1,0 +1,102 @@
+{
+  "_comment": "Glimmet -> Glimmora (liv.8). Maga di controllo della zona (engine/glimmora.py), danno speciale, tipo Roccia/Veleno. Attacchi base a distanza (5 tile) con danno speciale. Statistiche = valori base (la derivazione le scala). Cristalli a terra: massimo 4 con Glimmet, 6 con Glimmora; il danno della detonazione e' in W (effects.boom) e cresce coi gradi di W. Passive: Mantossina (tutta la linea), Fioritura Minerale (Glimmora). Tipi e categorie come nei giochi: Gemmoforza e Raggiometeora Roccia speciali, Acidobomba Veleno speciale, Agodifesa Erba di stato; Scheggia, Semina Tossica, Grappolo, Radice Profonda, Rotazione Tossica, Scambio Minerale e Giardino di Cristallo non sono mosse ufficiali: Roccia o Veleno. Q/W/E/R ai livelli standard 5/6/7/8. Mosse con id propri (glimmora_*).",
+  "dex": 969,
+  "name": "Glimmet",
+  "types": ["Rock", "Poison"],
+  "role": "mago",
+  "recommended_items": ["charcoal", "magnet", "wide_lens", "choice_specs", "mental_herb"],
+  "color": [126, 138, 226],
+  "radius": 0.36,
+  "base_speed": 3.4,
+  "attack_range": 5.0,
+  "attack_cooldown": 1.0,
+  "ranged": true,
+  "sprite_dir": "assets/pokemon/0969",
+  "passive": "mantossina",
+  "attack_fx": "glimshot",
+
+  "base_stats": {"hp": 48, "attack": 35, "defense": 42, "sp_attack": 105, "sp_defense": 60, "speed": 60},
+
+  "evolutions": [
+    {"stage": 0, "level": 1, "name": "Glimmet", "dex": 969, "sprite_dir": "assets/pokemon/0969",
+     "types": ["Rock", "Poison"], "passive": "mantossina", "role": "mago", "color": [126, 138, 226],
+     "attack_fx": "glimshot", "attack_range": 5.0, "ranged": true, "radius": 0.36,
+     "base_stats": {"hp": 48, "attack": 35, "defense": 42, "sp_attack": 105, "sp_defense": 60, "speed": 60}},
+
+    {"stage": 1, "level": 8, "name": "Glimmora", "dex": 970, "sprite_dir": "assets/pokemon/0970",
+     "types": ["Rock", "Poison"], "passive": "fiorituraminerale", "role": "mago", "color": [24, 108, 232],
+     "attack_fx": "glimshot", "attack_range": 5.0, "ranged": true, "radius": 0.5,
+     "base_stats": {"hp": 83, "attack": 55, "defense": 90, "sp_attack": 130, "sp_defense": 81, "speed": 86}}
+  ],
+
+  "moves": {
+    "Q": {
+      "base": {"id": "glimmora_scheggia", "name": "Scheggia", "type": "Rock", "category": "special",
+               "shape": "glimshard", "fx": "glimshard", "target": "direction",
+               "power": [45, 70, 95, 120], "ratio": 0.65,
+               "cooldown": [5, 5, 5, 5], "range": 8.0, "radius": 0.35, "speed": 15,
+               "effects": {}},
+      "upgrades": [
+        {"id": "glimmora_gemmoforza", "name": "Gemmoforza", "type": "Rock", "category": "special",
+         "shape": "glimgem", "fx": "glimgem", "target": "direction",
+         "power": [54, 84, 114, 144], "ratio": 0.78,
+         "cooldown": [5, 5, 5, 5], "range": 8.0, "radius": 0.35, "speed": 15,
+         "effects": {"pierce": true}},
+        {"id": "glimmora_acidobomba", "name": "Acidobomba", "type": "Poison", "category": "special",
+         "shape": "glimshard", "fx": "glimacid", "target": "direction",
+         "power": [45, 70, 95, 120], "ratio": 0.65,
+         "cooldown": [5, 5, 5, 5], "range": 8.0, "radius": 0.35, "speed": 15,
+         "effects": {"spdef_debuff": {"amount": 0, "mult": 0.8, "duration": 4.0}, "no_damage_types": ["Steel"]}}
+      ]
+    },
+    "W": {
+      "base": {"id": "glimmora_seminatossica", "name": "Semina Tossica", "type": "Poison", "category": "none",
+               "shape": "glimseed", "fx": "glimseed", "target": "point",
+               "power": [0, 0, 0, 0], "cooldown": [0.5, 0.5, 0.5, 0.5], "range": 7.0, "radius": 1.0,
+               "charges": 2, "charge_time": 8,
+               "effects": {"boom": {"power": [40, 60, 80, 100], "ratio": 0.35}}},
+      "upgrades": [
+        {"id": "glimmora_grappolo", "name": "Grappolo", "type": "Poison", "category": "none",
+         "shape": "glimseed", "fx": "glimseed", "target": "point",
+         "power": [0, 0, 0, 0], "cooldown": [0.5, 0.5, 0.5, 0.5], "range": 7.0, "radius": 1.0,
+         "charges": 2, "charge_time": 8,
+         "effects": {"boom": {"power": [40, 60, 80, 100], "ratio": 0.35}, "count": 2, "spread": 1.8}},
+        {"id": "glimmora_radiceprofonda", "name": "Radice Profonda", "type": "Poison", "category": "none",
+         "shape": "glimseed", "fx": "glimseed", "target": "point",
+         "power": [0, 0, 0, 0], "cooldown": [0.5, 0.5, 0.5, 0.5], "range": 7.0, "radius": 1.0,
+         "charges": 2, "charge_time": 8,
+         "effects": {"boom": {"power": [40, 60, 80, 100], "ratio": 0.35}, "life": 35.0, "touch_slow": 0.7}}
+      ]
+    },
+    "E": {
+      "base": {"id": "glimmora_agodifesa", "name": "Agodifesa", "type": "Grass", "category": "none",
+               "shape": "glimguard", "fx": "glimguard", "target": "self",
+               "power": [0, 0, 0, 0], "cooldown": [14, 13, 12, 11], "range": 0,
+               "effects": {"guard": 0.75, "push": 2.0}},
+      "upgrades": [
+        {"id": "glimmora_rotazionetossica", "name": "Rotazione Tossica", "type": "Poison", "category": "none",
+         "shape": "glimguard", "fx": "glimguard", "target": "self",
+         "power": [0, 0, 0, 0], "cooldown": [14, 13, 12, 11], "range": 0, "radius": 3.0,
+         "effects": {"guard": 0.75, "push": 2.0, "spin": {"radius": 3.0, "push": 2.0}}},
+        {"id": "glimmora_scambiominerale", "name": "Scambio Minerale", "type": "Rock", "category": "none",
+         "shape": "glimswap", "fx": "glimguard", "target": "point",
+         "power": [0, 0, 0, 0], "cooldown": [14, 13, 12, 11], "range": 8.0, "radius": 0.5,
+         "effects": {"guard": 0.75, "push": 2.0, "swap": 3.0}}
+      ]
+    },
+    "R": {
+      "upgrades": [
+        {"id": "glimmora_raggiometeora", "name": "Raggiometeora", "type": "Rock", "category": "special",
+         "shape": "glimbeam", "fx": "glimbeam", "target": "direction",
+         "power": [190, 285, 380], "ratio": 1.4,
+         "cooldown": [100, 90, 80], "range": 14.0, "radius": 1.0,
+         "effects": {"charge": 1.25, "spa_mult": 1.2, "spa_dur": 5.0, "refund": 0.5}},
+        {"id": "glimmora_giardinodicristallo", "name": "Giardino di Cristallo", "type": "Rock", "category": "special",
+         "shape": "glimgarden", "fx": "glimgarden", "target": "point",
+         "power": [110, 165, 220], "ratio": 0.7,
+         "cooldown": [110, 100, 90], "range": 8.0, "radius": 4.0,
+         "effects": {"count": 8, "delay": 3.0, "stun": {"duration": 1.0}}}
+      ]
+    }
+  }
+}

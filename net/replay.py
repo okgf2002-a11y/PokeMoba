@@ -35,9 +35,9 @@ from engine.vec import Vec2
 from sim import commands as C
 
 from . import validation as V
+from .roles import LANE_OF, ROLES
 
 ROOT = Path(__file__).resolve().parent.parent
-LANES = ("top", "mid", "bot")     # come net/host.py
 CHECK_EVERY = 300                 # tick tra due impronte dello stato (10 s)
 SAMPLE_EVERY = 60                 # tick minimi tra due campioni di vita del client
 CHUNK = 16000                     # byte per pacchetto R_REPLAY
@@ -81,7 +81,7 @@ def match_seed(secret: bytes, nonces: dict) -> int:
 # ======================================================================================
 def build_match(setup: dict, gen: random.Random):
     """Costruisce la partita da `setup` = {"map": indice, "units": [{team, pos, poke,
-    human, color}]}. Ritorna (world, match, sim, id delle unita' nell'ordine dato)."""
+    human, color, role}]}. Ritorna (world, match, sim, id delle unita' nell'ordine dato)."""
     from engine.content import load_map, load_pokemon_def
     from engine.florges import COLORS
     from engine.match import Match
@@ -94,7 +94,7 @@ def build_match(setup: dict, gen: random.Random):
         world = World(map_data.grid)
         match = Match(world, map_data)
         for u in setup["units"]:
-            lane, team = LANES[u["pos"] % 3], u["team"]
+            lane, team = LANE_OF[u["role"]], u["team"]
             pdef = load_pokemon_def(str(ROOT / config.ROSTER[u["poke"]]))
             pos = Vec2(*map_data.spawns[f"team{team}"]) + Vec2(0.5, 0.5) + Vec2(*offset[lane])
             p = world.spawn_pokemon(pos=pos, team=team, dex=pdef.dex, name=pdef.name,
@@ -108,10 +108,11 @@ def build_match(setup: dict, gen: random.Random):
                                     attack_fx=pdef.attack_fx,
                                     rec_items=pdef.recommended_items)
             p.radius = pdef.radius
+            p.is_jungler = u["role"] == "giungla"        # chi ha lo Smite, umano o bot
+            p.bot_support = u["role"] == "support"       # IA (anche di chi cade: standin)
             if u["human"]:
                 p.flower_color = COLORS[min(len(COLORS) - 1, u["color"])]
             ids.append(p.id)
-        match.assign_junglers()
         match.vision.update(world, 0)
         match.vision.update(world, 1)
     sim = Simulation(world, config.TICK_DT, match=match)
@@ -127,6 +128,7 @@ def halt(p) -> None:
     p.order_point = None
     p.target_id = None
     p.pending_cast = None
+    p.dozo_drop = True      # Dondozo: Tatsugiri scompare (engine/dondozo.py)
     p.stop()
 
 
@@ -247,7 +249,7 @@ def unpack(data: bytes) -> dict:
             _int(u["team"], 0, 1)
             _int(u["pos"], 0, 9)
             _int(u["color"], 0, 9)
-            if not V.valid_roster_index(u["poke"]) or not isinstance(u["human"], bool):
+            if u["role"] not in ROLES or not V.valid_roster_index(u["poke"]) or not isinstance(u["human"], bool):
                 raise ReplayError("unita' non valida")
         secret = bytes.fromhex(d["secret"])
         nonces = {_int(int(k), 0, 255): bytes.fromhex(v) for k, v in d["nonces"].items()}
@@ -334,7 +336,7 @@ def _own_command_sent(ev: Evidence, cmd, grid) -> bool:
         if isinstance(cmd, C.BuyItemCommand) and f["item_id"] != cmd.item_id:
             continue
         if isinstance(cmd, (C.RankMoveCommand, C.ChooseUpgradeCommand)):
-            if P.SLOTS_QWER[f["slot"]] != cmd.slot:
+            if P.CHOICE_SLOTS[f["slot"]] != cmd.slot:
                 continue
         if isinstance(cmd, C.ChooseUpgradeCommand) and f["index"] != cmd.index:
             continue

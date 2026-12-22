@@ -1,5 +1,5 @@
 @echo off
-REM Crea PokeMoba.exe (un unico file, senza console) in dist\PokeMoba.exe.
+REM Crea PokeVictoria.exe (un unico file, senza console) in dist\PokeVictoria.exe.
 REM Doppio clic ogni volta che vuoi un exe aggiornato da mandare in giro.
 cd /d "%~dp0"
 
@@ -25,7 +25,7 @@ python tools\build_native.py || goto :errore
 
 echo Creo l'exe, ci vuole qualche minuto...
 python -m PyInstaller --noconfirm --clean --onefile --windowed ^
-    --name PokeMoba ^
+    --name PokeVictoria ^
     --icon "%~dp0assets\ui\icon.ico" ^
     --add-data "%~dp0assets;assets" ^
     --add-data "%~dp0data;data" ^
@@ -35,14 +35,14 @@ python -m PyInstaller --noconfirm --clean --onefile --windowed ^
     --distpath dist --workpath build\pyinstaller --specpath build ^
     "%~dp0run_client.py" || goto :errore
 
-start /wait "" "%~dp0dist\PokeMoba.exe" --check-engine
+start /wait "" "%~dp0dist\PokeVictoria.exe" --check-engine
 if errorlevel 1 (
     echo L'exe non carica il motore Rust: non distribuirlo.
     goto :errore
 )
 
 echo.
-echo FATTO: %~dp0dist\PokeMoba.exe
+echo FATTO: %~dp0dist\PokeVictoria.exe
 echo Manda quel file agli amici. Nome e immagine profilo sono salvati su ogni
 echo PC in %%APPDATA%%\PokeMoba, quindi ognuno ha i suoi.
 pause

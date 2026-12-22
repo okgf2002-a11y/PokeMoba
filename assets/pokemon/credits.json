@@ -311,6 +311,37 @@
    "CHUNSOFT"
   ]
  },
+ "0293": {
+  "name": "Whismur",
+  "authors": [
+   "CHUNSOFT"
+  ]
+ },
+ "0294": {
+  "name": "Loudred",
+  "authors": [
+   "CHUNSOFT"
+  ]
+ },
+ "0295": {
+  "name": "Exploud",
+  "authors": [
+   "CHUNSOFT"
+  ]
+ },
+ "0303": {
+  "name": "Mawile",
+  "authors": [
+   "CHUNSOFT"
+  ]
+ },
+ "0303/Mega": {
+  "name": "Mega Mawile",
+  "authors": [
+   "baronessfaron"
+  ],
+  "dex": 303
+ },
  "0328": {
   "name": "Trapinch",
   "authors": [
@@ -405,6 +436,18 @@
    "CHUNSOFT"
   ]
  },
+ "0459": {
+  "name": "Snover",
+  "authors": [
+   "CHUNSOFT"
+  ]
+ },
+ "0460": {
+  "name": "Abomasnow",
+  "authors": [
+   "CHUNSOFT"
+  ]
+ },
  "0461": {
   "name": "Weavile",
   "authors": [
@@ -495,6 +538,20 @@
    "Soulja"
   ]
  },
+ "0572": {
+  "name": "Minccino",
+  "authors": [
+   "baronessfaron",
+   "powercristal"
+  ]
+ },
+ "0573": {
+  "name": "Cinccino",
+  "authors": [
+   "baronessfaron",
+   "Emmuffin"
+  ]
+ },
  "0619": {
   "name": "Mienfoo",
   "authors": [
@@ -505,6 +562,21 @@
   "name": "Mienshao",
   "authors": [
    "baronessfaron"
+  ]
+ },
+ "0636": {
+  "name": "Larvesta",
+  "authors": [
+   "baronessfaron"
+  ]
+ },
+ "0637": {
+  "name": "Volcarona",
+  "authors": [
+   "powercristal",
+   "Emmuffin",
+   "pi3.14",
+   "Soulja"
   ]
  },
  "0669": {
@@ -590,6 +662,40 @@
    "JFain"
   ]
  },
+ "0728": {
+  "name": "Popplio",
+  "authors": [
+   "◥θ┴θ◤",
+   "JFain"
+  ]
+ },
+ "0729": {
+  "name": "Brionne",
+  "authors": [
+   "◥θ┴θ◤",
+   "baronessfaron"
+  ]
+ },
+ "0730": {
+  "name": "Primarina",
+  "authors": [
+   "baronessfaron",
+   "◥θ┴θ◤",
+   "JFain"
+  ]
+ },
+ "0747": {
+  "name": "Mareanie",
+  "authors": [
+   "baronessfaron"
+  ]
+ },
+ "0748": {
+  "name": "Toxapex",
+  "authors": [
+   "baronessfaron"
+  ]
+ },
  "0782": {
   "name": "Jangmo-o",
   "authors": [
@@ -657,6 +763,26 @@
    "Soulja"
   ]
  },
+ "0885": {
+  "name": "Dreepy",
+  "authors": [
+   "Jhony-Rex",
+   "Caitemis"
+  ]
+ },
+ "0886": {
+  "name": "Drakloak",
+  "authors": [
+   "Jhony-Rex",
+   "Caitemis"
+  ]
+ },
+ "0887": {
+  "name": "Dragapult",
+  "authors": [
+   "Emmuffin"
+  ]
+ },
  "0900": {
   "name": "Kleavor",
   "authors": [
@@ -695,10 +821,64 @@
    "baronessfaron"
   ]
  },
+ "0969": {
+  "name": "Glimmet",
+  "authors": [
+   "G〜"
+  ]
+ },
+ "0970": {
+  "name": "Glimmora",
+  "authors": [
+   "G〜"
+  ]
+ },
+ "0977": {
+  "name": "Dondozo",
+  "authors": [
+   "Soulja"
+  ]
+ },
+ "0978": {
+  "name": "Tatsugiri Arricciato",
+  "authors": [
+   "Emmuffin"
+  ]
+ },
+ "0978/Afflosciato": {
+  "name": "Tatsugiri Afflosciato",
+  "authors": [
+   "Noo",
+   "baronessfaron"
+  ],
+  "dex": 978
+ },
+ "0978/Teso": {
+  "name": "Tatsugiri Teso",
+  "authors": [
+   "Noo",
+   "Emmuffin"
+  ],
+  "dex": 978
+ },
+ "0988": {
+  "name": "Slither Wing",
+  "authors": [
+   "Soulja",
+   "baronessfaron"
+  ]
+ },
  "0991": {
   "name": "Iron_Bundle",
   "authors": [
    "JFain"
+  ]
+ },
+ "0994": {
+  "name": "Iron Moth",
+  "authors": [
+   "pi3.14",
+   "Soulja"
   ]
  },
  "10100": {

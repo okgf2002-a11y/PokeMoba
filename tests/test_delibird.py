@@ -245,7 +245,8 @@ class TestDelibird(unittest.TestCase):
         self.level(8)
         self.choose("R", 0)
         self.cast("R", 0, 0)
-        self.match.mag_fields.append({"c": Vec2(self.u.pos.x, self.u.pos.y), "radius": 3.0})
+        self.match.mag_fields.append({"c": Vec2(self.u.pos.x, self.u.pos.y), "radius": 3.0,
+                                      "tag": "campo_elettrico"})
         self.tick(DT * 2)
         self.assertTrue(self.u.quark_active)
         self.assertEqual(self.u.quark_stat, "speed")

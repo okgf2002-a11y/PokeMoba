@@ -100,7 +100,7 @@
         {"id": "incineroar_darkestlariat", "name": "Darkest Lariat", "type": "Dark", "category": "physical",
          "shape": "incinlariat", "fx": "incinlariat", "target": "self",
          "power": [14, 21, 28], "ratio": 0.1,
-         "cooldown": [80, 70, 60], "range": 0, "radius": 3.0,
+         "cooldown": [80, 70, 60], "range": 0, "radius": 3.0, "onhit": 0.25,
          "effects": {"duration": 2.5, "interval": 0.166, "targets": 3, "move_mult": 0.7,
                      "sp_power": [8, 12, 16], "sp_ratio": 0.06, "proc_mult": 0.25,
                      "healcut": {"mult": 0.6, "duration": 3.0}}},

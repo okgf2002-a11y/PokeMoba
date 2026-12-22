@@ -15,7 +15,7 @@ from .online_lobby_scene import BG, DIM, GOLD, TEXT, font
 
 # (stile, testo): "h" titolo di sezione, "t" testo, "d" testo tenue, "" riga vuota
 INTRO = [
-    ("h", "PokéMoba"),
+    ("h", "PokéVictoria"),
     ("t", "MOBA amatoriale a tema Pokémon, in 2D dall'alto, scritto in Python con pygame."),
     ("d", "Mappe 3v3 e 5v5 a lane, torri, campi neutrali, oggetti, multiplayer online/LAN."),
     ("d", "Grafica della mappa, torri ed effetti disegnata via codice (pixel art)."),
@@ -38,6 +38,10 @@ OUTRO = [
     ("t", "Pokémon, nomi e personaggi (c) Nintendo / Game Freak / The Pokémon Company."),
     ("d", "Progetto amatoriale, gratuito e non ufficiale, senza scopo di lucro."),
     ("", ""),
+    ("h", "Icona e sfondo del menu"),
+    ("t", "Immagini fornite dallo sviluppatore del progetto."),
+    ("d", "I Pokémon raffigurati sono (c) Nintendo / Game Freak / Creatures / The Pokémon Company."),
+    ("", ""),
     ("h", "Musica del menu"),
     ("t", "\"Before the Gate Opens\" - brano fornito dallo sviluppatore del progetto."),
     ("d", "I diritti restano del suo autore; il file non riporta altri dati sull'autore."),
@@ -47,6 +51,10 @@ OUTRO = [
     ("d", "(Nintendo / Game Freak / Creatures)."),
     ("t", "Raccolta PokeAPI/sprites - https://github.com/PokeAPI/sprites (sprites/items)"),
     ("d", "Repository CC0 1.0; i diritti sulle immagini restano di The Pokémon Company."),
+    ("", ""),
+    ("h", "Font di menu e negozio"),
+    ("t", "Nunito Sans (c) 2016 The Nunito Sans Project Authors - SIL Open Font License 1.1"),
+    ("d", "https://github.com/Fonthausen/NunitoSans"),
     ("", ""),
     ("h", "Software"),
     ("t", "pygame (LGPL) - https://www.pygame.org/"),
@@ -70,14 +78,14 @@ def sprite_credits() -> dict:
 def credit_lines():
     lines = list(INTRO)
     for dex, c in sorted(sprite_credits().items()):
-        lines.append(("t", f"  #{int(c.get('dex', dex)):<4} {c['name']:<12} {', '.join(c['authors'])}"
+        lines.append(("t", f"#{int(c.get('dex', dex))}\t{c['name']}\t{', '.join(c['authors'])}"
                       + (f"  [{c['role']}]" if c.get("role") else "")))
     lines += SPRITES_END
     credits = A.load_credits()
     for dex, name in A.AVATARS:
         c = credits.get(f"{dex:04d}")
         if c:
-            lines.append(("t", f"  #{dex:<4} {name:<12} {', '.join(c['authors'])}"))
+            lines.append(("t", f"#{dex}\t{name}\t{', '.join(c['authors'])}"))
     return lines + OUTRO
 
 
@@ -139,7 +147,12 @@ class CreditsScene:
             if style == "h":
                 surface.blit(h.render(text, True, GOLD), (x, y))
             elif style:
-                surface.blit(t.render(text, True, TEXT if style == "t" else DIM), (x, y))
+                col = TEXT if style == "t" else DIM
+                parts = text.split("\t")   # righe autori: numero, nome, autori in colonna
+                offs = (0,) if len(parts) == 1 else (t.size("  ")[0], t.size("#00000  ")[0],
+                                                     t.size("#00000  MMMMMMMMMM")[0])
+                for part, dx in zip(parts, offs):
+                    surface.blit(t.render(part, True, col), (x + dx, y))
             y += step
         hint = t.render("rotellina / frecce: scorri      ESC: torna al menu", True, DIM)
         surface.blit(hint, (W // 2 - hint.get_width() // 2, H - hint.get_height() - 12))

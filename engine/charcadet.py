@@ -129,6 +129,7 @@ class CharcadetMixin:
                                "mtype": mv.type})
 
     def _update_shades(self, dt: float) -> None:
+        self.shades = self._tox_screen(self.shades, dt)   # cupole (linea Mareanie)
         keep = []
         for sh in self.shades:
             t = self.world.get(sh["target_id"])

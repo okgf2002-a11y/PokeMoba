@@ -63,6 +63,12 @@ def _source_sheet_name(info: AnimInfo) -> str:
 _ROOT = Path(__file__).resolve().parents[2]
 
 
+# Sprite originali fuori misura rispetto al roster: rimpiccioliti al caricamento
+# (nearest), cosi' partita, online e menu usano la stessa grandezza. Solo grafica:
+# l'ingombro in gioco (radius) non cambia.
+SPRITE_SHRINK = {"0977": 0.72}   # Dondozo: 66x57 px -> 47x41 (Archaludon e' 36x36)
+
+
 # --- Animazioni sostitutive ------------------------------------------------------
 # Se a uno sprite manca un'animazione che il gioco usa, il loader la sostituisce
 # (senza errori) e lo scrive in console, una volta per cartella:
@@ -177,6 +183,7 @@ def load_pokemon_animations(sprite_dir: str | Path,
 
     loaded: dict[str, LoadedAnim] = {}
     sheet_cache: dict[str, pygame.Surface] = {}
+    shrink = SPRITE_SHRINK.get(d.name, 1.0)
 
     for info in infos.values():
         if info.frame_width <= 0 or info.frame_height <= 0 or info.frame_count == 0:
@@ -192,6 +199,9 @@ def load_pokemon_animations(sprite_dir: str | Path,
                 continue
         sheet = sheet_cache[sheet_name]
         frames = _cut_frames(sheet, info.frame_width, info.frame_height, info.frame_count)
+        if shrink != 1.0:
+            size = (round(info.frame_width * shrink), round(info.frame_height * shrink))
+            frames = [[pygame.transform.scale(f, size) for f in row] for row in frames]
         if frames:
             loaded[info.name] = LoadedAnim(frames=frames, durations=list(info.durations),
                                          hit_frame=info.hit_frame)
@@ -239,10 +249,11 @@ def _cut_frames(sheet: pygame.Surface, fw: int, fh: int, frame_count: int) -> li
 # Forme con lo sprite in una SOTTOCARTELLA (non assets/pokemon/<dex>): dex della
 # forma -> cartella. Mega Chimecho (forma temporanea della R, engine/chimecho.py)
 # ha un dex interno (CHIME_MEGA_DEX) perche' la Megaevoluzione non ha un id suo.
-FORM_SPRITE_DIRS = {10358: "assets/pokemon/0358/Mega"}
+FORM_SPRITE_DIRS = {10358: "assets/pokemon/0358/Mega",
+                    10303: "assets/pokemon/0303/Mega"}   # Mega Mawile (engine/mawile.py)
 # Cartella della forma -> cartella dello sprite usato per la MORTE: Mega Chimecho
 # sconfitto torna allo sprite di Chimecho e ne usa la Faint.
-DEATH_BASE = {"0358/Mega": "assets/pokemon/0358"}
+DEATH_BASE = {"0358/Mega": "assets/pokemon/0358", "0303/Mega": "assets/pokemon/0303"}
 
 
 def sprite_dir_for_dex(dex: int) -> str:
@@ -258,6 +269,9 @@ _WILD_LEGEND_SPRITES = {
 }
 _ARCEUS_SPRITE = ("assets/pokemon/0493", 1.3)
 _REGI_SPRITE = ("assets/pokemon/0486", 1.5)        # custode della tana alta
+TATSU_SPRITES = {"tatsugiri_arricciato": "assets/pokemon/0978",
+                 "tatsugiri_afflosciato": "assets/pokemon/0978/Afflosciato",
+                 "tatsugiri_teso": "assets/pokemon/0978/Teso"}
 _REGI_ALLY_SPRITE = ("assets/pokemon/0486", 1.25)  # evocato con la Chiave Regi
 
 
@@ -295,7 +309,10 @@ def wild_sprite_group(unit):
     if kind == "camp":
         spr = _CAMP_SPRITES.get(getattr(unit, "species", ""))
         return [(spr[0], spr[1], 0, 0)] if spr else None
-    if getattr(unit, "minion_type", "") == "regigigas":
+    tatsu = TATSU_SPRITES.get(getattr(unit, "minion_type", ""))
+    if tatsu is not None:            # Tatsugiri fuori dalla bocca di Dondozo
+        d, sc = tatsu, 1.0
+    elif getattr(unit, "minion_type", "") == "regigigas":
         d, sc = _REGI_ALLY_SPRITE
     elif kind == "arceus":
         d, sc = _ARCEUS_SPRITE

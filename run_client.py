@@ -29,9 +29,9 @@ def check_engine() -> None:
     if problem:
         import ctypes
         ctypes.windll.user32.MessageBoxW(
-            None, f"PokéMoba non può partire: {problem}.\n\n"
-                  "Reinstalla il gioco con l'ultimo PokeMoba-Setup.exe.",
-            "PokéMoba", 0x10)
+            None, f"PokéVictoria non può partire: {problem}.\n\n"
+                  "Reinstalla il gioco con l'ultimo PokeVictoria-Setup.exe.",
+            "PokéVictoria", 0x10)
         sys.exit(1)
 
 
@@ -41,7 +41,7 @@ def main() -> None:
         # Processo delle varianti della mappa col meteo (game/terrain_variants.py).
         from game import terrain_variants
         sys.exit(terrain_variants.worker_main(sys.argv[2]))
-    parser = argparse.ArgumentParser(description="PokéMoba - client")
+    parser = argparse.ArgumentParser(description="PokéVictoria - client")
     parser.add_argument("--single", action="store_true",
                         help="avvia subito una partita in locale contro i bot")
     parser.add_argument("--map", default="data/maps/map_3v3.json")
@@ -58,6 +58,8 @@ def main() -> None:
                         default=None, help="Flabébé: colore dei fiori")
     parser.add_argument("--pietra", choices=("raichu", "alola"), default=None,
                         help="Pikachu: Pietratuono gia' usata (test: Raichu / Raichu di Alola al liv.8)")
+    parser.add_argument("--tatsugiri", choices=("arricciato", "afflosciato", "teso"), default=None,
+                        help="Dondozo: forma di Tatsugiri gia' scelta (test)")
     args = parser.parse_args()
     colore = {"rosso": "red", "giallo": "yellow", "arancione": "orange", "blu": "blue",
               "bianco": "white"}.get(args.colore)
@@ -65,6 +67,8 @@ def main() -> None:
         args.armature = "gold_wild" if args.oro == "neutrali" else "gold_minion"
     if args.pietra:   # idem: la forma della Pietratuono gia' decisa
         args.armature = "pika_stone:" + args.pietra
+    if args.tatsugiri:   # idem: la forma di Tatsugiri
+        args.armature = f"tatsugiri:{('arricciato', 'afflosciato', 'teso').index(args.tatsugiri) + 1}"
 
     from game.app import App
     if args.single:

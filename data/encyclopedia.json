@@ -242,9 +242,211 @@
         "trappoarena_lev": {"name": "Trappoarena + Levitazione (Vibrava)", "text": "Trappoarena come Trapinch. Levitazione: immune agli effetti delle zone a terra nemiche (pozze di Kyogre, schegge di Kleavor, Levitoroccia, Punte, fosse di sabbia)."},
         "spiritodeserto": {"name": "Levitazione + Spirito del Deserto (Flygon)", "text": "Levitazione come Vibrava. Dentro una sua Tempesta di Sabbia Flygon e' invisibile ai Pokemon nemici fuori dalla tempesta e a quelli dentro oltre 2 tile. Attaccare lo rende visibile per 1 secondo; il primo attacco base o mossa dopo essere sparito fa +40% di danno."}
       }
+    },
+    "minccino": {
+      "summary": "Schermagliatore on-hit a corto raggio di tipo Normale, danno fisico. Minccino diventa Cinccino al livello 8. Attacca con frustate di coda a 2,5 tile (corpo a corpo, danno senza tipo: colpiscono anche gli Spettro) e ogni colpo delle sue raffiche attiva in parte gli effetti on-hit degli oggetti.",
+      "tips": ["La Q non ti ferma: continua a camminare attorno al bersaglio mentre la raffica va a segno.", "Ogni 5 colpi a segno su Pokemon nemici corri di piu' e la E torna 1 secondo prima: alterna attacchi base e Q.", "Pelo Oleoso schiva gli attacchi base per 0,75 secondi, non le mosse: usalo contro i tiratori appena ti prendono di mira.", "Gli oggetti on-hit (Lastraferro, Velenpuntale, Fangopece, Spada Arrugginita) funzionano anche con la Q, con efficacia ridotta."],
+      "passives": {
+        "puliziamaniacale": {"name": "Pulizia Maniacale (tutta la linea)", "text": "Ogni 5 colpi a segno su Pokemon nemici (attacchi base o singoli colpi delle mosse) ottiene +15% di velocita' di movimento per 2 secondi e la ricarica di E scende di 1 secondo."},
+        "abillegame": {"name": "Pulizia Maniacale + Abillegame (Cinccino)", "text": "Pulizia Maniacale come Minccino. Abillegame: la Q colpisce 5 volte invece di 3."}
+      }
+    },
+    "mareanie": {
+      "summary": "Supporto tank di tipo Veleno/Acqua: danno basso, ma protegge gli alleati con scudi e cupole che fermano i proiettili nemici. Mareanie diventa Toxapex al livello 8. Attacca in corpo a corpo, danno fisico.",
+      "tips": [
+        "Le cupole fermano solo i proiettili che arrivano da fuori: un nemico che entra puo' tirare normalmente, e suoni, aree a terra, coni e raggi passano.",
+        "Dalla cupola tu e i tuoi alleati potete tirare fuori senza problemi: mettiti davanti al tuo tiratore e alzala.",
+        "Gli scudi di Riparo crescono con Difesa e Difesa Speciale, non con la vita: compra difese.",
+        "Tieni avvelenato chi l'alleato sta attaccando: con Spietatezza i suoi attacchi base hanno +15% di brutto colpo.",
+        "Velenoshock rende di piu' con 3 cariche: fatti attaccare in corpo a corpo o usa Marea Tossica, poi lancia.",
+        "Barriera Corallina resta dove la alzi: se ti spostano di oltre 3 tile dal centro finisce subito."
+      ],
+      "passives": {
+        "spinetossiche": {
+          "name": "Spine Tossiche (tutta la linea)",
+          "text": "Un Pokemon che lo colpisce in corpo a corpo, con un attacco base o una mossa fisica da vicino, riceve 1 carica di veleno per 4 secondi (massimo 3). Ogni carica fa danno nel tempo."
+        },
+        "spietatezza": {
+          "name": "Spine Tossiche + Spietatezza (Toxapex)",
+          "text": "Spine Tossiche come Mareanie. Spietatezza: gli attacchi base degli alleati entro 5 tile hanno +15% di brutto colpo contro i bersagli avvelenati."
+        }
+      }
+    },
+    "dondozo": {
+      "summary": "Jungler tank di tipo Acqua, danno fisico, che controlla il fiume e i mostri epici. Porta in bocca Tatsugiri (Drago/Acqua): finche' lo tiene e' piu' forte, ma puo' sputarlo per pulire un campo da solo, dare visione e colpire da lontano. Non si evolve: al livello 4 sceglie per sempre la forma di Tatsugiri, al livello 8 l'ultimate.",
+      "tips": [
+        "Lascia Tatsugiri su un campo e vai altrove: fa la meta' del tuo danno e l'oro e l'esperienza arrivano comunque a te.",
+        "Tatsugiri non attacca mai i mostri epici: li' ti conviene tenerlo in bocca per il +15% ad Attacco e difese.",
+        "Order Up fa +40% agli epici solo finche' hanno piu' del 15% della vita: per il colpo finale usa la Punizione.",
+        "Partecipa a ogni mostro epico: ogni boccone vale +3% di vita massima per sempre, fino a 5. I 4 Unown di un'ondata contano come uno.",
+        "Combatti nel fiume o sotto la pioggia: +30% di velocita'. Marea porta il fiume con te.",
+        "Richiama Tatsugiri prima che lo abbattano: da sconfitto da' 50 oro e torna solo dopo 30 secondi (20 con la forma Teso)."
+      ],
+      "passives": {
+        "comandante": {
+          "name": "Comandante, Signore del Fiume, Gran Boccone",
+          "text": "Con Tatsugiri in bocca +15% ad Attacco, Difesa e Dif. Sp. Nel fiume e sotto la pioggia +30% di velocita'. Ogni mostro epico sconfitto con la sua partecipazione da' +3% di vita massima permanente, fino a 5 volte. Dal livello 4 la forma di Tatsugiri: Arricciato +10% Attacco e campi puliti il 30% piu' in fretta; Afflosciato +10% Difesa e Dif. Sp. e Tatsugiri con +50% di vita; Teso +10% velocita' e Tatsugiri torna dopo 20 secondi invece di 30."
+        }
+      }
+    },
+    "glimmet": {
+      "summary": "Maga di controllo della zona da mid, tipo Roccia/Veleno, danno speciale. Glimmet diventa Glimmora al livello 8. Semina cristalli a terra (raggio 1 tile, 20 secondi, massimo 4 con Glimmet e 6 con Glimmora) che avvelenano e rallentano chi ci passa, poi li fa detonare a catena.",
+      "tips": ["Un cristallo si arma dopo mezzo secondo: seminalo dove il nemico deve passare, non sotto i suoi piedi.", "Una detonazione accende i tuoi cristalli entro 3 tile dopo 0,2 secondi: basta colpire il primo con la Q.", "Nella stessa catena ogni esplosione dopo la prima sullo stesso bersaglio fa il 30% del danno: 6 cristalli valgono 2,5 esplosioni, non 6.", "I gradi di W aumentano il danno delle detonazioni.", "Acciaio e Levitazione ignorano il contatto, ma non le detonazioni.", "Scacciabruma e Colpo di Scopa tolgono i cristalli senza farli detonare: non seminarli tutti insieme."],
+      "passives": {
+        "mantossina": {"name": "Mantossina (tutta la linea)", "text": "Quando subisce danno fisico da un Pokemon nemico lascia un cristallo ai piedi di chi l'ha colpita. Ricarica 5 secondi, 3 con Glimmora."},
+        "fiorituraminerale": {"name": "Mantossina + Fioritura Minerale (Glimmora)", "text": "Mantossina con ricarica di 3 secondi. Fioritura Minerale: +5% di Difesa e Dif. Sp. per ogni proprio cristallo entro 5 tile, fino a +20%."}
+      }
+    },
+    "larvesta": {
+      "summary": "Jungler mago di tipo Coleottero/Fuoco che cresce tenendo il ritmo. Larvesta diventa Volcarona al livello 8. Attacca a distanza e tutto il suo danno e' speciale. Con l'ultimate si trasforma in Slither Wing o Iron Moth per 8 secondi.",
+      "tips": [
+        "Non fermarti: ogni campo ripulito, uccisione o assist aggiunge una Brace e fa ripartire i 40 secondi.",
+        "Prima Scaglie Ardenti, poi Ronzio: il suono fa danno doppio a chi e' dentro la zona che brucia o e' gia' scottato.",
+        "Carbonella e Corpodifuoco scottano: anche senza la zona a terra il Ronzio raddoppia.",
+        "Volo Rovente supera i muri fino a 2 tile: usalo per entrare in lane da dove non ti aspettano.",
+        "Rocciacalda accende subito Slither Wing, Elettroseme accende subito Iron Moth: 12 secondi e +30% alla statistica piu' alta. Vanno bene anche il Sole globale e il Campo Elettrico di Magnezone.",
+        "Morire costa 2 Braci: con 5 Braci non inseguire oltre il necessario."
+      ],
+      "passives": {
+        "braci": {"name": "Braci (tutta la linea)", "text": "+1 Brace per ogni campo neutrale ripulito, uccisione o assist, fino a 5. Ognuna da' +4% di Att. Sp. e +2% di velocita'. Ne perde 1 ogni 40 secondi senza guadagnarne e 2 morendo. Inoltre +25% di danno ai Pokemon neutrali."},
+        "corpodifuoco": {"name": "Braci + Corpodifuoco (Volcarona)", "text": "Chi colpisce Volcarona in corpo a corpo ha il 30% di probabilita' di scottarsi, una volta ogni 6 secondi per nemico. Restano Braci e +25% di danno ai neutrali."},
+        "volcslither": {"name": "Slither Wing (Risveglio Ancestrale)", "text": "Coleottero/Lotta, danno fisico in corpo a corpo: l'Att. Sp. degli oggetti diventa Attacco. Con il Sole, globale o locale, dura 12 secondi e ha +30% di Attacco."},
+        "volcmoth": {"name": "Iron Moth (Protocollo Futuro)", "text": "Fuoco/Veleno, danno speciale, attacchi base a 6 tile. Muovendosi lascia una scia che avvelena. In un campo elettrico dura 12 secondi e ha +30% di Att. Sp."}
+      }
+    },
+    "mawile": {
+      "summary": "Supporto con la presa di tipo Acciaio/Folletto: afferra i nemici da lontano, interrompe le loro mosse e protegge gli alleati. Danno fisico medio-basso, attacchi in corpo a corpo. Non evolve: al livello 8 ha l'ultimate Fauci Serrate. Con la Mawilite (200 oro) può megaevolversi: premuta la pietra, per 10 secondi la R diventa la Megaevoluzione (8 secondi di Mega Mawile).",
+      "tips": [
+        "Mascella a Scatto prende il PRIMO nemico sulla linea, minion compresi: cerca un corridoio libero prima di lanciarla.",
+        "Prima della presa Mawile si volta per 0,4 secondi: i nemici lo vedono. Lanciala da un cespuglio o quando hanno gia' usato lo scatto.",
+        "Colpire un Pokemon con la presa toglie 3 secondi alla ricarica, anche se e' immune e non si sposta.",
+        "Chi e' stato afferrato non puo' essere afferrato di nuovo per 3 secondi, da nessuno: accordati con gli altri lottatori della squadra.",
+        "Fortino, Barriera Corallina, Individua e Agodifesa fermano la presa; muri e pilastri anche.",
+        "Premi la Mawilite poco prima dello scontro: hai 10 secondi per usare la R come Megaevoluzione, poi l'occasione si perde e la pietra resta in ricarica per 90 secondi."
+      ],
+      "passives": {
+        "falsainnocenza": {"name": "Falsa Innocenza", "text": "Dopo 5 secondi senza colpire Pokemon nemici, il prossimo colpo su un Pokemon nemico lo rallenta del 30% per 1,5 secondi e da' a Mawile uno scudo pari all'8% dei suoi HP massimi. Quando e' pronta l'icona sopra Mawile la vedono anche i nemici."}
+      }
+    },
+    "dreepy": {
+      "summary": "Tiratore fisico di tipo Drago/Spettro per la corsia bassa. Parte debole e cresce fino a fine partita: porta con sé fino a 4 Dreepy, che lo fanno attaccare più in fretta ma lo appesantiscono. Attacchi base a 6,5 tile, nessuno scatto. Si evolve in Drakloak al livello 4 e in Dragapult al livello 8.",
+      "tips": [
+        "Ogni Dreepy a bordo dà velocità d'attacco e danno, ma toglie velocità: lanciali con la Q quando devi muoverti in fretta.",
+        "I Dreepy lanciati tornano dopo 6 secondi. Se passi sopra a uno lo riprendi subito.",
+        "Senza Dreepy a bordo la Q non parte: non lanciarla due volte di fila se ti servono gli attacchi base.",
+        "Non hai scatti: tieni Spettrovento per chi ti salta addosso.",
+        "Durante Bombardamento resti fermo e qualunque controllo lo interrompe: usalo da lontano."
+      ],
+      "passives": {
+        "equipaggio": {"name": "Equipaggio", "text": "Porta fino a 1 Dreepy, che diventano 2 al livello 4, 3 all'8 e 4 al 12. Ognuno a bordo dà +10% di velocità d'attacco e +4% di danno agli attacchi base, ma -6% di velocità. Un Dreepy lanciato resta a terra dove arriva e torna dopo 6 secondi, o subito se ci passi sopra. A terra non può essere colpito."}
+      }
+    },
+    "whismur": {
+      "summary": "Tiratore fisico di tipo Normale per la corsia bassa. Lento e senza scatti, ma fortissimo a fine partita: più attacca, più alza il Volume e più fa male. Attacchi base a 6 tile, 7 con Exploud. Si evolve in Loudred al livello 4 e in Exploud al livello 8.",
+      "tips": [
+        "Non arrivare a 100 di Volume in mezzo al combattimento: resti senza voce per 2 secondi. Da 85 un avviso ti dice che sei vicino.",
+        "Usa Acuto quando il Volume è alto: lo consuma e fa molto più danno.",
+        "Tra 70 e 99 gli attacchi base colpiscono anche chi sta dietro il bersaglio: tieniti in quella fascia.",
+        "Non hai scatti: tieni Urlo per chi ti salta addosso.",
+        "Con Tubi Aperti non puoi muoverti: usalo quando nessuno può raggiungerti e premi di nuovo E per uscire."
+      ],
+      "passives": {
+        "volume": {"name": "Volume", "text": "Barra da 0 a 100 che vedono tutti. Ogni attacco base a segno dà +7. Dopo 2 secondi senza attaccare cala di 15 al secondo. Ogni punto dà +0,6% di velocità d'attacco e +0,25% di danno agli attacchi base. Da 70 gli attacchi base attraversano il bersaglio e fanno il 40% del danno ai nemici dietro, entro 3 tile. A 100 resta senza voce per 2 secondi: niente attacchi base né mosse sonore (Q, W e Ondaboato), poi il Volume torna a 0."}
+      }
+    },
+    "popplio": {
+      "summary": "Assassina maga di tipo Acqua per la corsia centrale: sceglie una vittima e la isola. Semina bolle, le richiama tutte insieme cantando e chiude con il Finale. Si evolve in Brionne al livello 4 e in Primarina (Acqua/Folletto) al livello 8.",
+      "tips": [
+        "Prepara le bolle prima di cantare: il Canto fa volare sulla vittima quelle entro 9 tile da lei.",
+        "Concentrati su un solo Pokémon: colpirne un altro azzera le Strofe.",
+        "A 3 Strofe usa un attacco base: più la vittima è ferita, più il Finale fa male.",
+        "Bolla di Scena supera i muri, ma un solo colpo di un Pokémon o di una torre la fa scoppiare.",
+        "Contro Primarina: rompi le bolle con un attacco base e stordiscila mentre canta."
+      ],
+      "passives": {
+        "spartito": {"name": "Spartito", "text": "Ogni bolla o canto a segno su un Pokémon dà 1 Strofa, massimo 3. Durano 6 secondi e ogni nuova Strofa le rinnova. Una sola vittima alla volta: colpirne un'altra azzera tutto. A 3 Strofe il prossimo attacco base sulla vittima è il Finale: danno pari al 20% degli HP che le mancano, poi le Strofe si azzerano. Uccisione o assist sulla vittima azzerano la ricarica di E."}
+      }
+    },
+    "snover": {
+      "summary": "Jungler mago da mischia di tipo Erba/Ghiaccio: resta in mezzo ai nemici con una bufera personale che li ferisce sempre di più. Attacchi base in corpo a corpo con danno speciale. Si evolve in Abomasnow al livello 8.",
+      "tips": [
+        "Resta addosso ai nemici: ogni secondo di fila nella bufera li ferisce di più.",
+        "La bufera si accende da sola quando combatti. Assorbilinfa la accende subito.",
+        "Contro il Sole la bufera è più piccola: 2 tile invece di 3.",
+        "Pulisci i campi stando in mezzo ai mostri: la bufera fa +50% ai neutrali e Assorbilinfa ti cura.",
+        "Durante Grande Inverno sei lento: avvicinati prima con Sentiero Innevato, poi lanciala."
+      ],
+      "passives": {
+        "buferapersonale": {"name": "Bufera Personale", "text": "Un'area di 3 tile lo segue mentre combatte e per 3 secondi dopo. Chi è dentro subisce danno Ghiaccio ogni secondo: +15% per ogni secondo di fila, fino a +75%. Il bonus si azzera dopo 2 secondi fuori. +50% ai Pokémon neutrali. Col Sole il raggio scende a 2 tile. Non congela e non è un meteo."}
+      }
     }
   },
   "moves": {
+    "whismur:exploud_acuto": "Carica per 0,5 secondi, poi lancia un'onda di 9 tile che attraversa nemici e muri. Consuma il Volume: +1% di danno per punto.",
+    "whismur:exploud_ecodiritorno": "Come Acuto, ma l'onda torna indietro e colpisce di nuovo con il 50% del danno.",
+    "whismur:exploud_mezzavoce": "Come Acuto, ma consuma solo metà del Volume e fa il 25% di danno in meno.",
+    "whismur:exploud_urlo": "Grido a cono di 4 tile: danno, respinge di 2 tile e rallenta del 30% per 1,5 secondi.",
+    "whismur:exploud_assordante": "Come Urlo, e per 2 secondi i nemici colpiti non possono usare scatti.",
+    "whismur:exploud_fischio": "Come Urlo, e dà +20 Volume se colpisce almeno un Pokémon nemico.",
+    "whismur:exploud_tubiaperti": "Si pianta a terra per massimo 5 secondi: +1,5 tile di portata e +15% di danno, ma non può muoversi. Premi di nuovo E per uscire in 0,4 secondi. Si può usare anche senza voce.",
+    "whismur:exploud_cassaarmonica": "Come Tubi Aperti, con +25% Difesa e Dif. Sp. mentre è piantato.",
+    "whismur:exploud_respiroprofondo": "Come Tubi Aperti, ma da piantato ogni attacco base dà 4 Volume invece di 7: puoi attaccare più a lungo.",
+    "whismur:exploud_granconcerto": "Ritrova la voce e per 6 secondi il Volume resta tra 70 e 99, quindi non può restare senza voce. Alla fine resta senza voce per 1 secondo.",
+    "whismur:exploud_ondaboato": "Carica per 1 secondo, poi un'onda circolare di 7 tile con danno molto alto, dimezzato oltre 4 tile. Consuma il Volume: +1% di danno per punto. Qualunque controllo la interrompe.",
+    "popplio:primarina_bolla": "Una bolla vola fino a 6 tile e resta sospesa per 8 secondi, massimo 3. Scoppia sul primo nemico che tocca. Un attacco base nemico la elimina.",
+    "popplio:primarina_bolladensa": "Una bolla vola fino a 6 tile e resta sospesa per 8 secondi, massimo 3. Scoppia sul primo nemico che tocca. Un attacco base nemico la elimina. Rallenta del 35% per 1,5 secondi.",
+    "popplio:primarina_bollegemelle": "Come Bolla, ma ne lancia 2 alla volta: ognuna fa il 60% del danno.",
+    "popplio:primarina_canto": "Sceglie un nemico entro 6 tile e canta per 1,5 secondi: può muoversi, ma non attaccare. Alla fine lo colpisce e le sue bolle entro 9 tile da lui gli volano addosso. Uno stordimento interrompe il canto.",
+    "popplio:primarina_ninnananna": "Come Canto. Se arrivano almeno 3 bolle, la vittima si addormenta per 1 secondo.",
+    "popplio:primarina_acutofinale": "Come Canto, ma l'ultima bolla ad arrivare fa danno doppio.",
+    "popplio:primarina_bolladiscena": "Entra in una bolla per 2,5 secondi: +40% velocità, supera i muri ed è invisibile oltre 4 tile. Un danno da Pokémon o torre la fa scoppiare. Premi di nuovo E per uscire prima.",
+    "popplio:primarina_entrataasorpresa": "Come Bolla di Scena. Il primo colpo entro 4 secondi dall'uscita dà 2 Strofe.",
+    "popplio:primarina_doppiosipario": "Come Bolla di Scena. Può rientrarvi una volta entro 4 secondi dall'uscita, anche se è scoppiata.",
+    "popplio:primarina_assolo": "Racchiude un Pokémon nemico entro 5 tile per 2,5 secondi. Può muoversi e combattere, ma non riceve cure né scudi e i suoi alleati non lo vedono.",
+    "popplio:primarina_granfinale": "5 bolle le orbitano intorno per 5 secondi. Canto le lancia tutte sulla vittima, insieme a quelle sospese.",
+    "snover:abomasnow_semebomba": "Lancia un seme fino a 6 tile: esplode dopo 0,5 secondi in un'area di 2 tile.",
+    "snover:abomasnow_radicigelate": "Come Semebomba, e immobilizza per 1 secondo chi si trova al centro.",
+    "snover:abomasnow_semedoppio": "Come Semebomba, ma esplode una seconda volta dopo 1 secondo con il 60% del danno.",
+    "snover:abomasnow_assorbilinfa": "Accende la bufera e colpisce tutti i nemici dentro. Cura del 30% del danno inflitto (la metà su minion e neutrali).",
+    "snover:abomasnow_linfaprofonda": "Come Assorbilinfa, ma sui Pokémon nemici la cura sale al 45% del danno.",
+    "snover:abomasnow_corteccia": "Come Assorbilinfa, e dà +25% Difesa per 3 secondi.",
+    "snover:abomasnow_sentieroinnevato": "+35% velocità per 4 secondi. Lascia una scia di neve che rallenta i nemici del 25%.",
+    "snover:abomasnow_pistacomune": "Come Sentiero Innevato, e la scia dà +20% velocità agli alleati.",
+    "snover:abomasnow_pugnogelo": "Come Sentiero Innevato, e il prossimo attacco base entro 6 secondi stordisce per 0,75 secondi.",
+    "snover:abomasnow_grandeinverno": "Per 8 secondi la bufera cresce fino a 6 tile (4 col Sole), rallenta del 20% i Pokémon nemici e il bonus di danno arriva a +120%. Abomasnow ha +30% Difesa e Dif. Sp., subisce rallentamenti dimezzati, ma ha -30% velocità e la E dà solo +15%.",
+    "snover:abomasnow_velaurora": "Per 5 secondi Abomasnow e gli alleati dentro la bufera subiscono il 45% di danni in meno.",
+    "dreepy:dragapult_dragofrecce": "Lancia fino a 2 Dreepy in linea per 9 tile: ognuno colpisce il primo nemico. Senza Dreepy a bordo non parte.",
+    "dreepy:dragapult_doppiobersaglio": "Come Dragofrecce, ma dopo il primo colpo il secondo Dreepy insegue un altro nemico entro 3 tile, se c'è.",
+    "dreepy:dragapult_colpoconcentrato": "Come Dragofrecce, con +30% di danno, e il secondo Dreepy insegue il nemico colpito dal primo.",
+    "dreepy:dragapult_spettrovento": "Vento a cono di 4 tile: danno, e i nemici vengono respinti di 2 tile.",
+    "dreepy:dragapult_brivido": "Come Spettrovento, e rallenta del 35% per 2 secondi.",
+    "dreepy:dragapult_richiamo": "Come Spettrovento, e i Dreepy a terra tornano subito a bordo ferendo i nemici che attraversano.",
+    "dreepy:dragapult_intangibile": "Per 1 secondo attraversa le unità e schiva gli attacchi base. Le mosse e i colpi delle torri lo colpiscono comunque.",
+    "dreepy:dragapult_corpochiaro": "Come Intangibile, e toglie i rallentamenti e ne rende immune per 2 secondi.",
+    "dreepy:dragapult_cacciaspettrale": "Come Intangibile, e i 3 attacchi base successivi arrivano 1 tile più lontano.",
+    "dreepy:dragapult_stormo": "Per 6 secondi ogni terzo attacco base lancia anche un Dreepy extra: danno pari al 50% dell'Attacco, e attiva al 35% gli effetti on-hit degli oggetti. Non consuma l'Equipaggio.",
+    "dreepy:dragapult_bombardamento": "In 2 secondi 4 Dreepy cadono uno dopo l'altro su un'area di 3 tile, fino a 13 tile di distanza. I nemici vedono l'area. Dragapult resta fermo e i controlli lo interrompono. Non consuma l'Equipaggio.",
+    "mawile:mawile_mascellascatto": "Mawile si volta per 0,4 secondi, poi lancia la mascella in linea per 8 tile. Il primo nemico colpito, minion compresi, subisce danno e viene tirato di 5 tile. Ricarica 16 secondi, 3 in meno se colpisce un Pokemon. Da Mega Mawile lancia due mascelle a V: se afferrano due nemici diversi li fanno scontrare e li stordiscono per 0,75 secondi.",
+    "mawile:mawile_morsa": "Come Mascella a Scatto, e alla fine il nemico resta immobilizzato per 0,75 secondi.",
+    "mawile:mawile_lancioallespalle": "Come Mascella a Scatto. Entro 1 secondo dalla presa puoi riattivarla: il nemico viene scagliato di 3 tile nella direzione scelta.",
+    "mawile:mawile_falselacrime": "Un nemico entro 5 tile perde il 20% di Dif. Sp. per 4 secondi. Senza un bersaglio non parte.",
+    "mawile:mawile_piantocontagioso": "Come Falselacrime, ma vale per tutti i nemici entro 2 tile dal bersaglio.",
+    "mawile:mawile_lacrimedicoccodrillo": "Un nemico entro 5 tile perde il 20% di Difesa per 4 secondi, e il prossimo attacco di un alleato su di lui fa +10% di danno.",
+    "mawile:mawile_metaltestata": "Scatto di 3 tile che si ferma sul primo Pokemon: danno, interrompe le mosse in caricamento e stordisce per 0,5 secondi.",
+    "mawile:mawile_soccorso": "Mirando un alleato entro 6 tile Mawile scatta da lui e da' uno scudo a entrambi per 3 secondi. Altrimenti e' una normale Metaltestata di 3 tile.",
+    "mawile:mawile_sbigoattacco": "Come Metaltestata ma di tipo Buio e lunga 5 tile. Danno doppio se il bersaglio sta usando una mossa: la sta caricando, o l'ha lanciata da meno di mezzo secondo.",
+    "mawile:mawile_fauciserrate": "Afferra un Pokemon nemico entro 2 tile per 1,5 secondi: danno, e non puo' fare nulla. Intanto Mawile cammina al 60% della velocita' trascinandolo, e puo' usare solo Falselacrime. Finisce se Mawile viene stordita. Nei 10 secondi dopo aver premuto la Mawilite la R diventa invece la Megaevoluzione: per 8 secondi Mawile è Mega Mawile (statistiche più alte, stessa percentuale di HP), la ricarica della Q si azzera, la Q lancia due mascelle a V e gli attacchi base fanno +50% di danno; alla fine (o se viene sconfitta) torna Mawile.",
+    "larvesta:volcarona_scaglieardenti": "Ventaglio di scaglie infuocate di 5 tile: danno subito, e il terreno brucia per 3 secondi facendo danno ogni mezzo secondo. La zona non scotta, ma raddoppia il Ronzio.",
+    "larvesta:volcarona_ondatadibrace": "Come Scaglie Ardenti, ma il ventaglio arriva a 7 tile e la zona dura 2 secondi.",
+    "larvesta:volcarona_nidodifuoco": "Come Scaglie Ardenti, ma la zona dura 5 secondi e tutta la mossa fa +50% di danno ai Pokemon neutrali.",
+    "larvesta:volcarona_ronzio": "Onda sonora di 6 tile. Danno doppio ai nemici scottati o dentro una zona che brucia. Il suono passa le cupole.",
+    "larvesta:volcarona_ecovibrante": "Come Ronzio, e riduce del 20% la Dif. Sp. dei colpiti per 4 secondi.",
+    "larvesta:volcarona_assorbilinfa": "Come Ronzio, e cura del 30% del danno inflitto.",
+    "larvesta:volcarona_volorovente": "Scatto di 4 tile che puo' superare muri spessi fino a 2 tile.",
+    "larvesta:volcarona_eledanza": "Come Volo Rovente, e dopo lo scatto +20% di Att. Sp., Dif. Sp. e velocita' per 4 secondi.",
+    "larvesta:volcarona_sciadicenere": "Come Volo Rovente, ma lascia cenere sul percorso per 3 secondi: chi la attraversa e' rallentato del 30%.",
+    "larvesta:volcarona_risveglioancestrale": "Per 8 secondi diventa Slither Wing (Coleottero/Lotta), fisico e in corpo a corpo. Gli HP restano in percentuale, gradi e Braci restano. Q Tripla Ala: tre colpi, il terzo lancia in aria per 0,5 secondi. W Sanguisuga: cura del 40% del danno. E Balzo Ancestrale: salta su un nemico entro 5 tile. Con il Sole dura 12 secondi e ha +30% di Attacco.",
+    "larvesta:volcarona_protocollofuturo": "Per 8 secondi diventa Iron Moth (Fuoco/Veleno), con attacchi a 6 tile e una scia che avvelena. Gli HP restano in percentuale, gradi e Braci restano. Q Raggio Termico: 9 tile, attraversa i nemici. W Fangonda: esplosione di 2 tile, -30% di Dif. Sp. per 3 secondi. E Propulsori: 2 scatti di 3 tile. In un campo elettrico dura 12 secondi e ha +30% di Att. Sp.",
     "charcadet:armorcannon": "Armarouge si ferma per mezzo secondo a caricare, poi spara una grossa palla di fuoco a lunghissima gittata che esplode sul primo nemico colpito. Il prezzo è l'esposizione: dopo il tiro Difesa e Dif. Sp. di Armarouge calano del 20% per 4 secondi.",
     "charcadet:bitterblade": "Fendente spettrale a ventaglio davanti a Ceruledge. Colpisce tutti i nemici nel cono e lo cura della metà del danno inflitto: più nemici prende, più si cura.",
     "charcadet:calmmind": "Charcadet si concentra: per 5 secondi Att. Sp. e Dif. Sp. aumentano del 15%.",
@@ -342,6 +544,50 @@
     "jangmoo:kommoo_drainpunch": "Pugno ravvicinato su un solo nemico: Kommo-o si cura della meta' del danno inflitto.",
     "jangmoo:kommoo_skyuppercut": "Montante ravvicinato su un solo nemico, lanciato in aria per 0,75 secondi. Colpisce anche chi e' in volo o non bersagliabile perche' in aria (Volo di Charizard, Taxi Volante di Corviknight, Rimbalzo, salti sui muri) e lo riporta a terra, interrompendo il volo.",
     "jangmoo:kommoo_warriorarena": "Sceglie un Pokemon nemico entro 5 tile e crea un anello di muri di raggio 4, a meta' strada tra i due, per 4 secondi. Nessuno entra ne' esce: scatti, teletrasporti e richiami si fermano contro il muro. Durante l'Arena il Codice del Guerriero e' sempre in Duello.",
+    "minccino:cinccino_spazzasberla": "Raffica di schiaffi di coda su un nemico entro 3 tile, distribuita in 0,6 secondi: 3 colpi, 5 con Cinccino. Puo' muoversi mentre colpisce; la raffica si ferma se viene immobilizzato o se il bersaglio si allontana troppo. Efficacia on-hit di ogni colpo: 35%.",
+    "minccino:cinccino_semitraglia": "Come Spazzasberla ma da 5 tile: spara 3 semi (5 con Cinccino) che inseguono il bersaglio, di tipo Erba. Efficacia on-hit di ogni colpo: 35%.",
+    "minccino:cinccino_cadutamassi": "Come Spazzasberla ma da 4 tile e di tipo Roccia: ogni masso danneggia anche i nemici entro 1 tile dal bersaglio (50% del danno, senza effetti on-hit). Efficacia on-hit di ogni colpo: 35%.",
+    "minccino:cinccino_solletico": "Fa il solletico a un nemico entro 4 tile: -15% di Attacco e Difesa per 3 secondi. Non fa danno.",
+    "minccino:cinccino_puntodebole": "Come Solletico, e in piu' i prossimi 3 attacchi base su quel bersaglio (entro 6 secondi) hanno +40% di velocita' d'attacco.",
+    "minccino:cinccino_colpodiscopa": "Come Solletico, e in piu' toglie a Cinccino tutti gli stati alterati e spazza via le zone a terra nemiche entro 3 tile (non le ultimate). Si puo' usare anche senza un bersaglio.",
+    "minccino:cinccino_pelooleoso": "Scatto di 4 tile. Per 0,75 secondi schiva gli attacchi base di Pokemon, minion e neutrali (non le mosse ne' le torri).",
+    "minccino:cinccino_doppialucidata": "Pelo Oleoso con 2 cariche, ognuna con la sua ricarica.",
+    "minccino:cinccino_scivolata": "Pelo Oleoso che attraversa i nemici e applica a ognuno, una volta, gli effetti on-hit degli oggetti (efficacia 50%).",
+    "minccino:cinccino_codafrenetica": "Per 6 secondi +25% di velocita' d'attacco e ogni attacco base colpisce una seconda volta, con il 40% del danno ed efficacia on-hit del 50%.",
+    "minccino:cinccino_grandipulizie": "Rotea la coda per 2 secondi muovendosi al 70% della velocita': 5 colpi a ogni nemico entro 3 tile, con efficacia on-hit del 25%. Nel frattempo non attacca e non usa altre mosse; se viene immobilizzato si interrompe.",
+    "mareanie:toxapex_aculeo": "Aculeo velenoso che vola per 7 tile e colpisce il primo nemico: danno, 1 carica di veleno e rallentamento del 25% per 1,5 secondi.",
+    "mareanie:toxapex_velenoshock": "Come Aculeo, ma consuma le cariche di veleno del bersaglio: +30% di danno per carica. Poi lascia 1 carica nuova.",
+    "mareanie:toxapex_tenaglia": "Portata 4 tile. Immobilizza il primo nemico colpito per 1 secondo e lascia 1 carica di veleno. Non rallenta.",
+    "mareanie:toxapex_riparo": "Si sposta accanto a un alleato entro 6 tile: entrambi ricevono uno scudo per 3 secondi, che cresce con Difesa e Dif. Sp. Senza alleati vicini non parte; non si usa durante Fortino.",
+    "mareanie:toxapex_corazzacondivisa": "Come Riparo, e per 3 secondi l'alleato riceve anche il 20% della Difesa e della Dif. Sp. di Toxapex.",
+    "mareanie:toxapex_acquecalme": "Come Riparo, e toglie all'alleato rallentamenti e veleno.",
+    "mareanie:toxapex_fortino": "Cupola di 2,5 tile per 2 secondi: ferma i proiettili nemici che arrivano da fuori. Chi ne attraversa il bordo riceve 1 carica di veleno. Toxapex resta fermo, ma puo' attaccare. Suoni, aree a terra, coni e raggi passano.",
+    "mareanie:toxapex_cupolamobile": "Come Fortino, ma Toxapex puo' muoversi al 50% della velocita' e la cupola lo segue.",
+    "mareanie:toxapex_murodispine": "Come Fortino, e chi entra e' respinto di 2 tile, una volta per cupola.",
+    "mareanie:toxapex_barrieracorallina": "Cupola ferma di 5 tile per 4 secondi: ferma i proiettili nemici e gli alleati dentro subiscono il 20% di danni in meno. Finisce se Toxapex si trova a oltre 3 tile dal centro.",
+    "mareanie:toxapex_mareatossica": "Onda che si allarga fino a 6 tile: danno, 3 cariche di veleno e cure ridotte del 40% per 5 secondi.",
+    "dondozo:dondozo_surf": "Onda larga 4 tile che avanza di 6 e attraversa i muri: danneggia i nemici e li spinge di 3 tile verso il lato piu' vicino. Dondozo resta fermo. Gli alleati toccati hanno +20% di velocita' per 2 secondi. I mostri epici non si spostano.",
+    "dondozo:dondozo_inzuppata": "Come Surf, e i Pokemon nemici colpiti diventano di tipo Acqua per 4 secondi.",
+    "dondozo:dondozo_risacca": "Come Surf, ma dopo 1 secondo l'onda torna indietro e trascina i nemici di 3 tile verso Dondozo. Il ritorno non fa danno.",
+    "dondozo:dondozo_orderup": "Colpo ravvicinato: +40% di danno ai mostri epici, ma il bonus non li porta mai sotto il 15% della vita. Con Tatsugiri in bocca da' +15% per 4 secondi alla statistica della sua forma: Attacco (Arricciato o prima del livello 4), Difesa e Dif. Sp. (Afflosciato), velocita' (Teso).",
+    "dondozo:dondozo_porzionedoppia": "Come Order Up, ma colpisce tutti i nemici in un arco davanti a se' e fa +25% di danno.",
+    "dondozo:dondozo_serviziolento": "Come Order Up, ma il bonus dura 7 secondi e cura il 6% della vita massima. Serve Tatsugiri in bocca.",
+    "dondozo:dondozo_comanda": "Sputa Tatsugiri entro 7 tile: danno e rallentamento del 25% dove atterra. Resta entro 4 tile da quel punto e attacca a distanza il campo, il minion o il Pokemon nemico piu' vicino, mai i mostri epici. Riattivandola torna in bocca da qualsiasi distanza dopo 1,5 secondi, 3 se sta subendo danni.",
+    "dondozo:dondozo_gusciolucido": "Come Comanda, e Tatsugiri esce con uno scudo pari al 40% della sua vita.",
+    "dondozo:dondozo_rientrogustoso": "Come Comanda, e quando Tatsugiri rientra Dondozo si cura dell'8% della vita massima.",
+    "dondozo:dondozo_marea": "Per 6 secondi allaga un'area di 7 tile che segue Dondozo. Conta come fiume; i nemici sono rallentati del 25% e le mosse Acqua degli alleati fanno +20% di danno.",
+    "dondozo:dondozo_maledizione": "Per 8 secondi -40% di velocita', +40% ad Attacco e Difesa, non puo' essere spostato e gli stordimenti durano la meta'.",
+    "glimmet:glimmora_scheggia": "Scheggia di cristallo che vola per 8 tile e colpisce il primo nemico. Il primo dei tuoi cristalli che tocca detona: danno Roccia entro 2 tile, e dopo 0,2 secondi detonano anche i tuoi cristalli entro 3 tile.",
+    "glimmet:glimmora_gemmoforza": "Come Scheggia, ma attraversa i nemici e fa detonare tutti i tuoi cristalli sul percorso (contano come una sola catena). Danno +20%.",
+    "glimmet:glimmora_acidobomba": "Come Scheggia, ma di tipo Veleno: chi viene colpito perde il 20% della Dif. Sp. per 4 secondi. La riduzione vale anche sui Pokemon Acciaio, che pero' non subiscono il danno.",
+    "glimmet:glimmora_seminatossica": "Pianta un cristallo entro 7 tile. 2 cariche, 8 secondi ciascuna. Chi ci passa sopra e' avvelenato per 2 secondi e rallentato del 15%. I gradi di questa mossa aumentano il danno di tutte le detonazioni.",
+    "glimmet:glimmora_grappolo": "Come Semina Tossica, ma ogni carica pianta 2 cristalli vicini: colpirne uno li fa detonare entrambi.",
+    "glimmet:glimmora_radiceprofonda": "Come Semina Tossica, ma tutti i tuoi nuovi cristalli durano 35 secondi e rallentano del 30%.",
+    "glimmet:glimmora_agodifesa": "Per 0,75 secondi non subisce danni ma resta ferma (stordimenti e altri controlli passano comunque). Chi la colpisce in corpo a corpo e' avvelenato e respinto di 2 tile.",
+    "glimmet:glimmora_rotazionetossica": "Come Agodifesa, e alla fine respinge di 2 tile tutti i nemici entro 3 tile e si toglie rallentamenti, paralisi, stordimenti e congelamento.",
+    "glimmet:glimmora_scambiominerale": "Come Agodifesa. Riattivandola entro 3 secondi dal lancio si teletrasporta sul tuo cristallo piu' vicino al cursore, entro 8 tile, e lo consuma senza farlo detonare.",
+    "glimmet:glimmora_raggiometeora": "Si ferma e carica per 1,25 secondi (i nemici vedono la traiettoria), guadagnando +20% di Att. Sp. per 5 secondi, poi spara un raggio di 14 tile che attraversa nemici e muri e fa detonare ogni tuo cristallo toccato. Se la carica viene interrotta torna meta' della ricarica.",
+    "glimmet:glimmora_giardinodicristallo": "Fa crescere 8 cristalli in cerchio (raggio 4 tile) entro 8 tile, oltre al limite normale. Dopo 3 secondi detonano tutti insieme e stordiscono per 1 secondo i nemici entro 2 tile da un cristallo: chi resta proprio al centro del cerchio non viene toccato.",
     "trapinch:flygon_sandpit": "Piazza una fossa di sabbia (raggio 1 tile) entro 5 tile: si arma dopo 1 secondo (0,5 dal livello 4) e dura 45 secondi. Nei cespugli e' invisibile ai nemici. Quando un Pokemon nemico ci entra si attiva per 2 secondi: chi e' dentro e' rallentato del 40% e trascinato verso il centro, poi la fossa sparisce. Massimo 3 fosse con Trapinch, 2 con Vibrava: oltre il limite sparisce la piu' vecchia. I minion non la attivano.",
     "trapinch:flygon_earthpower": "Sceglie un punto entro 7 tile: dopo mezzo secondo il terreno erutta (raggio 1 tile), con danno Terra speciale e rallentamento del 30% per 1,5 secondi. Non colpisce i Pokemon di tipo Volante.",
     "trapinch:flygon_bite": "Morso ravvicinato su un solo nemico. Contro un nemico dentro una fossa attiva fa danno doppio e lo stordisce per 0,75 secondi.",

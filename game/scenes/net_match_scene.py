@@ -10,16 +10,18 @@ from pathlib import Path
 import pygame
 
 import config
-from engine import moves as moves_mod, skills
+from engine import moves as moves_mod, paradox, skills
 from engine.content import load_map, load_pokemon_def
 from engine.entities import Pokemon, Structure, Unit
 from engine.items import ItemCatalog
 from engine.jungle import CODE_WEATHER, WEATHER_NAMES, apply_weather
 from engine.vec import Vec2
 from engine.vision import VisionSystem
+from engine.evolution import FORM_SLOT
+from net.protocol import CHOICE_SLOTS
 from net.validation import allowed_map, valid_roster_index
 
-from .. import hud, mag_fx, pika_fx, scy_fx
+from .. import chime_fx, dozo_fx, expl_fx, hud, mag_fx, maw_fx, pika_fx, scy_fx, volc_fx
 from ..camera import Camera
 from ..fx import type_color
 from .. import keybinds, match_ui, target_pick
@@ -152,10 +154,11 @@ class NetMatchScene(MatchMenuMixin):
             elif ev.type == pygame.KEYDOWN and ev.key == keybinds.key("vision"):
                 if hasattr(self.client, "send_vision"):    # la vecchia LAN non ce l'ha
                     self.client.send_vision(*self._tile(pygame.mouse.get_pos()))
-            elif ev.type == pygame.KEYDOWN and ev.key in (pygame.K_1, pygame.K_2) \
-                    and self._pending() and self._near_base():
+            elif ev.type == pygame.KEYDOWN and ev.key in (pygame.K_1, pygame.K_2, pygame.K_3) \
+                    and self._pending() and self._near_base() \
+                    and (ev.key != pygame.K_3 or CHOICE_SLOTS[self._pending()[0]] == FORM_SLOT):
                 slot = self._pending()[0]
-                self.client.send_choose(slot, 0 if ev.key == pygame.K_1 else 1)
+                self.client.send_choose(slot, {pygame.K_1: 0, pygame.K_2: 1, pygame.K_3: 2}[ev.key])
             elif ev.type == pygame.KEYDOWN and ev.key in ITEM_KEYS:
                 if hasattr(self.client, "send_use_item"):  # oggetto attivabile dello slot
                     self.client.send_use_item(ITEM_KEYS[ev.key],
@@ -241,6 +244,7 @@ class NetMatchScene(MatchMenuMixin):
             for e in self.pdef.evolutions or ():
                 if e.get("dex") is not None and int(e["dex"]) == dex:
                     reach = e.get("attack_range", reach)
+            reach = paradox.form_data(dex).get("attack_range", reach)
             reach = float(reach) + me.radius
         return me.pos, reach
 
@@ -341,7 +345,7 @@ class NetMatchScene(MatchMenuMixin):
         if not h:
             return []
         bits = h["pending"]
-        return [i for i in range(4) if bits & (1 << i)]
+        return [i for i in range(len(CHOICE_SLOTS)) if bits & (1 << i)]
 
     def _slot_castable(self, slot):
         h = self.world.hud
@@ -450,7 +454,9 @@ class NetMatchScene(MatchMenuMixin):
                                    hold=hold, rain=getattr(me, "arch_rain", False),
                                    ammo=getattr(me, "ammo", "Water"),
                                    queue=getattr(me, "deli_queue", None),
-                                   body=me.radius, mega=getattr(me, "chime_armed", False))
+                                   storm=getattr(me, "abo_radius", 0.0),
+                                   body=me.radius, mega=getattr(me, "chime_armed", False),
+                                   maw=maw_fx.aim_state(me, self.world.match_time))
 
     def _my_path(self, me):
         """Percorso di movimento del proprio Pokémon (la scena online lo ha)."""
@@ -489,10 +495,13 @@ class NetMatchScene(MatchMenuMixin):
         for e in self.pdef.evolutions or ():
             if e.get("dex") is not None and int(e["dex"]) == dex:
                 return e.get("name") or self.pdef.name, e.get("sprite_dir") or self.pdef.sprite_dir
-        if dex == 991:   # Delibird nella forma Ferrosacco (Paradosso Futuro)
-            return "Ferrosacco", "assets/pokemon/0991"
+        fd = paradox.form_data(dex)   # Ferrosacco, Slither Wing, Iron Moth
+        if fd:
+            return fd["name"], fd["sprite_dir"]
         if dex == 10358:   # Chimecho nella forma Mega Chimecho (Megaevoluzione)
             return "Mega Chimecho", sprite_dir_for_dex(dex)
+        if dex == maw_fx.MEGA_DEX:
+            return "Mega Mawile", sprite_dir_for_dex(dex)
         return self.pdef.name, self.pdef.sprite_dir
 
     def _player_view(self, h, me) -> hud.PlayerView:
@@ -542,6 +551,7 @@ class NetMatchScene(MatchMenuMixin):
                     ("Abilità", f"x{float(abil):.2f}", "")]
         role, types = self.pdef.role, self.pdef.types
         dex = getattr(me, "dex", None)
+        types = paradox.form_data(dex).get("types", types)
         for e in self.pdef.evolutions or ():   # ruolo e tipi della forma attuale
             if e.get("dex") is not None and int(e["dex"]) == dex:
                 role, types = e.get("role") or role, e.get("types") or types
@@ -555,6 +565,18 @@ class NetMatchScene(MatchMenuMixin):
         le forme con mosse proprie (es. la R di Eevee o Charcadet) restano
         "bloccate" nell'HUD online anche dopo lo sblocco."""
         dex = getattr(self.world.get(self.your_id), "dex", None)
+        # Forme paradosso: le loro mosse finché durano, poi quelle di prima.
+        fd = paradox.form_data(dex)
+        if fd:
+            if getattr(self, "_paradox_dex", None) != dex:
+                self._paradox_dex = dex
+                new = moves_mod.build_moveset({s: {"base": d} for s, d in fd["moves"].items()})
+                self._paradox_kept = {s: self.disp_moveset.get(s) for s in new}
+                self.disp_moveset.update(new)
+            return
+        if getattr(self, "_paradox_dex", None) is not None and dex is not None:
+            self._paradox_dex = None
+            self.disp_moveset.update({s: ms for s, ms in self._paradox_kept.items() if ms})
         for e in self.pdef.evolutions or ():
             if e.get("moves") and e.get("dex") is not None and int(e["dex"]) == dex:
                 if dex != getattr(self, "_moves_dex", None):
@@ -564,7 +586,7 @@ class NetMatchScene(MatchMenuMixin):
 
     def _slot_views(self, h) -> list:
         self._sync_moveset()
-        pend = {["Q", "W", "E", "R"][i] for i in self._pending()}
+        pend = {CHOICE_SLOTS[i] for i in self._pending()}
         charges = self._me_vis().get("charges", {})
         out = []
         for sl in ("Q", "W", "E", "R"):
@@ -576,6 +598,9 @@ class NetMatchScene(MatchMenuMixin):
                              can_rank=(h["points"] > 0 and skills.rank_allowed(
                                  sl, s["rank"], maxr, h["level"])),
                              evolvable=sl in pend and ms is not None and bool(ms.upgrades))
+            if sl == "R":   # Chimechite premuta: bordo-miccia della Megaevoluzione
+                v.now = self.world.match_time
+                v.fuse = chime_fx.mega_window(self.world.get(self.your_id), v.now)
             if mv is not None:
                 v.name, v.mtype = mv.name, mv.type
                 ch = charges.get(sl)
@@ -585,6 +610,8 @@ class NetMatchScene(MatchMenuMixin):
                 elif s["rank"] > 0 and s["cd"] > 0:
                     v.cd_left = s["cd"]
                     v.cd_frac = s["cd"] / max(0.1, mv.cooldown_at(s["rank"]))
+                if expl_fx.voiceless(self.world.get(self.your_id), mv, self.world.match_time):
+                    v.locked = "Muto"              # Senza Voce (Exploud)
             else:
                 v.can_rank = False
                 v.locked = ("Liv. 8" if h["level"] < 8
@@ -622,18 +649,20 @@ class NetMatchScene(MatchMenuMixin):
         hud.draw_top(surface, self._match_view(h), getattr(self, "fps", None))
         hud.text(surface, self.HELP, (8, 6), 12, hud.DIM)
         icon = lambda iid, size: self.shop._icon(self.item_catalog, iid, size, font)
-        self._bar = hud.draw_bar(surface, self._player_view(h, me), self._slot_views(h),
+        self._views = self._slot_views(h)
+        self._bar = hud.draw_bar(surface, self._player_view(h, me), self._views,
                                  type_color, icon, right_limit=right)
         # Popup delle evoluzioni: clic su una riga, o 1/2 per la prima in coda.
         self._choice_rects = []
-        pend = [["Q", "W", "E", "R"][i] for i in self._pending()]
-        pend = [sl for sl in pend if self.disp_moveset.get(sl) and self.disp_moveset[sl].upgrades]
+        pend = [CHOICE_SLOTS[i] for i in self._pending()]
+        pend = [sl for sl in pend if sl == FORM_SLOT
+                or (self.disp_moveset.get(sl) and self.disp_moveset[sl].upgrades)]
         if pend:
             near = self._near_base()
             pika = self._pika_view()   # linea Pichu: stile dell'ultimate con le 3 forme
-            sizes = [pika_fx.choice_size(pika) if (pika is not None and sl == "R")
+            sizes = [dozo_fx.CHOICE_SIZE if sl == FORM_SLOT else pika_fx.choice_size(pika) if (pika is not None and sl == "R")
                      else hud.choice_size(sl, self.disp_moveset[sl].upgrades[:2]) for sl in pend]
-            anchors = [self._bar.slot_rects[sl].centerx for sl in pend]
+            anchors = [self._bar.slot_rects["R" if sl == FORM_SLOT else sl].centerx for sl in pend]
             bottom = self._bar.rect.y - (30 if h["points"] > 0 else 8)
             for k, (sl, r) in enumerate(zip(pend, hud.layout_popups(sizes, anchors, bottom,
                                                                       right))):
@@ -643,12 +672,14 @@ class NetMatchScene(MatchMenuMixin):
                     title, col = f"Evolvi {sl} - clic o 1/2", hud.GOLD
                 else:
                     title, col = f"Evolvi {sl} - clic", hud.GOLD
-                if pika is not None and sl == "R":
+                if sl == FORM_SLOT:   # forma di Tatsugiri (Dondozo, liv.4)
+                    rows = dozo_fx.draw_form_choice(surface, r, near, k == 0, hud)
+                elif pika is not None and sl == "R":
                     rows = pika_fx.draw_style_choice(surface, r, pika, near, type_color, hud)
                 else:
                     rows = hud.draw_choice(surface, r, title, self.disp_moveset[sl].upgrades[:2],
                                            type_color, near, col)
-                slot = "QWER".index(sl)
+                slot = CHOICE_SLOTS.index(sl)
                 self._choice_rects += [(rr, slot, i) for i, rr in enumerate(rows)]
         top = hud.CENTER_Y
         if self.world.winner is not None:
@@ -682,6 +713,7 @@ class NetMatchScene(MatchMenuMixin):
                            h.get("items", []), self.pdef.recommended_items or self.pdef.role,
                            near, self._me_vis().get("item_cd", {}), self.world.match_time,
                            evo=scy_fx.evo_hint(self.world.get(self.your_id)),   # Scyther
+                           hints=volc_fx.shop_hints(self.world.get(self.your_id)),   # Volcarona
                            trinket=self._me_vis().get("trinket"),
                            dead=me is None or me.id in getattr(self.world, "dead", ()),
                            auto_buy=keybinds.auto_buy)

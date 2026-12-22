@@ -35,7 +35,6 @@ from __future__ import annotations
 from engine import rng as random
 
 from .entities import Minion, Pokemon, Structure, Wild
-from .grid import TILE_RIVER
 from .hitshapes import first_contact, free_length, in_cone, line_hit
 from .moves import Move
 from .vec import Vec2
@@ -295,6 +294,7 @@ class PikachuMixin:
                                "dir": (dirv.x, dirv.y)})
 
     def _update_pika_bolts(self, dt: float) -> None:
+        self.pika_bolts = self._tox_screen(self.pika_bolts, dt)   # cupole (linea Mareanie)
         keep = []
         grid = self.world.grid
         for b in self.pika_bolts:
@@ -511,7 +511,7 @@ class PikachuMixin:
     def _cast_pikasurf(self, p, mv, rank, origin, tgt, dirv, boost):
         if p.dashlock_until > self.time:   # Cucitombra: niente scatti
             return
-        river = self.world.grid.tile_at(int(origin.x), int(origin.y)) == TILE_RIVER
+        river = self._river_at(origin)   # fiume o Marea (Dondozo)
         length = float(mv.effects.get("river_range", mv.range)) if river else mv.range
         self._pika_start_ride(p, mv, rank, dirv, length, "surf")
         self.fx_events.append({"kind": "buff", "c": (origin.x, origin.y), "radius": 1.0,
@@ -618,7 +618,7 @@ class PikachuMixin:
         if not self._pika_stone_ok(p):
             return False
         now = self.time
-        river = self.world.grid.tile_at(int(p.pos.x), int(p.pos.y)) == TILE_RIVER
+        river = self._river_at(p.pos)   # fiume o Marea (Dondozo)
         p.pika_stone_form = "alola" if river else "raichu"
         p.pika_stone_start = now
         p.pika_stone_until = now + STONE_TIME

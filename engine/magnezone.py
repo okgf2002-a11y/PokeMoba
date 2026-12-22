@@ -40,6 +40,7 @@ import math
 from .entities import Minion, Pokemon, Structure, Wild
 from .grid import TILE_JUNGLE_WALL, TILE_PILLAR, TILE_WALL
 from .moves import Move
+from .paradox import ELECTRIC_TAG
 from .vec import Vec2
 
 MAG_ID = "magnetismo"
@@ -251,6 +252,7 @@ class MagnezoneMixin:
                                "fx": mv.fx or "magbolt", "born": self.time})
 
     def _update_mag_bolts(self, dt: float) -> None:
+        self.mag_bolts = self._tox_screen(self.mag_bolts, dt)   # cupole (linea Mareanie)
         keep = []
         for o in self.mag_bolts:
             p = self.world.get(o["caster_id"])
@@ -501,6 +503,7 @@ class MagnezoneMixin:
         dur = float(eff.get("duration", 6.0))
         self.mag_fields.append({"c": Vec2(c.x, c.y), "radius": mv.radius,
                                 "sign": sign_of(p.cast_hold), "team": p.team,
+                                "tag": ELECTRIC_TAG,   # accende i paradossi del futuro
                                 "caster_id": p.id, "start": self.time,
                                 "end": self.time + dur, "next": self.time,
                                 "range_bonus": float(eff.get("range_bonus", 1.5))})
@@ -626,7 +629,7 @@ class MagnezoneMixin:
 
     # --- movimenti forzati (trascinamenti e spinte) -----------------------------------------
     def _mag_can_move(self, e) -> bool:
-        return e.alive and not self._cc_immune(e)
+        return e.alive and not self._cc_immune(e) and not self._unmovable(e)
 
     def _drag_end(self, units, dist, speed) -> float:
         """Fine di un trascinamento: con Ventose (Octillery) dura la metà

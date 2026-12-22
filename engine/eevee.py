@@ -17,6 +17,7 @@ from __future__ import annotations
 import math
 from engine import rng as random
 
+from .basic_attack import is_melee
 from .entities import Minion, Pokemon, Structure, Wild
 from .vec import Vec2
 
@@ -35,7 +36,6 @@ LEAFGUARD_MULT = 0.9         # Fogliamanto: stati -10% col Sole
 INNERFOCUS_MULT = 0.7        # Forza Interiore: controlli -30%
 CUTECHARM_CHANCE = 0.25      # Incantevole: 25% su chi colpisce in corpo a corpo
 CUTECHARM_DUR = 1.0
-MELEE_REACH = 2.2            # gittata d'attacco base sotto cui si è "in corpo a corpo"
 HYDRATION_EVERY = 3.0        # Idratazione: pulizia degli stati ogni 3s sotto la pioggia
 FREEZE_HOLD = 1.5            # Bora: congela chi è dentro da almeno 1,5s alla fine
 
@@ -187,6 +187,7 @@ class EeveeMixin:
         self.fx_events.append({"eid": p.id, "anim": "Shoot"})
 
     def _update_swift(self, dt):
+        self.swift_stars = self._tox_screen(self.swift_stars, dt)   # cupole (linea Mareanie)
         alive = []
         for st in self.swift_stars:
             caster = self.world.get(st["caster_id"])
@@ -415,10 +416,10 @@ class EeveeMixin:
                      "charm_until", "blind_until", "def_debuff_until", "spdef_debuff_until",
                      "atk_debuff_until", "burn_until", "dashlock_until",
                      "memento_weak_until", "spite_until", "curse_until", "taunt_until",
-                     "ember_until", "aspd_slow_until", "magma_burn_until"):
+                     "ember_until", "aspd_slow_until", "magma_burn_until", "tickle_until"):
             setattr(p, attr, -1.0)
         p.sleep_arm_at = -1.0
-        p.slow_mult = 1.0
+        p.slow_mult = p.tickle_mult = 1.0
         p.heat_stacks = 0
 
     def _eevee_status_count(self, p) -> bool:
@@ -441,7 +442,7 @@ class EeveeMixin:
             return False
         if (target.passive_id == "assorbivolt" and dmg_type == "Electric"
                 and self.time >= target.voltabsorb_ready_at):
-            target.hp = min(target.max_hp, target.hp + amount)
+            target.hp = min(target.max_hp, target.hp + (0.0 if self._prim_solo(target) else amount))
             target.voltabsorb_ready_at = self.time + VOLTABSORB_CD
             self.fx_events.append({"kind": "absorb", "c": (target.pos.x, target.pos.y),
                                    "mtype": "Electric", "fx": "voltabsorb"})
@@ -467,7 +468,7 @@ class EeveeMixin:
         """Incantevole: chi colpisce Sylveon in corpo a corpo può restare affascinato."""
         if (isinstance(target, Pokemon) and target.passive_id == "incantevole"
                 and isinstance(attacker, Pokemon) and attacker.team != target.team
-                and attacker.attack_range <= MELEE_REACH and attacker.alive
+                and is_melee(attacker) and attacker.alive
                 and random.random() < CUTECHARM_CHANCE):
             self._apply_charm(attacker, target, CUTECHARM_DUR)
 
@@ -494,7 +495,7 @@ class EeveeMixin:
             if not p.alive:
                 continue
             if p.puddle_until > self.time:               # Acidarmatura: cura nel tempo
-                p.hp = min(p.max_hp, p.hp + p.puddle_heal * dt)
+                p.hp = min(p.max_hp, p.hp + (0.0 if self._prim_solo(p) else p.puddle_heal * dt))
             if (p.passive_id == "idratazione" and self.time >= p.hydration_next
                     and self._in_rain(p) and self._eevee_status_count(p)):
                 self._cleanse(p)

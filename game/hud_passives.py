@@ -16,8 +16,8 @@ import pygame
 
 from engine.eevee import eevee_candidates, eevee_forms
 
-from . import (arch_fx, chime_fx, deli_fx, eevee_fx, flor_fx, hatt_fx, incin_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, moth_fx, octi_fx, pika_fx, scy_fx, sneasel_fx,
-               swine_fx, ursa_fx)
+from . import (arch_fx, chime_fx, cinc_fx, deli_fx, dozo_fx, eevee_fx, flor_fx, glim_fx, hatt_fx, incin_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, moth_fx, octi_fx, pika_fx, scy_fx, sneasel_fx,
+               swine_fx, tox_fx, ursa_fx, volc_fx, maw_fx, drag_fx, abo_fx, expl_fx, prim_fx)
 
 
 @dataclass
@@ -194,6 +194,46 @@ def draw_passive(surface, font, p, bx, y0, bh, ctx) -> None:
     # Linea Trapinch: Trappoarena / Spirito del Deserto (nascosto, colpo a sorpresa).
     if p.passive_id in flygon_fx.PASSIVE_NAMES:
         flygon_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
+
+    # Linea Minccino: Pulizia Maniacale (5 tacche dei colpi a segno).
+    if p.passive_id in cinc_fx.PASSIVE_NAMES:
+        cinc_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
+
+    # Linea Glimmet: Mantossina (ricarica) e Fioritura Minerale (4 tacche).
+    if p.passive_id in glim_fx.PASSIVE_NAMES:
+        glim_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
+
+    # Dondozo: Tatsugiri (in bocca, fuori, sconfitto) e bocconi degli epici.
+    if p.passive_id in dozo_fx.PASSIVE_NAMES:
+        dozo_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
+
+    # Linea Mareanie: Spine Tossiche e Spietatezza.
+    if p.passive_id in tox_fx.PASSIVE_NAMES:
+        tox_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
+
+    # Linea Larvesta: Braci (5 tacche) e secondi delle forme paradosso.
+    if p.passive_id in volc_fx.PASSIVE_NAMES:
+        volc_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
+
+    # Mawile: Falsa Innocenza e secondi della forma Mega.
+    if p.passive_id in maw_fx.PASSIVE_NAMES:
+        maw_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
+
+    # Linea Dreepy: Equipaggio (Dreepy a bordo).
+    if p.passive_id in drag_fx.PASSIVE_NAMES:
+        drag_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
+
+    # Linea Snover: Bufera Personale (accesa, raggio).
+    if p.passive_id in abo_fx.PASSIVE_NAMES:
+        abo_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
+
+    # Linea Whismur: Volume e Senza Voce.
+    if p.passive_id in expl_fx.PASSIVE_NAMES:
+        expl_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
+
+    # Linea Popplio: Strofe dello Spartito.
+    if p.passive_id in prim_fx.PASSIVE_NAMES:
+        prim_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
 
     # Linea Teddiursa: Miele (vasetti) e, da Ursaring, Dentistretti.
     if p.passive_id in ("miele", "dentistretti"):

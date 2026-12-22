@@ -18,15 +18,17 @@ Hook chiamati dal Match:
   _item_buy_ok           regole d'acquisto (gruppi, copie, Pietrastante)
   _item_dmg_mult         ogni danno (Mielino, Occhialineri, Elettropalla)
   _item_on_takedown      uccisioni e assist (Occhialineri, Monetamuleto)
-  _item_on_ult           lancio dell'ultimate (Rocciaumida, Rocciacalda)
+  _item_on_ult           lancio dell'ultimate (Rocciaumida, Rocciacalda, Elettroseme)
   _item_on_wild_kill     neutrale sconfitto (Mielino)
 """
 from __future__ import annotations
 
 from engine import rng as random
 
+from .basic_attack import is_melee
 from .entities import Minion, Pokemon, Structure, Wild
 from .moves import Move
+from .paradox import ELECTRIC_TAG
 from .vec import Vec2
 
 CHOICE_IDS = ("choice_band", "choice_specs", "choice_scarf")
@@ -53,7 +55,6 @@ SLUDGE_DPS_BASE = 8.0
 SLUDGE_DPS_ATK = 0.08      # + 8% dell'Attacco al secondo
 HELMET_BASE = 15.0         # Bitorzolelmo: 15 + 20% della Difesa del possessore
 HELMET_DEF = 0.20
-MELEE_REACH = 2.2          # gittata d'attacco base sotto cui si è "in corpo a corpo"
 LEFTOVERS_REGEN = 0.005    # Avanzi: 0,5% HP max/s...
 LEFTOVERS_IDLE_REGEN = 0.02  # ...2% se non subisce danni da 6s
 LEFTOVERS_IDLE = 6.0
@@ -93,6 +94,7 @@ BAND_DUR = 4.0             # ...per 4s
 BAND_CD = 60.0
 RUST_ATK = 0.03            # Spada Arrugginita: +3% Attacco per carica (in Pokemon.eff_attack)...
 RUST_MAX = 5               # ...fino a 5 cariche...
+ONHIT_MAX_STACKS = 2       # regola on-hit: cariche massime per lancio
 RUST_DUR = 4.0             # ...per 4s dall'ultimo colpo...
 RUST_SPEED = 1.10          # ...a 5 cariche +10% velocità di movimento
 AUGURITE_TOWER = 1.20     # Augite Nera: +20% danno alle torri
@@ -153,10 +155,13 @@ DAMP_RAIN_DUR = 1.5        # Rocciaumida: le aree di pioggia del possessore +50%
 SUN_FIRE = 1.30            # sole locale: mosse Fuoco +30%...
 SUN_WATER = 0.70           # ...mosse Acqua -30%
 HEAT_FIRE = 1.10           # Rocciacalda: mosse Fuoco del possessore +10%
+FIELD_ELEC = 1.30          # campo elettrico locale: mosse Elettro lanciate da dentro +30%
+SEED_ELEC = 1.10           # Elettroseme: mosse Elettro del possessore +10%
 # Forme di mossa che colpiscono un solo bersaglio (Sabbia Soffice: -20%; le altre -10%).
 SINGLE_TARGET_SHAPES = {"projectile", "dash", "blink", "chain", "curse", "dashback",
                         "deligift", "bolt", "leap", "throwback", "pikabolt", "pikazap",
-                        "kommouppercut", "kommodrain", "kommorush", "flygonbite"}
+                        "kommouppercut", "kommodrain", "kommorush", "flygonbite", "cincslap", "cincseed", "glimshard", "toxspike", "dozoorder",
+                        "volcleech", "volcleap"}
 
 ITEM_COOLDOWNS = {"weakness_policy": WP_CD, "red_card": REDCARD_CD, "focus_sash": SASH_CD,
                   "mental_herb": MENTAL_CD, "smoke_ball": SMOKE_CD, "eject_button": EJECT_CD,
@@ -172,6 +177,8 @@ def cdr_to_haste(cdr: float) -> float:
 
 
 class ItemEffectsMixin:
+    _onhit_busy = False   # guardia: un effetto on-hit non ne attiva altri
+
     # --- utilità ---------------------------------------------------------------
     def _item_ready(self, p, iid) -> bool:
         return self.time >= p.item_cd.get(iid, -1e9)
@@ -287,7 +294,8 @@ class ItemEffectsMixin:
 
     def _item_on_ult(self, p) -> None:
         """Lancio dell'ultimate: area di pioggia (Rocciaumida) o di sole
-        (Rocciacalda) di 4 tile attorno al possessore per 6 s."""
+        (Rocciacalda) o campo elettrico (Elettroseme) di 4 tile attorno al possessore
+        per 6 s. Parte PRIMA della mossa: un paradosso trova già il suo campo."""
         if not p.items:
             return
         items = self._fx_items(p)
@@ -301,6 +309,10 @@ class ItemEffectsMixin:
         if "heat_rock" in items:
             self.sun_zones.append({"c": c, "radius": WEATHER_ROCK_RADIUS, "team": p.team,
                                    "start": self.time, "end": self.time + WEATHER_ROCK_DUR})
+        if "electric_seed" in items:
+            self.elec_zones.append({"c": c, "radius": WEATHER_ROCK_RADIUS, "team": p.team,
+                                    "tag": ELECTRIC_TAG, "start": self.time,
+                                    "end": self.time + WEATHER_ROCK_DUR})
 
     def _rain_dur_mult(self, p) -> float:
         """Rocciaumida: le aree di pioggia create dal possessore durano +50%."""
@@ -318,6 +330,19 @@ class ItemEffectsMixin:
                 break
         return m
 
+    # Campo elettrico LOCALE (Elettroseme). Quello di Magnezone (mag_fields) ha la
+    # stessa etichetta, che accende i paradossi, ma non questi due effetti.
+    def _elec_mult(self, caster, mv) -> float:
+        if mv.type != "Electric" or not self.elec_zones:
+            return 1.0
+        return FIELD_ELEC if any(z["c"].dist(caster.pos) <= z["radius"]
+                                 for z in self.elec_zones) else 1.0
+
+    def _elec_awake(self, p) -> bool:
+        """Dentro un campo elettrico locale della propria squadra: immune al sonno."""
+        return any(z["team"] == p.team and z["c"].dist(p.pos) <= z["radius"]
+                   for z in self.elec_zones)
+
     def _item_aa_cd_mult(self, u) -> float:
         """Gelomai: chi è stato rallentato attacca più piano (cooldown × 1/0.8)."""
         return 1.0 / ICE_SLOW if getattr(u, "aspd_slow_until", -1.0) > self.time else 1.0
@@ -326,14 +351,14 @@ class ItemEffectsMixin:
         return (isinstance(caster, Pokemon) and caster.alive and isinstance(target, Pokemon)
                 and target.alive and target.team != caster.team and not target.is_decoy)
 
-    def _item_hit_debuffs(self, caster, target, is_move) -> None:
+    def _item_hit_debuffs(self, caster, target, is_move, barb=True) -> None:
         """Effetti su colpo a segno contro un Pokémon nemico: cure ridotte
         (Velenpuntale su attacchi e mosse, Spettrotarga sulle mosse), bruciatura
         di Carbonella (solo mosse)."""
         if not self._item_hits_foe(caster, target) or not caster.items:
             return
         items = self._fx_items(caster)
-        if "poison_barb" in items or (is_move and "spell_tag" in items):
+        if (barb and "poison_barb" in items) or (is_move and "spell_tag" in items):
             self._apply_healcut(target, HEALCUT_MULT, HEALCUT_DUR)
         if is_move and "charcoal" in items:
             target.ember_until = self.time + EMBER_DUR
@@ -384,12 +409,16 @@ class ItemEffectsMixin:
             m *= EXPERT_MULT
         if mv.type == "Fire" and "heat_rock" in items:
             m *= HEAT_FIRE   # Rocciacalda
+        if mv.type == "Electric" and "electric_seed" in items:
+            m *= SEED_ELEC   # Elettroseme
         if "metronome" in items:
             prev = caster.metro.get(target.id)
             n = 0
+            tick = bool(mv.d.get("tick"))   # danno a ripetizione di una zona: non fa crescere
             if prev and prev[0] == mv.id and self.time - prev[2] <= METRO_WINDOW:
-                n = prev[1] + 1
-            caster.metro[target.id] = (mv.id, n, self.time)
+                n = prev[1] + (0 if tick else 1)
+            if not tick:
+                caster.metro[target.id] = (mv.id, n, self.time)
             if len(caster.metro) > 24:   # dimentica i bersagli vecchi
                 caster.metro = {k: v for k, v in caster.metro.items()
                                 if self.time - v[2] <= METRO_WINDOW}
@@ -397,8 +426,12 @@ class ItemEffectsMixin:
         return m
 
     def _item_after_move_hit(self, caster, mv, target, eff) -> None:
-        self._item_hit_debuffs(caster, target, True)   # Carbonella, Spettrotarga, Velenpuntale
-        if self._item_hits_foe(caster, target) and caster.items and "soft_sand" in self._fx_items(caster):
+        # Mosse con coefficiente on-hit: Velenpuntale e Sabbia Soffice passano dalla
+        # regola on-hit (_item_on_hit), una volta sola per lancio e bersaglio.
+        onhit = mv is not None and mv.onhit > 0.0
+        self._item_hit_debuffs(caster, target, True, barb=not onhit)   # Carbonella, Spettrotarga, Velenpuntale
+        if (not onhit and self._item_hits_foe(caster, target) and caster.items
+                and "soft_sand" in self._fx_items(caster)):
             single = mv.shape in SINGLE_TARGET_SHAPES or mv.d.get("target") == "unit"
             self._apply_slow(target, SAND_SINGLE if single else SAND_AREA, SAND_DUR)
         # Assorbisfera: una sola volta per lancio, anche se colpisce piu' bersagli.
@@ -447,34 +480,81 @@ class ItemEffectsMixin:
             return True
         return False
 
-    def _item_after_aa(self, attacker, target) -> None:
-        """Dopo un attacco base a segno: veleno di Fangopece, Bitorzolelmo,
-        danni extra di Lastraferro / Polvere Argento / Squama Bella, Sabbia Soffice."""
+    def _item_after_aa(self, attacker, target, ctx=None) -> None:
+        """Dopo un attacco base a segno: effetti ON-HIT dell'attaccante (coefficiente
+        1; `ctx` = memoria dell'attacco, vedi _item_on_hit) e reazioni al colpo."""
         self.jungle.buff_on_aa(attacker, target)   # buff di Magmortar (non e' un oggetto)
-        self._item_hit_debuffs(attacker, target, False)   # Velenpuntale
-        self._item_aa_extra(attacker, target)
-        if self._item_hits_foe(attacker, target) and attacker.items:
-            if "rusted_sword" in self._fx_items(attacker):   # Spada Arrugginita
-                attacker.rust_stacks = (min(RUST_MAX, attacker.rust_stacks + 1)
-                                        if attacker.rust_until > self.time else 1)
-                attacker.rust_until = self.time + RUST_DUR
-                attacker.rust_n = attacker.rust_stacks
+        self._item_on_hit(attacker, target, 1.0, ctx)
+        self._item_aa_reactions(attacker, target)
+
+    def _item_aa_reactions(self, attacker, target) -> None:
+        """Oggetti del BERSAGLIO che reagiscono a un attacco base: Gelomai e
+        Bitorzolelmo. Non sono effetti on-hit dell'attaccante: niente coefficiente."""
         if (isinstance(target, Pokemon) and isinstance(attacker, Pokemon) and target.items
                 and attacker.team != target.team and "never_melt_ice" in self._fx_items(target)):
             attacker.aspd_slow_until = self.time + ICE_DUR   # Gelomai
-        if (isinstance(attacker, Pokemon) and "black_sludge" in self._fx_items(attacker)
-                and isinstance(target, Pokemon) and target.alive and target.team != attacker.team):
-            self._apply_poison(target, attacker,
-                               SLUDGE_DPS_BASE + SLUDGE_DPS_ATK * attacker.eff_attack(),
-                               SLUDGE_POISON_DUR)
         # Bitorzolelmo: chi colpisce in corpo a corpo (Pokémon e selvatici; non
         # minion, per non dare oro "passivo" col last-hit) subisce danno senza tipo.
         if (isinstance(target, Pokemon) and "rocky_helmet" in self._fx_items(target)
                 and isinstance(attacker, (Pokemon, Wild)) and attacker.alive
-                and attacker.team != target.team and attacker.attack_range <= MELEE_REACH):
+                and attacker.team != target.team and is_melee(attacker)):
             self._deal_damage(target, attacker, HELMET_BASE + HELMET_DEF * target.eff_defense())
 
-    def _item_aa_extra(self, attacker, target) -> None:
+    # --- regola ON-HIT ------------------------------------------------------------
+    @staticmethod
+    def _onhit_ctx(mv=None) -> dict:
+        """Memoria di UN lancio (o attacco base) per la regola on-hit. "sand" =
+        rallentamento di Sabbia Soffice (le mosse ad area rallentano di meno)."""
+        single = (mv is None or mv.shape in SINGLE_TARGET_SHAPES
+                  or mv.d.get("target") == "unit")
+        return {"fx": set(), "stacks": 0, "sand": SAND_SINGLE if single else SAND_AREA}
+
+    def _item_on_hit(self, attacker, target, coef: float = 1.0, ctx=None) -> None:
+        """Effetti on-hit degli oggetti (`"on_hit": true` in items.json) per un colpo
+        con coefficiente `coef`: attacchi base = 1, mosse = campo "onhit" del JSON.
+
+        - danni (Lastraferro, Polvere Argento, Squama Bella ricevuta): x coef;
+        - effetti non numerici (cure ridotte di Velenpuntale, veleno di Fangopece,
+          rallentamento di Sabbia Soffice): interi, UNA volta per lancio e bersaglio;
+        - effetti cumulabili (Spada Arrugginita): max ONHIT_MAX_STACKS cariche per lancio;
+        - gli effetti on-hit non ne attivano altri (guardia _onhit_busy).
+        `ctx` (_onhit_ctx) è condiviso da tutti i colpi dello stesso lancio."""
+        if self._onhit_busy or coef <= 0.0:
+            return
+        if ctx is None:
+            ctx = self._onhit_ctx()
+        self._onhit_busy = True
+        try:
+            foe = self._item_hits_foe(attacker, target) and bool(attacker.items)
+            items = self._fx_items(attacker) if foe else ()
+            if "poison_barb" in items and self._onhit_once(ctx, "poison_barb", target):
+                self._apply_healcut(target, HEALCUT_MULT, HEALCUT_DUR)
+            self._item_aa_extra(attacker, target, coef, ctx)
+            foe = foe and attacker.alive and target.alive
+            if foe and "rusted_sword" in items and ctx["stacks"] < ONHIT_MAX_STACKS:
+                ctx["stacks"] += 1
+                attacker.rust_stacks = (min(RUST_MAX, attacker.rust_stacks + 1)
+                                        if attacker.rust_until > self.time else 1)
+                attacker.rust_until = self.time + RUST_DUR
+                attacker.rust_n = attacker.rust_stacks
+            if (foe and "black_sludge" in items
+                    and self._onhit_once(ctx, "black_sludge", target)):
+                self._apply_poison(target, attacker,
+                                   SLUDGE_DPS_BASE + SLUDGE_DPS_ATK * attacker.eff_attack(),
+                                   SLUDGE_POISON_DUR)
+        finally:
+            self._onhit_busy = False
+
+    @staticmethod
+    def _onhit_once(ctx, name, target) -> bool:
+        key = (name, target.id)
+        if key in ctx["fx"]:
+            return False
+        ctx["fx"].add(key)
+        return True
+
+    def _item_aa_extra(self, attacker, target, coef: float = 1.0, ctx=None) -> None:
+        """Danni on-hit (x coef) e rallentamento di Sabbia Soffice."""
         if not isinstance(attacker, Pokemon) or not attacker.alive or not getattr(target, "alive", False):
             return
         if target.team == attacker.team or isinstance(target, Structure):
@@ -486,16 +566,18 @@ class ItemEffectsMixin:
                 extra = min(extra, PLATE_WILD_MAX)
             if extra > 0:
                 self._deal_damage(attacker, target,
-                                  self._basic_damage(attacker, target, power=extra, magic=False))
+                                  self._basic_damage(attacker, target, power=extra * coef,
+                                                     magic=False))
         if "silver_powder" in items and target.alive:   # Polvere Argento: speciale
             power = SILVER_BASE + SILVER_SPA * attacker.eff_sp_attack()
             self._deal_damage(attacker, target,
-                              self._basic_damage(attacker, target, power=power, magic=True))
+                              self._basic_damage(attacker, target, power=power * coef, magic=True))
         if attacker.prism_until > self.time and target.alive:   # Squama Bella (alleato)
-            self._deal_damage(attacker, target, PRISM_AA)
+            self._deal_damage(attacker, target, PRISM_AA * coef)
         if ("soft_sand" in items and isinstance(target, Pokemon) and target.alive
-                and not target.is_decoy):
-            self._apply_slow(target, SAND_SINGLE, SAND_DUR)
+                and not target.is_decoy
+                and (ctx is None or self._onhit_once(ctx, "soft_sand", target))):
+            self._apply_slow(target, ctx["sand"] if ctx else SAND_SINGLE, SAND_DUR)
 
     # --- danno subito ------------------------------------------------------------
     def _item_on_damaged(self, attacker, target, amount) -> None:
@@ -621,6 +703,8 @@ class ItemEffectsMixin:
             return self._pika_use_stone(p)
         elif iid == "chimechite":   # Chimechite: per 10 s la R e' la Megaevoluzione
             return self._chime_use_stone(p)
+        elif iid == "mawilite":   # Mawilite: lo stesso per Mawile (engine/mawile.py)
+            return self._maw_use_stone(p)
         elif iid == "ether":   # Etere (consumabile): -4 s alle ricariche tranne la R
             for s_, ms in p.moveset.items():
                 if s_ != "R" and ms.cooldown_remaining > 0.0:
@@ -711,6 +795,8 @@ class ItemEffectsMixin:
                     q.aura_spdef = AURA_SPDEF
         if self.sun_zones:
             self.sun_zones = [z for z in self.sun_zones if now < z["end"]]
+        if self.elec_zones:
+            self.elec_zones = [z for z in self.elec_zones if now < z["end"]]
         if self.item_clouds:
             keep = []
             for c in self.item_clouds:

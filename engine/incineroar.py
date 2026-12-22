@@ -94,6 +94,7 @@ class IncineroarMixin:
         self.incin_runs: list[dict] = []     # Corsa alle Corde in corso
         self.incin_throws: list[dict] = []   # Presa del Campione: nemici in volo
         self._incin_kicks: list[dict] = []   # secondo calcio di Doppiocalcio
+        self._incin_lariat_mv: dict = {}     # id -> mossa del Darkest Lariat in corso
         self._incin_proc = 1.0               # Darkest Lariat: efficacia degli effetti al colpo
         self._incin_sp_moves: dict = {}      # Darkest Lariat: parte speciale del pugno
 
@@ -433,7 +434,7 @@ class IncineroarMixin:
                     if (not isinstance(e, Pokemon) or not self._incin_foe_ok(p, e, True)
                             or e.pos.dist(p.pos) > p.radius + e.radius + mv.radius * 0.5):
                         continue
-                    if self._cc_immune(e):
+                    if self._cc_immune(e) or self._unmovable(e) or not self._grab_ok(p, e):
                         continue
                     run["drag"] = e.id
                     drag = e
@@ -452,6 +453,7 @@ class IncineroarMixin:
                 pt = p.pos + dirv * (p.radius + drag.radius + 0.05)
                 if self.world.grid.is_walkable_point(pt.x, pt.y):
                     drag.pos = pt
+                self._grab_mark(drag)
                 drag.stop()
                 drag.aa_active = False
                 drag.stun_until = max(drag.stun_until, self.time + DRAG_STUN)
@@ -509,6 +511,7 @@ class IncineroarMixin:
         fx = mv.effects
         dur = float(fx.get("duration", 2.5))
         p.incin_lariat_until = self.time + dur
+        self._incin_lariat_mv[p.id] = mv  # la mossa del LANCIO: memoria on-hit condivisa
         p.incin_lariat_next = self.time   # il primo pugno parte subito
         p.incin_revealed = True
         p.channel_until = self.time + dur   # niente attacchi base né altre mosse
@@ -528,7 +531,7 @@ class IncineroarMixin:
         if m is None or m.d.get("_src") is not mv.d:
             fx = mv.effects
             d = dict(mv.d, category="special", power=list(fx.get("sp_power", [0])),
-                     ratio=float(fx.get("sp_ratio", 0.0)), effects={}, _src=mv.d)
+                     ratio=float(fx.get("sp_ratio", 0.0)), effects={}, _src=mv.d, onhit=0.0)
             m = Move(mv.slot, mv.max_rank, d)
             self._incin_sp_moves[mv.id] = m
         return m
@@ -548,7 +551,9 @@ class IncineroarMixin:
 
     def _incin_punch(self, p, mv, rank, e) -> None:
         """Un pugno: danno fisico + speciale, effetti al colpo/all'attacco degli
-        oggetti ridotti, cure ridotte (effects.healcut, via _hit)."""
+        oggetti ridotti, cure ridotte (effects.healcut, via _hit). Gli effetti ON-HIT
+        (Lastraferro, Fangopece...) passano dalla regola generale: campo "onhit"
+        della mossa, applicati una volta dalla parte fisica del pugno."""
         fx = mv.effects
         proc = float(fx.get("proc_mult", 0.25))
         # all'attacco (Rapidartigli, Zoomlente): moltiplicatore ridotto
@@ -558,9 +563,10 @@ class IncineroarMixin:
             self._hit(p, self._incin_sp_move(mv), rank, e, mult=am)
         if not (p.alive and e.alive):
             return
-        self._incin_proc = proc   # al colpo (Lastraferro, Fangopece, Bitorzolelmo...)
+        self._incin_proc = proc   # reazioni del bersaglio (Bitorzolelmo, Gelomai)
         try:
-            self._item_after_aa(p, e)
+            self.jungle.buff_on_aa(p, e)
+            self._item_aa_reactions(p, e)
         finally:
             self._incin_proc = 1.0
 
@@ -570,6 +576,7 @@ class IncineroarMixin:
         if mv is None or mv.shape != "incinlariat":
             self._incin_stop_lariat(p)
             return
+        mv = self._incin_lariat_mv.get(p.id, mv)
         fx = mv.effects
         step = float(fx.get("interval", 0.166))
         n = int(fx.get("targets", 3))
@@ -614,7 +621,7 @@ class IncineroarMixin:
             if not isinstance(e, Pokemon) or not self._incin_foe_ok(p, e, True):
                 continue
             d = p.pos.dist(e.pos)
-            if d <= rng + e.radius + p.radius and d < bd:
+            if d <= rng + e.radius + p.radius and d < bd and self._grab_ok(p, e):
                 best, bd = e, d
         return best
 
@@ -623,11 +630,13 @@ class IncineroarMixin:
         e = self._incin_grab_target(p, mv)
         if e is None:
             return
-        self._hit(p, mv, rank, e)
+        ok = self._hit(p, mv, rank, e)
         self.fx_events.append({"kind": "attack", "a": (origin.x, origin.y), "b": (e.pos.x, e.pos.y),
                                "mtype": mv.type, "melee": True, "fx": "incingrabhold"})
-        if not e.alive or self._cc_immune(e) or e.untargetable_until > self.time:
+        if (not ok or not e.alive or self._cc_immune(e) or self._unmovable(e)
+                or e.untargetable_until > self.time):
             return
+        self._grab_mark(e)
         p.stop()
         start = Vec2(e.pos.x, e.pos.y)
         # Lo solleva e lo scaglia nella direzione scelta (da Incineroar verso il mirino).

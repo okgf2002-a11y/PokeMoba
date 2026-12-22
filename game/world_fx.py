@@ -19,8 +19,8 @@ import pygame
 
 import config
 
-from . import (arch_fx, char_fx, charcadet_fx, corvi_fx, deli_fx, den_fx, eevee_fx, gastly_fx, hatt_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, noivern_fx,
-               chime_fx, flor_fx, moth_fx, octi_fx, pika_fx, poli_fx, scy_fx, sneasel_fx, spirit_fx, swine_fx, totodile_fx, ursa_fx)
+from . import (abo_fx, arch_fx, char_fx, charcadet_fx, cinc_fx, corvi_fx, deli_fx, den_fx, dozo_fx, drag_fx, eevee_fx, expl_fx, prim_fx, gastly_fx, maw_fx, glim_fx, hatt_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, noivern_fx,
+               chime_fx, flor_fx, moth_fx, octi_fx, pika_fx, poli_fx, scy_fx, sneasel_fx, spirit_fx, swine_fx, totodile_fx, tox_fx, ursa_fx)
 from .fx import SHOT_LIFT, type_color
 from .roggen_fx import draw_avalanche, draw_sandstorm
 
@@ -208,6 +208,70 @@ def draw_world_effects(surface, camera, world, m, team, vision, now, player_id,
     for q in getattr(m, "flygon_quakes", ()):
         if seen(q["c"], q["team"]):
             flygon_fx.draw_quake(surface, camera, q, now)
+    # Linea Minccino: semi di Semitraglia e bersaglio di Punto Debole.
+    for s in getattr(m, "cinc_shots", ()):
+        if seen(s["pos"], s["team"]):
+            cinc_fx.draw_seed(surface, camera, s, now)
+    for p in world.pokemons():
+        if getattr(p, "cinc_weak_n", 0) > 0 and p.alive:
+            tgt = world.get(getattr(p, "cinc_weak_tgt", -1))
+            if tgt is not None and getattr(tgt, "alive", False) and enemy_seen(tgt):
+                cinc_fx.draw_weak_mark(surface, camera, tgt, p.cinc_weak_n, now)
+    # Linea Glimmet: schegge in volo e Raggiometeora in carica (la carica la vedono
+    # tutti). I cristalli stanno a terra, sotto le unità (renderer).
+    for s in getattr(m, "glim_shots", ()):
+        if seen(s["pos"], s["team"]):
+            glim_fx.draw_shot(surface, camera, s, now)
+    for b in getattr(m, "glim_beams", ()):
+        glim_fx.draw_beam_charge(surface, camera, b, now)
+    # Dondozo: onda di Surf e Tatsugiri sputato con Comanda.
+    for w in getattr(m, "dozo_waves", ()):
+        if seen(w["pos"], w["team"]):
+            dozo_fx.draw_wave(surface, camera, w, now)
+    for s in getattr(m, "dozo_spits", ()):
+        if seen(s["b"], s["team"]):
+            dozo_fx.draw_spit(surface, camera, s, now)
+    # Linea Mareanie: cupole (visibili a tutti), aculei in volo, Marea Tossica.
+    for z in getattr(m, "tox_domes", ()):
+        tox_fx.draw_dome(surface, camera, z, now, team)
+    for w in getattr(m, "tox_tides", ()):
+        if seen(w["c"], w["team"]):
+            tox_fx.draw_tide(surface, camera, w, now)
+    for s in getattr(m, "tox_shots", ()):
+        if seen(s["pos"], s["team"]):
+            tox_fx.draw_shot(surface, camera, s, now)
+    # Mawile: bagliore di spalle, mascella in volo, nemici tirati o in bocca.
+    for w in getattr(m, "maw_winds", ()):
+        if seen(w["c"], w["team"]):
+            maw_fx.draw_wind(surface, camera, w, now)
+    for o in getattr(m, "maw_jaws", ()):
+        if seen(o["pos"], o["team"]):
+            c = world.get(o["caster_id"])
+            maw_fx.draw_jaw(surface, camera, o, now,
+                            c.pos if c is not None and enemy_seen(c) else None)
+    maw_fx.draw_grips(surface, camera, world, now, enemy_seen)
+    # Linea Dreepy: Dreepy in volo e in caduta (Bombardamento, visibile a tutti).
+    for o in getattr(m, "drag_shots", ()):
+        if seen(o["pos"], o["team"]):
+            drag_fx.draw_shot(surface, camera, o, now)
+    for b in getattr(m, "drag_bombs", ()):
+        drag_fx.draw_bomb_fall(surface, camera, b, now)
+    # Linea Snover: fiocchi della bufera e semi in volo (visti da tutte e due le squadre).
+    abo_fx.draw_air(surface, camera, m, world, now, team, seen, enemy_seen)
+    # Linea Whismur: onde della Q e bocca in carica.
+    for o in getattr(m, "expl_waves", ()):
+        if seen(o["pos"], o["team"]):
+            expl_fx.draw_wave(surface, camera, o, now)
+    for o in getattr(m, "expl_charges", ()):
+        if seen(o["c"], o["team"]):
+            expl_fx.draw_mouth(surface, camera, o, now)
+    # Linea Popplio: bolle in volo, sospese e richiamate dal Canto.
+    for o in getattr(m, "prim_bubbles", ()):
+        if seen(o["pos"], o["team"]):
+            prim_fx.draw_bubble(surface, camera, o, now, team)
+    for o in getattr(m, "prim_homing", ()):
+        if seen(o["pos"], o["team"]):
+            prim_fx.draw_homing(surface, camera, o, now, team)
     # Linea Delibird: Punte, pacchi in volo, Pacco a Sorpresa, Consegna Speciale.
     for sp in getattr(m, "deli_spikes", ()):
         if seen(sp["c"], sp["team"]):

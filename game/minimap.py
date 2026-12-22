@@ -98,7 +98,8 @@ class Minimap:
         return lx, ly
 
     # --- disegno -------------------------------------------------------------
-    def draw(self, surface, world, camera, vision, player_team, dens, player=None):
+    def draw(self, surface, world, camera, vision, player_team, dens, player=None,
+             now=1e18):
         W, H = surface.get_size()
         self.rect.topleft = (W - self.mw - MARGIN, H - self.mh - MARGIN)
         self._sync_base()
@@ -132,6 +133,9 @@ class Minimap:
             if u.team != player_team:
                 if vision is not None and not vision.is_enemy_visible(player_team, u.id):
                     continue
+            elif ((player is None or u.id != player.id)
+                  and getattr(u, "prim_solo_until", -1.0) > now):
+                continue
             col = config.TEAM_COLORS.get(u.team, (220, 220, 220))
             r = 3 if isinstance(u, Pokemon) else 1
             pygame.draw.circle(surface, col, self._m(u.pos.x, u.pos.y), r)

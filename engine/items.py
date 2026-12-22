@@ -38,6 +38,7 @@ class ItemDef:
     evo: str = ""        # oggetto evolutivo: forma che dà a Scyther (Scizor/Kleavor)
     max_count: int = 0   # copie massime dello stesso oggetto (0 = senza limite)
     consumable: bool = False   # si consuma (Baccacedro, Baccaprugna, Etere)
+    on_hit: bool = False       # effetto "on-hit": attacchi base e mosse con coefficiente on-hit
 
 
 class ItemCatalog:
@@ -66,7 +67,8 @@ class ItemCatalog:
                                          active=bool(d.get("active", False)),
                                          evo=d.get("evo", ""),
                                          max_count=int(d.get("max_count", 0)),
-                                         consumable=bool(d.get("consumable", False)))
+                                         consumable=bool(d.get("consumable", False)),
+                                         on_hit=bool(d.get("on_hit", False)))
                 lists[key].append(d["id"])
         cats = [tuple(c) for c in data.get("categories", [])]
         return cls(items, lists["base"], lists["completed"],

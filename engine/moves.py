@@ -15,6 +15,9 @@ Schema di una mossa (variante base o potenziamento):
       "cooldown": [5,4.5,4,3.5],       # ricarica per grado
       "range": 7, "radius": 0.5, "speed": 11, "angle": 45,
       "wall_pierce": false,
+      "onhit": 0.35,                   # coefficiente on-hit (0 = la mossa non attiva gli
+                                       # effetti "on-hit" degli oggetti; vedi item_effects)
+      "pure_ratio": true,              # fa danno anche con power 0 (solo % della stat)
       "effects": { "slow": {"mult":0.6,"duration":1.5}, "heal":[...],
                    "shield": {"amount":[...],"duration":3},
                    "atk": {"mult":1.4,"duration":5}, "speed": {"mult":1.3,"duration":3} },
@@ -75,6 +78,8 @@ class Move:
     def charge_time(self) -> float: return float(self.d.get("charge_time", 0.0))  # s per ricaricare 1
     @property
     def refund_on_hit(self) -> bool: return bool(self.d.get("refund_on_hit", False))
+    @property
+    def onhit(self) -> float: return float(self.d.get("onhit", 0.0))   # coefficiente on-hit
     @property
     def effects(self) -> dict: return self.d.get("effects", {})
     @property

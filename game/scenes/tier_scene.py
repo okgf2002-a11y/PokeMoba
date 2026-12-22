@@ -1,4 +1,4 @@
-"""Tier list dei Pokémon di PokéMoba, fatta da te.
+"""Tier list dei Pokémon di PokéVictoria, fatta da te.
 
 Trascina un Pokémon dal gruppo "Da classificare" (o da un'altra riga) su una
 riga S / A / B / C / D; trascinalo di nuovo nel gruppo in basso per toglierlo.
@@ -18,6 +18,7 @@ from engine.content import load_pokemon_def
 from .char_select_scene import load_idle, scale_nearest
 from .menu_scene import BG, BORDER, DIM, GOLD, PANEL, PANEL_HI, TEXT
 from .online_lobby_scene import Buttons
+from .. import ui_theme as UI
 
 TIERS = [("S", (230, 90, 80)), ("A", (236, 150, 70)), ("B", (232, 205, 80)),
          ("C", (130, 200, 100)), ("D", (90, 160, 210))]
@@ -40,7 +41,7 @@ class TierChoiceScene:
     def _font(self, size, bold=False):
         key = (size, bold)
         if key not in self._fonts:
-            self._fonts[key] = pygame.font.SysFont("consolas", size, bold=bold)
+            self._fonts[key] = UI.font(size, bold)
         return self._fonts[key]
 
     def _personal(self):
@@ -114,7 +115,7 @@ class _DevBase:
     def _font(self, size, bold=False):
         key = (size, bold)
         if key not in self._fonts:
-            self._fonts[key] = pygame.font.SysFont("consolas", size, bold=bold)
+            self._fonts[key] = UI.font(size, bold)
         return self._fonts[key]
 
     def fixed_update(self):
@@ -686,7 +687,7 @@ class TierListScene:
     def _font(self, size, bold=False):
         key = (size, bold)
         if key not in self._fonts:
-            self._fonts[key] = pygame.font.SysFont("consolas", size, bold=bold)
+            self._fonts[key] = UI.font(size, bold)
         return self._fonts[key]
 
     def _icon(self, name, side):

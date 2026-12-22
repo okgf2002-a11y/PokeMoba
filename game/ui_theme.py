@@ -2,11 +2,12 @@
 
 Solo disegno: nessuna logica di gioco. I colori base restano quelli storici
 (BG, PANEL, GOLD...) così le schermate non ancora rifatte restano coerenti.
-Font dei titoli: assets/ui/fonts/PixelifySans.ttf se presente (Google Fonts,
-licenza OFL), altrimenti Consolas grassetto.
+Font di menu e negozio: Nunito Sans (assets/ui/fonts, licenza OFL), con
+ripiego su Consolas. L'HUD di partita ha il suo (game/hud.py).
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pygame
@@ -40,26 +41,58 @@ _images: dict = {}
 _cover_cache: dict = {}
 
 
+# Simboli che Nunito Sans non ha (frecce e triangolo): si disegnano in Consolas.
+_MISSING = re.compile("([\u2190-\u2193\u25bc]+)")
+
+
+class _MenuFont(pygame.font.Font):
+    """Nunito Sans con ripiego su Consolas per i soli simboli mancanti."""
+
+    def __init__(self, path, size, bold):
+        super().__init__(path, size)
+        self._symbols = pygame.font.SysFont("consolas", size, bold=bold)
+
+    def _runs(self, text):   # (font, pezzo): gli indici dispari sono i simboli
+        return [(self._symbols if i % 2 else None, part)
+                for i, part in enumerate(_MISSING.split(text)) if part]
+
+    def size(self, text):
+        if not _MISSING.search(text):
+            return super().size(text)
+        width = sum((f.size(p) if f else super(_MenuFont, self).size(p))[0]
+                    for f, p in self._runs(text))
+        return width, self.get_height()
+
+    def render(self, text, antialias, color, *background):
+        if not _MISSING.search(text):
+            return super().render(text, antialias, color, *background)
+        out = pygame.Surface(self.size(text), pygame.SRCALPHA)
+        if background:
+            out.fill(background[0])
+        x = 0
+        for f, part in self._runs(text):
+            img = (f.render(part, antialias, color) if f
+                   else super().render(part, antialias, color))
+            out.blit(img, (x, self.get_ascent() - (f or self).get_ascent()))
+            x += img.get_width()
+        return out
+
+
 def font(size, bold=False):
-    key = ("mono", size, bold)
+    """Nunito Sans (regolare o grassetto); ripiega su Consolas se manca il file."""
+    key = (size, bold)
     if key not in _fonts:
-        _fonts[key] = pygame.font.SysFont("consolas", size, bold=bold)
+        name = "NunitoSans-Bold.ttf" if bold else "NunitoSans-Regular.ttf"
+        try:
+            _fonts[key] = _MenuFont(str(ROOT / "assets" / "ui" / "fonts" / name), size, bold)
+        except (OSError, pygame.error):
+            _fonts[key] = pygame.font.SysFont("consolas", size, bold=bold)
     return _fonts[key]
 
 
 def title_font(size):
-    """Font pixel per i titoli (ripiega su Consolas grassetto)."""
-    key = ("title", size)
-    if key not in _fonts:
-        path = ROOT / "assets" / "ui" / "fonts" / "PixelifySans.ttf"
-        f = None
-        if path.is_file():
-            try:
-                f = pygame.font.Font(str(path), size)
-            except (OSError, pygame.error):
-                f = None
-        _fonts[key] = f or pygame.font.SysFont("consolas", size, bold=True)
-    return _fonts[key]
+    """Font dei titoli: Nunito Sans grassetto."""
+    return font(size, bold=True)
 
 
 def alpha_rect(surface, color, rect, radius=0, width=0):
@@ -83,6 +116,47 @@ def title(surface, text, x, y, size, center=False, shadow=3):
     surface.blit(sh, (x, y + shadow))
     surface.blit(tx, (x, y))
     return pygame.Rect(x, y, tx.get_width(), tx.get_height() + shadow)
+
+
+LOGO_RED = (232, 44, 36)
+LOGO_RED_HI = (255, 128, 84)
+LOGO_RED_SHADOW = (92, 10, 14)
+_logo_cache: dict = {}
+
+
+def logo(surface, x, y, size):
+    """Nome del gioco: "Poké" e "ictoria" oro, la V rossa e piu' grande sulla stessa
+    linea di base. Dipinto una volta per misura; ritorna il rect."""
+    if size not in _logo_cache:
+        f, fv = title_font(size), title_font(int(size * 1.5))
+        sh = max(2, size // 18)
+        edge = max(2, size // 24)
+        a, b = f.render("Poké", True, GOLD), f.render("ictoria", True, GOLD)
+        v = fv.render("V", True, LOGO_RED)
+        base = fv.get_ascent()
+        ya = base - f.get_ascent()
+        gap = max(1, size // 30)
+        xv = a.get_width() - gap
+        xb = xv + v.get_width() + edge - size // 12
+        img = pygame.Surface((xb + b.get_width() + sh, ya + f.get_height() + sh), pygame.SRCALPHA)
+        for t, word, tx in ((a, "Poké", 0), (b, "ictoria", xb)):
+            img.blit(f.render(word, True, GOLD_SHADOW), (tx, ya + sh))
+            img.blit(t, (tx, ya))
+        # V: contorno e ombra scuri, luce in alto a sinistra
+        dark = fv.render("V", True, LOGO_RED_SHADOW)
+        for dx in range(-edge, edge + 1):
+            for dy in range(-edge, edge + sh + 1):
+                img.blit(dark, (xv + dx, dy))
+        img.blit(fv.render("V", True, LOGO_RED_HI), (xv, 0))
+        lit = max(1, size // 36)
+        body = pygame.mask.from_surface(v)
+        inner = body.overlap_mask(body, (lit, lit)).to_surface(
+            setcolor=LOGO_RED, unsetcolor=(0, 0, 0, 0))
+        img.blit(inner, (xv, 0))
+        _logo_cache[size] = (img, ya)
+    img, ya = _logo_cache[size]
+    surface.blit(img, (x, y - ya))
+    return pygame.Rect(x, y, img.get_width(), img.get_height() - ya)
 
 
 def keycap(surface, label, x, y, size=11, h=22, fill=(24, 34, 29)):

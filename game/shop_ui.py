@@ -108,6 +108,7 @@ class ShopUI:
         self._bg = None          # (size, Surface) sfondo statico del pannello
         self._last_click = (None, 0)
         self._evo = {}
+        self._hints = {}
 
     def toggle(self):
         self.open = not self.open
@@ -314,12 +315,13 @@ class ShopUI:
         return s
 
     def draw(self, surface, font, catalog, gold, owned, recommended, near_base,
-             cooldowns=None, now=0.0, evo=None, trinket=None, dead=False, auto_buy=False):
+             cooldowns=None, now=0.0, evo=None, hints=None, trinket=None, dead=False, auto_buy=False):
         """`recommended` = lista di id (o un ruolo: si usano i consigliati del ruolo).
         `evo` = oggetti evolutivi da evidenziare (id -> forma che danno; Scyther).
         `dead` = KO in attesa del respawn: si compra e si vende anche lontano dalla
         base (lo slot visione no). `auto_buy` = auto-acquisto attivo (intestazione)."""
-        self._evo = dict(evo or {})
+        self._evo = dict(evo or {})       # oggetto -> forma in cui fa evolvere
+        self._hints = dict(hints or {})   # oggetto -> frase per questo Pokémon
         if isinstance(recommended, str):
             recommended = catalog.recommended_for(recommended)
         recommended = [i for i in recommended if catalog.get(i)]
@@ -493,9 +495,10 @@ class ShopUI:
         hov = r.collidepoint(mouse) and self._grid_rect.collidepoint(mouse)
         sel = iid == self.root
         pygame.draw.rect(surface, ui.PANEL_HI if hov else ui.CARD, r, border_radius=7)
-        border = ui.GOLD if sel else (240, 200, 90) if iid in self._evo else \
+        special = iid in self._evo or iid in self._hints
+        border = ui.GOLD if sel else (240, 200, 90) if special else \
             ui.BORDER if hov else ui.CARD_LINE
-        pygame.draw.rect(surface, border, r, 2 if sel or iid in self._evo else 1,
+        pygame.draw.rect(surface, border, r, 2 if sel or special else 1,
                          border_radius=7)
         ic = self._icon(catalog, iid, 44, font)
         if blocked:
@@ -514,10 +517,12 @@ class ShopUI:
                 surface.blit(t, t.get_rect(center=badge.center))
             else:
                 self._check(surface, badge.center, ui.TEXT)
-        if iid in self._evo:
+        if special:
             self._star(surface, r.x + 9, r.y + 9, (255, 220, 120))
         if hov:
             name = it.name + (f"  -> {self._evo[iid]}" if iid in self._evo else "")
+            if iid in self._hints:
+                name += ": " + self._hints[iid]
             self._tip = (name, r.centerx, r.y - 4)
         self._hits.append((r.clip(self._grid_rect), "tile", iid))
 
@@ -573,6 +578,8 @@ class ShopUI:
         parts = _stat_parts(it)
         if iid in self._evo:
             parts.append(f"fa evolvere in {self._evo[iid]}")
+        if iid in self._hints:
+            parts.append(self._hints[iid])
         cx = x
         for ptxt in parts:
             t = self._t(ptxt, 12, _STAT, True)
@@ -592,8 +599,9 @@ class ShopUI:
             if rit is not None and rit.build_from:   # spazio per albero (+ consiglio)
                 nodes, _ = self._tree(catalog, root, owned)
                 reserve = 17 + max(n["d"] for n in nodes) * _LEVEL_H + 52
-                if not self._status(catalog, root, owned, gold, near_base)[1]:
-                    reserve += 62
+                if not self._status(catalog, root, owned, gold, near_base)[1] and \
+                        len(lines) <= (button.y - 14 - y - reserve - 62) // 16:
+                    reserve += 62   # posto al consiglio solo se la descrizione resta intera
             else:
                 reserve = 52 if self._uses(catalog, root) else 0
             room = max(2, (button.y - 14 - y - reserve) // 16)

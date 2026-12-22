@@ -29,7 +29,9 @@ from __future__ import annotations
 import math
 import struct
 
-PROTO_VERSION = 15      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
+from .roles import ROLES
+
+PROTO_VERSION = 17      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
                         # 6: ping e chat rapida di squadra (R_TEAM), resa (ACT_SURRENDER)
                         # 7: custodi della tana alta (neutrali e minion nuovi, Chiave Regi),
                         #    via dallo snapshot lo stato della tana di Arceus
@@ -41,6 +43,9 @@ PROTO_VERSION = 15      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo 
                         # 12: roster 3.4.1 (Chimecho, Kommo-o, Flygon): una 3.4.0 non li conosce
                         # 13: auto-acquisto (ACT_AUTOBUY), acquisti da KO
                         # 14: campi a piu' unita' con la specie nella variante (CAMP_SPECIES)
+                        # 15: verifica della simulazione a fine partita (net/replay.py)
+                        # 16: Dondozo: Tatsugiri tra i minion, scelta della forma (CHOICE_SLOTS)
+                        # 17: ruoli della lobby (R_LOBBY, R_CHOICE, R_DRAFT; net/roles.py)
 
 # --- data channel -------------------------------------------------------------
 CH_STATE = 0
@@ -98,6 +103,9 @@ STATE_CMDS = (CMD_MOVE, CMD_ATTACK, CMD_ATTACKMOVE, CMD_CAST, CMD_STOP, CMD_RECA
               CMD_ATTACKMOVE_CHAMP, CMD_SMITE)
 MAX_CMDS_PER_INPUT = 16      # comandi ridondanti al massimo per pacchetto
 SLOTS_QWER = ["Q", "W", "E", "R"]   # indice di slot mossa 0..3 nei comandi
+# Slot delle SCELTE (ACT_CHOOSE, bitmask delle scelte in sospeso): dopo le mosse, la
+# forma di Tatsugiri (Dondozo, engine/evolution.FORM_SLOT, tre opzioni).
+CHOICE_SLOTS = SLOTS_QWER + ["T"]
 # Nel byte dello slot di CMD_CAST i 6 bit alti portano la pressione del tasto
 # (mosse a carica, Tiro Lungo) a passi di CAST_HOLD_STEP s: il formato non cambia.
 CAST_HOLD_STEP = 0.05
@@ -130,12 +138,14 @@ K_WILD = 4              # neutrali della giungla (campi, leggendario, custodi, A
 K_WARD = 5              # lume o Lume Rivelatore: hp = colpi che restano
 # `extra` di un lume: somma di questi bit.
 WARD_CONTROL, WARD_REVEALED, WARD_DISABLED, WARD_HIDDEN = 1, 2, 4, 8
+WARD_BUBBLE = 16        # bolla sospesa della linea Popplio (engine/primarina.py)
 
 # Significato del campo `extra` per tipo di entità.
 #   Pokémon: numero di dex (forma attuale)   Torre: tier
 #   Minion: indice in MINION_TYPES           Neutrale: kind | (variante << 4)
 #   (variante = indice del meteo, della forma per gli Unown, della specie per i campi)
-MINION_TYPES = ["melee", "caster", "cannon", "regigigas"]
+MINION_TYPES = ["melee", "caster", "cannon", "regigigas",
+                "tatsugiri_arricciato", "tatsugiri_afflosciato", "tatsugiri_teso"]   # con Dondozo
 WILD_KINDS = ["camp", "meteo", "arceus", "unown", "regigigas"]
 WILD_WEATHERS = ["", "sun", "rain", "wind"]
 CAMP_SPECIES = ["", "slowbro", "magmortar", "carnivine", "tangela", "ariados", "spinarak",
@@ -1189,12 +1199,24 @@ def dec_welcome(data) -> dict:
     return {"slot": r.u8(), "max_slots": r.u8()}
 
 
+NONE8 = 0xFF            # "nessuno" in un campo u8 (bot, non ancora scelto, ruolo qualsiasi)
+
+
+def _role_id(role) -> int:
+    return NONE8 if role is None else ROLES.index(role)
+
+
+def _role_of(i):
+    """Ruolo dal suo numero; fuori tabella = nessuno (lo assegna l'host)."""
+    return ROLES[i] if i < len(ROLES) else None
+
+
 def enc_lobby(map_index, max_slots, players) -> bytes:
-    """players: lista di dict {slot, team, pokemon, ready, conn, name, avatar}."""
+    """players: lista di dict {slot, team, pokemon, ready, conn, name, avatar, role}."""
     w = Writer().u8(R_LOBBY).u8(map_index).u8(max_slots).u8(len(players))
     for p in players:
         w.u8(p["slot"]).u8(p["team"]).u8(p["pokemon"]).u8(1 if p["ready"] else 0)
-        w.u8(p["conn"]).s(p["name"], 24).u16(p.get("avatar", 0))
+        w.u8(p["conn"]).s(p["name"], 24).u16(p.get("avatar", 0)).u8(_role_id(p.get("role")))
     return w.bytes()
 
 
@@ -1205,24 +1227,23 @@ def dec_lobby(data) -> dict:
     for _ in range(n):
         players.append({"slot": r.u8(), "team": r.u8(), "pokemon": r.u8(),
                         "ready": bool(r.u8()), "conn": r.u8(), "name": r.s(),
-                        "avatar": r.u16()})
+                        "avatar": r.u16(), "role": _role_of(r.u8())})
     return {"map_index": map_index, "max_slots": max_slots, "players": players}
 
 
-def enc_choice(team, pokemon, ready) -> bytes:
-    return Writer().u8(R_CHOICE).u8(team).u8(pokemon).u8(1 if ready else 0).bytes()
+def enc_choice(team, pokemon, ready, role=None) -> bytes:
+    """role None = va bene quello che ho (o il primo libero, se cambio squadra)."""
+    return (Writer().u8(R_CHOICE).u8(team).u8(pokemon).u8(1 if ready else 0)
+            .u8(_role_id(role)).bytes())
 
 
 def dec_choice(data) -> dict:
     r = Reader(data); r.u8()
-    return {"team": r.u8(), "pokemon": r.u8(), "ready": bool(r.u8())}
-
-
-NONE8 = 0xFF            # "nessuno" in un campo u8 del draft (bot / non ancora scelto)
+    return {"team": r.u8(), "pokemon": r.u8(), "ready": bool(r.u8()), "role": _role_of(r.u8())}
 
 
 def enc_draft(map_index, entries, turn, hover, time_left, done) -> bytes:
-    """entries: [{team, pos, slot (None = bot), poke (None), name, avatar}] nell'ordine
+    """entries: [{team, pos, slot (None = bot), poke (None), name, avatar, role}] nell'ordine
     di scelta; turn = indice di chi sceglie (None = finito); time_left in s."""
     def n8(v):
         return NONE8 if v is None else v
@@ -1230,7 +1251,7 @@ def enc_draft(map_index, entries, turn, hover, time_left, done) -> bytes:
     w.u16(min(0xFFFF, int(time_left * 1000))).u8(1 if done else 0)
     for e in entries:
         w.u8(e["team"]).u8(e["pos"]).u8(n8(e["slot"])).u8(n8(e["poke"]))
-        w.s(e.get("name", ""), 24).u16(e.get("avatar", 0))
+        w.s(e.get("name", ""), 24).u16(e.get("avatar", 0)).u8(_role_id(e.get("role")))
     return w.bytes()
 
 
@@ -1243,7 +1264,7 @@ def dec_draft(data) -> dict:
     entries = []
     for _ in range(n):
         entries.append({"team": r.u8(), "pos": r.u8(), "slot": o8(r.u8()), "poke": o8(r.u8()),
-                        "name": r.s(), "avatar": r.u16()})
+                        "name": r.s(), "avatar": r.u16(), "role": _role_of(r.u8())})
     return {"map_index": map_index, "entries": entries, "turn": turn, "hover": hover,
             "time_left": time_left, "done": done}
 

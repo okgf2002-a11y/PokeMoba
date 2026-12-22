@@ -26,7 +26,7 @@ CORVI_PASSIVES = {SGUARDO_ID, MIRROR_ID}
 SGUARDO_VISION = 1.3          # Sguardofermo: +30% raggio visivo
 MIRROR_CD = 12.0              # Specchiarmatura: ricarica per lo stesso nemico
 # Effetti che Specchiarmatura rimanda: rallentamento e cali di statistiche.
-MIRROR_KEYS = ("slow", "def_debuff", "spdef_debuff", "atk_debuff")
+MIRROR_KEYS = ("slow", "def_debuff", "spdef_debuff", "atk_debuff", "tickle")
 TAXI_MIN_FLIGHT = 0.6         # Taxi Volante: durata minima del volo (s)
 TAXI_PEAK = 1.3               # altezza visiva del volo (tile)
 
@@ -95,11 +95,12 @@ class CorviknightMixin:
         for a in self.world.pokemons():
             if a.team == foe and a.alive and a.pos.dist(c) <= r:
                 a.smoke_until = -1.0
+        gems = self._glim_sweep(foe, c, r)   # cristalli (linea Glimmet): via senza detonare
         after = (len(self.area_effects) + len(self.item_clouds)
                  + len(self.smackdown_zones) + len(self.world.pillars))
         self.fx_events.append({"kind": "area", "c": (c.x, c.y), "radius": r,
                                "mtype": mv.type, "o": (origin.x, origin.y),
-                               "cleared": before - after})
+                               "cleared": before - after + gems})
 
     # --- E: Ventoincoda / Trespolo --------------------------------------------
     def _cast_tailwind(self, p, mv, rank, origin, tgt, dirv):

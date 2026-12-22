@@ -8,6 +8,11 @@ from __future__ import annotations
 
 from . import skills
 
+# Slot fittizio della FORMA DI TATSUGIRI (Dondozo, livello 4): si sceglie come un
+# potenziamento, ma ha tre opzioni e non corrisponde a una mossa (engine/dondozo.py).
+FORM_SLOT = "T"
+FORM_OPTIONS = 3
+
 
 def _requires_met(p, st) -> bool:
     """Valuta la condizione di una ramificazione d'evoluzione.
@@ -178,7 +183,14 @@ def apply_choice(p, slot: str, index: int) -> bool:
     Il grado della mossa si conserva (cambia solo la variante). Per la R,
     scegliere l'ultimate sblocca lo slot e le da' il 1° grado, pagato col
     punto del liv.8 (tenuto da parte da skills.available_points).
+    Slot FORM_SLOT: forma di Tatsugiri (Dondozo), permanente.
     """
+    if slot == FORM_SLOT:
+        if slot not in p.pending_choices:
+            return False
+        p.dozo_form = 1 + max(0, min(int(index), FORM_OPTIONS - 1))
+        p.pending_choices.remove(slot)
+        return True
     ms = p.moveset.get(slot)
     if ms is None or not ms.upgrades:
         return False

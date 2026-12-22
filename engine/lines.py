@@ -35,28 +35,38 @@ non definiscano lo stesso nome di metodo (si coprirebbero a vicenda in silenzio)
 """
 from __future__ import annotations
 
+from .abomasnow import AbomasnowMixin
 from .archaludon import ArchaludonMixin
 from .charcadet import CharcadetMixin
 from .chimecho import ChimechoMixin
+from .cinccino import CinccinoMixin
 from .corviknight import CorviknightMixin
 from .delibird import DelibirdMixin
+from .dragapult import DragapultMixin
 from .eevee import EeveeMixin
 from .florges import FlorgesMixin
+from .exploud import ExploudMixin
 from .flygon import FlygonMixin
+from .glimmora import GlimmoraMixin
+from .dondozo import DondozoMixin
 from .hatterene import HattereneMixin
 from .incineroar import IncineroarMixin
 from .kommoo import KommooMixin
 from .magnezone import MagnezoneMixin
 from .mamoswine import MamoswineMixin
+from .mawile import MawileMixin
 from .mienshao import MienshaoMixin
 from .noivern import NoivernMixin
 from .octillery import OctilleryMixin
 from .pikachu import PikachuMixin
 from .scizor import ScizorMixin
+from .primarina import PrimarinaMixin
 from .sneasel import SneaselMixin
 from .spiritomb import SpiritombMixin
+from .toxapex import ToxapexMixin
 from .ursaring import UrsaringMixin
 from .venomoth import VenomothMixin
+from .volcarona import VolcaronaMixin
 
 # L'ORDINE conta: è quello in cui si chiamano init/update/precheck/cast/bot_cast.
 LINE_MIXINS: tuple = (
@@ -64,7 +74,10 @@ LINE_MIXINS: tuple = (
     UrsaringMixin, SneaselMixin, MienshaoMixin, ArchaludonMixin, HattereneMixin,
     MagnezoneMixin, MamoswineMixin, VenomothMixin, OctilleryMixin, FlorgesMixin,
     ScizorMixin, IncineroarMixin, DelibirdMixin, PikachuMixin, ChimechoMixin,
-    KommooMixin, FlygonMixin,
+    KommooMixin, FlygonMixin, CinccinoMixin, GlimmoraMixin,
+    DondozoMixin, ToxapexMixin, VolcaronaMixin, MawileMixin,
+    DragapultMixin, AbomasnowMixin, ExploudMixin,
+    PrimarinaMixin,
 )
 
 HOOK_KINDS = ("init", "update", "precheck", "cast", "bot_cast", "speed_mult")

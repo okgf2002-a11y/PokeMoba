@@ -395,7 +395,7 @@ class KommooMixin:
             e.kommo_tie_until = -1.0
             return
         d = e.pos.dist(src.pos)
-        if d <= e.kommo_tie_range:
+        if d <= e.kommo_tie_range or self._unmovable(e):
             return
         # Troppo lontano: trascinato indietro (fino al primo muro) e rallentato.
         to = (src.pos - e.pos).normalized()
@@ -481,7 +481,8 @@ class KommooMixin:
                                "fx": "kommorushhit"})
         kb = float(mv.effects.get("knockback", 0.0))
         if (kb > 0.0 and e.alive and isinstance(e, (Pokemon, Minion, Wild))
-                and not self._cc_immune(e) and getattr(e, "kind", "") != "regigigas"):
+                and not self._cc_immune(e) and not self._unmovable(e)
+                and getattr(e, "kind", "") != "regigigas"):
             # Codadrago: alla fine dello scatto il nemico vola via di 4 tile.
             self.kommo_knocks.append({"pid": e.id, "dir": Vec2(ru["dir"].x, ru["dir"].y),
                                       "left": kb, "total": kb,

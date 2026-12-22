@@ -186,7 +186,10 @@ class OctilleryMixin:
         return 1.0 if self._octi_locked(caster, target) else 0.0
 
     def _octi_disp_mult(self, u) -> float:
-        """Ventose: durata/distanza degli spostamenti forzati subiti -50%."""
+        """Ventose: durata/distanza degli spostamenti forzati subiti -50%.
+        Maledizione (Dondozo): nessuno spostamento."""
+        if self._unmovable(u):
+            return 0.0
         return SUCKER_MULT if getattr(u, "passive_id", "") == SUCKER_ID else 1.0
 
     def _octi_as_bonus(self, u) -> float:
@@ -292,6 +295,7 @@ class OctilleryMixin:
         self._octi_queue = keep
 
     def _update_octi_shots(self, dt: float) -> None:
+        self.octi_shots = self._tox_screen(self.octi_shots, dt)   # cupole (linea Mareanie)
         if not self.octi_shots:
             return
         alive = []
@@ -409,6 +413,8 @@ class OctilleryMixin:
                 continue
             if p.pos.dist(e.pos) > mv.range + e.radius:
                 continue
+            if not self._grab_ok(p, e):   # regole comuni delle prese (engine/mawile.py)
+                continue
             d = tgt.dist(e.pos)
             if d < bd:
                 best, bd = e, d
@@ -418,8 +424,11 @@ class OctilleryMixin:
         e = self._grab_target(p, mv, tgt)
         if e is None:
             return
+        if self._mien_parry(p, e, True):   # Individua: presa parata
+            return
         dur = float(mv.effects.get("duration", 2.0))
         now = self.time
+        self._grab_mark(e, dur)
         p.octi_grab_until = now + dur
         p.octi_grab_id = e.id
         p.octi_grab_as = float(mv.effects.get("attack_speed", 0.5))

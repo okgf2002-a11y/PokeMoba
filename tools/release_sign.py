@@ -9,7 +9,7 @@
         PUBBLICA in game/version.py -> UPDATE_PUBKEY. Nessuno deve custodire chiavi:
         da li' in poi firma release.yml. Se il secret andasse perso, gli exe
         installati non accetterebbero piu' aggiornamenti e andrebbero reinstallati a
-        mano (PokeMoba-Setup.exe); per questo il comando si rifiuta se UPDATE_PUBKEY
+        mano (PokeVictoria-Setup.exe); per questo il comando si rifiuta se UPDATE_PUBKEY
         e' gia' impostata (--force per sostituirla apposta).
 
     python tools/release_sign.py keygen

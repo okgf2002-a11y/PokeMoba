@@ -2224,6 +2224,15 @@ class MapRenderer:
         self.layers["shadows"].draw(screen, ox, oy, vw, vh)
         self.layers["walls_base"].draw(screen, ox, oy, vw, vh)
 
+    def redraw_walls(self, screen, camera, rect) -> None:
+        """Muri e cespugli di nuovo sopra `rect` (schermo): un effetto a terra molto
+        largo (Marea di Dondozo) resta ai loro piedi invece di tingerli."""
+        ox, oy = self._offset(camera)
+        clip = screen.get_clip()
+        screen.set_clip(rect.clip(clip))
+        self.layers["walls_base"].draw(screen, ox, oy, camera.view_w, camera.view_h)
+        screen.set_clip(clip)
+
     def _draw_foam(self, screen, ox: int, oy: int, vw: int, vh: int) -> None:
         """Blitta il fotogramma corrente della schiuma per le celle visibili."""
         if not self._foam:

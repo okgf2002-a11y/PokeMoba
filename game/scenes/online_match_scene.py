@@ -26,7 +26,7 @@ from net import client as C
 from net import protocol as P
 from net.prediction import Predictor
 
-from .. import anim_tuning, arch_fx, hatt_fx, hud, mag_fx, match_ui, moth_fx, sfx, swine_fx
+from .. import anim_tuning, arch_fx, hatt_fx, hud, hud_tooltip, keybinds, mag_fx, match_ui, moth_fx, sfx, swine_fx
 from ..aa_predict import AAPredict
 from ..cast_predict import CastPredict, can_cast
 from ..fx import FXSystem
@@ -383,6 +383,7 @@ class OnlineMatchScene(NetMatchScene):
     def draw_fullres(self, surface, font):
         super().draw_fullres(surface, font)
         self._draw_passive(surface, font)
+        self._draw_tooltip(surface)
         self._draw_disconnected(surface, font)
         self._draw_stall(surface)
         if self.slot_panel is not None:
@@ -481,6 +482,15 @@ class OnlineMatchScene(NetMatchScene):
             poisoned=moth_fx.count_poisoned(self.world, me, self.world.match_time),
             flowers=tuple(f for f in self.world.fxs.flowers if f.get("owner") == me.id),
             level=int(h.get("level", 1))))
+
+    def _draw_tooltip(self, surface):
+        """Descrizione di passiva o mossa sotto il mouse, come offline."""
+        me = self.world.get(self.your_id)
+        bar = getattr(self, "_bar", None)
+        if (me is None or bar is None or self.shop.open or self.world.winner is not None
+                or (pygame.key.get_pressed()[keybinds.key("score")] and self.aiming_slot is None)):
+            return
+        hud_tooltip.draw(surface, self.pdef.name, me, self.disp_moveset, self._views, bar)
 
     def _draw_disconnected(self, surface, font):
         """Etichetta sopra i Pokémon dei giocatori caduti."""

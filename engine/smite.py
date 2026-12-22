@@ -26,6 +26,9 @@ JUNGLE_DEX = frozenset({
     215, 461, 903,          # Sneasel > Weavile / Sneasler
     216, 217, 901,          # Teddiursa > Ursaring > Ursaluna
     220, 221, 473,          # Swinub > Piloswine > Mamoswine
+    977,                    # Dondozo (con Tatsugiri)
+    636, 637,               # Larvesta > Volcarona
+    459, 460,               # Snover > Abomasnow
     158, 159, 160,          # Totodile > Croconaw > Feraligatr
 })
 

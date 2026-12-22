@@ -15,6 +15,7 @@ from pathlib import Path
 import pygame
 
 import config
+from . import ui_theme
 
 MAX_FRAME_DT = 0.25
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,7 +40,7 @@ def _set_app_icon() -> None:
     if sys.platform == "win32":
         try:    # AppUserModelID proprio: la barra mostra la nostra icona, non quella di python.exe
             import ctypes
-            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("PokeMoba.Game")
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("PokeVictoria.Game")
         except Exception:
             pass
     try:
@@ -91,7 +92,8 @@ class App:
         pygame.display.set_caption(config.WINDOW_TITLE)
         self.lowres = pygame.Surface((config.LOWRES_WIDTH, config.LOWRES_HEIGHT)).convert()
         self.clock = pygame.time.Clock()
-        self.font = pygame.font.SysFont("consolas", 16)
+        self.font = pygame.font.SysFont("consolas", 16)     # partita
+        self.menu_font = ui_theme.font(16)
         self.root = ROOT
         self.server = None
         self.profile = None                     # {"name", "avatar"} (game/avatars.py)
@@ -231,7 +233,7 @@ class App:
         if getattr(self.scene, "camera", None) is not None:
             return          # in partita niente scritte sopra l'HUD
         if text:
-            img = self.font.render(text, True, (240, 220, 150))
+            img = self.menu_font.render(text, True, (240, 220, 150))
             r = img.get_rect(midtop=(ww // 2, 8))
             bg = r.inflate(20, 10)
             pygame.draw.rect(self.window, (20, 24, 22), bg, border_radius=6)
@@ -240,7 +242,7 @@ class App:
                 bar = pygame.Rect(bg.x + 4, bg.bottom - 4, int((bg.w - 8) * up.progress), 2)
                 pygame.draw.rect(self.window, (200, 165, 80), bar)
             self.window.blit(img, r)
-        img = self.font.render(version.label(), True, (120, 120, 110))
+        img = self.menu_font.render(version.label(), True, (120, 120, 110))
         self.window.blit(img, img.get_rect(bottomright=(ww - 8, wh - 6)))
 
     def _present(self):

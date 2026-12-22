@@ -1,0 +1,255 @@
+{
+ "_comment": "Dreepy -> Drakloak (liv.4) -> Dragapult (liv.8). Tiratore fisico da bottom che cresce fino a fine partita (engine/dragapult.py): passiva Equipaggio, Dreepy a bordo 1/2/3/4 ai livelli 1/4/8/12. Nessuno scatto. Statistiche = valori base (la derivazione le scala). Attacchi base senza tipo a 6,5 tile. Q/W/E/R ai livelli standard 5/6/7/8. Mosse con id propri (dragapult_*). Danni, ricariche, velocita' dei Dreepy e apertura del cono sono valori di bilanciamento.",
+ "dex": 885,
+ "name": "Dreepy",
+ "types": ["Dragon", "Ghost"],
+ "role": "tiratore",
+ "recommended_items": ["choice_band", "quick_claw", "iron_plate", "zoom_lens"],
+ "color": [104, 150, 140],
+ "radius": 0.34,
+ "base_speed": 3.6,
+ "attack_range": 6.5,
+ "attack_cooldown": 1.0,
+ "ranged": true,
+ "sprite_dir": "assets/pokemon/0885",
+ "passive": "equipaggio",
+ "attack_fx": "dragshot",
+ "base_stats": {"hp": 28, "attack": 60, "defense": 30, "sp_attack": 40, "sp_defense": 30, "speed": 82},
+ "evolutions": [
+  {
+   "stage": 0,
+   "level": 1,
+   "name": "Dreepy",
+   "dex": 885,
+   "sprite_dir": "assets/pokemon/0885",
+   "types": ["Dragon", "Ghost"],
+   "passive": "equipaggio",
+   "role": "tiratore",
+   "color": [104, 150, 140],
+   "attack_fx": "dragshot",
+   "attack_range": 6.5,
+   "ranged": true,
+   "radius": 0.34,
+   "base_stats": {"hp": 28, "attack": 60, "defense": 30, "sp_attack": 40, "sp_defense": 30, "speed": 82}
+  },
+  {
+   "stage": 1,
+   "level": 4,
+   "name": "Drakloak",
+   "dex": 886,
+   "sprite_dir": "assets/pokemon/0886",
+   "types": ["Dragon", "Ghost"],
+   "passive": "equipaggio",
+   "role": "tiratore",
+   "color": [96, 132, 130],
+   "attack_fx": "dragshot",
+   "attack_range": 6.5,
+   "ranged": true,
+   "radius": 0.42,
+   "base_stats": {"hp": 68, "attack": 80, "defense": 50, "sp_attack": 60, "sp_defense": 50, "speed": 102}
+  },
+  {
+   "stage": 2,
+   "level": 8,
+   "name": "Dragapult",
+   "dex": 887,
+   "sprite_dir": "assets/pokemon/0887",
+   "types": ["Dragon", "Ghost"],
+   "passive": "equipaggio",
+   "role": "tiratore",
+   "color": [84, 122, 120],
+   "attack_fx": "dragshot",
+   "attack_range": 6.5,
+   "ranged": true,
+   "radius": 0.52,
+   "base_stats": {"hp": 88, "attack": 120, "defense": 75, "sp_attack": 100, "sp_defense": 75, "speed": 142}
+  }
+ ],
+ "moves": {
+  "Q": {
+   "base": {
+    "id": "dragapult_dragofrecce",
+    "name": "Dragofrecce",
+    "type": "Dragon",
+    "category": "physical",
+    "shape": "dragdarts",
+    "fx": "dragdarts",
+    "target": "direction",
+    "power": [30, 45, 60, 75],
+    "ratio": 0.5,
+    "cooldown": [8, 7.5, 7, 6.5],
+    "range": 9.0,
+    "radius": 0.4,
+    "speed": 18,
+    "effects": {"mode": "line", "darts": 2, "gap": 0.15, "seek": 3.0}
+   },
+   "upgrades": [
+    {
+     "id": "dragapult_doppiobersaglio",
+     "name": "Doppio Bersaglio",
+     "type": "Dragon",
+     "category": "physical",
+     "shape": "dragdarts",
+     "fx": "dragdarts",
+     "target": "direction",
+     "power": [30, 45, 60, 75],
+     "ratio": 0.5,
+     "cooldown": [8, 7.5, 7, 6.5],
+     "range": 9.0,
+     "radius": 0.4,
+     "speed": 18,
+     "effects": {"mode": "split", "darts": 2, "gap": 0.15, "seek": 3.0}
+    },
+    {
+     "id": "dragapult_colpoconcentrato",
+     "name": "Colpo Concentrato",
+     "type": "Dragon",
+     "category": "physical",
+     "shape": "dragdarts",
+     "fx": "dragdarts",
+     "target": "direction",
+     "power": [39, 58, 78, 98],
+     "ratio": 0.65,
+     "cooldown": [8, 7.5, 7, 6.5],
+     "range": 9.0,
+     "radius": 0.4,
+     "speed": 18,
+     "effects": {"mode": "focus", "darts": 2, "gap": 0.15, "seek": 3.0}
+    }
+   ]
+  },
+  "W": {
+   "base": {
+    "id": "dragapult_spettrovento",
+    "name": "Spettrovento",
+    "type": "Ghost",
+    "category": "physical",
+    "shape": "dragwind",
+    "fx": "dragwind",
+    "target": "direction",
+    "power": [40, 60, 80, 100],
+    "ratio": 0.4,
+    "cooldown": [14, 13, 12, 11],
+    "range": 4.0,
+    "angle": 35,
+    "effects": {"push": 2.0}
+   },
+   "upgrades": [
+    {
+     "id": "dragapult_brivido",
+     "name": "Brivido",
+     "type": "Ghost",
+     "category": "physical",
+     "shape": "dragwind",
+     "fx": "dragwind",
+     "target": "direction",
+     "power": [40, 60, 80, 100],
+     "ratio": 0.4,
+     "cooldown": [14, 13, 12, 11],
+     "range": 4.0,
+     "angle": 35,
+     "effects": {
+      "push": 2.0,
+      "slow": {"mult": 0.65, "duration": 2.0}
+     }
+    },
+    {
+     "id": "dragapult_richiamo",
+     "name": "Richiamo",
+     "type": "Ghost",
+     "category": "physical",
+     "shape": "dragwind",
+     "fx": "dragwind",
+     "target": "direction",
+     "power": [40, 60, 80, 100],
+     "ratio": 0.4,
+     "cooldown": [14, 13, 12, 11],
+     "range": 4.0,
+     "angle": 35,
+     "effects": {
+      "push": 2.0,
+      "recall": {"mult": 0.4, "speed": 16}
+     }
+    }
+   ]
+  },
+  "E": {
+   "base": {
+    "id": "dragapult_intangibile",
+    "name": "Intangibile",
+    "type": "Ghost",
+    "category": "none",
+    "shape": "dragphase",
+    "fx": "dragphase",
+    "target": "self",
+    "power": [0, 0, 0, 0],
+    "cooldown": [16, 15, 14, 13],
+    "range": 0,
+    "effects": {"duration": 1.0}
+   },
+   "upgrades": [
+    {
+     "id": "dragapult_corpochiaro",
+     "name": "Corpochiaro",
+     "type": "Ghost",
+     "category": "none",
+     "shape": "dragphase",
+     "fx": "dragphase",
+     "target": "self",
+     "power": [0, 0, 0, 0],
+     "cooldown": [16, 15, 14, 13],
+     "range": 0,
+     "effects": {"duration": 1.0, "clear": 2.0}
+    },
+    {
+     "id": "dragapult_cacciaspettrale",
+     "name": "Caccia Spettrale",
+     "type": "Ghost",
+     "category": "none",
+     "shape": "dragphase",
+     "fx": "dragphase",
+     "target": "self",
+     "power": [0, 0, 0, 0],
+     "cooldown": [16, 15, 14, 13],
+     "range": 0,
+     "effects": {
+      "duration": 1.0,
+      "hunt": {"attacks": 3, "range": 1.0}
+     }
+    }
+   ]
+  },
+  "R": {
+   "upgrades": [
+    {
+     "id": "dragapult_stormo",
+     "name": "Stormo",
+     "type": "Dragon",
+     "category": "physical",
+     "shape": "dragswarm",
+     "fx": "dragswarm",
+     "target": "self",
+     "power": [0, 0, 0],
+     "cooldown": [90, 80, 70],
+     "range": 0,
+     "effects": {"duration": 6.0, "every": 3, "ratio": 0.5, "onhit": 0.35, "speed": 20}
+    },
+    {
+     "id": "dragapult_bombardamento",
+     "name": "Bombardamento",
+     "type": "Dragon",
+     "category": "physical",
+     "shape": "dragbomb",
+     "fx": "dragbomb",
+     "target": "point",
+     "power": [70, 110, 150],
+     "ratio": 0.45,
+     "cooldown": [110, 100, 90],
+     "range": 13.0,
+     "radius": 3.0,
+     "effects": {"duration": 2.0, "bombs": 4}
+    }
+   ]
+  }
+ }
+}

@@ -226,6 +226,8 @@ class SneaselMixin:
         p.healcut_until = max(p.healcut_until, now + dur)
 
     def _healcut_mult(self, p) -> float:
+        if self._prim_solo(p):               # Assolo (Primarina): nessuna cura
+            return 0.0
         return p.healcut_mult if getattr(p, "healcut_until", -1.0) > self.time else 1.0
 
     # --- Weavile: Nottesferza -----------------------------------------------------
@@ -388,6 +390,8 @@ class SneaselMixin:
                 lb["done"] = True
                 p = self.world.get(lb["caster_id"])
                 c = lb["c"]
+                if self.tox_domes and self._tox_blocks_lob(lb["team"], lb["a"], c):
+                    continue   # fermato da una cupola (linea Mareanie)
                 if p is not None:
                     for e in self._combat_hash.query_radius(c.x, c.y, lb["radius"] + 1.0):
                         if e.team == lb["team"] or not getattr(e, "alive", False):

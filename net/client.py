@@ -329,8 +329,14 @@ class ClientSession:
             self.on_frame(frame, now)
 
     # --- invio: lobby -------------------------------------------------------------------------
-    def send_choice(self, team, pokemon, ready) -> None:
-        self.transport.send_reliable(P.enc_choice(team, pokemon, ready))
+    def send_choice(self, team, pokemon, ready, role=None) -> None:
+        """Posto nella lobby (squadra e ruolo) e pronto. role None = decide l'host."""
+        self.transport.send_reliable(P.enc_choice(team, pokemon, ready, role))
+
+    def my_seat(self) -> dict | None:
+        """La mia riga della lobby: squadra, ruolo e pronto come li sa l'host."""
+        return next((p for p in (self.lobby or {}).get("players", [])
+                     if p["slot"] == self.slot), None)
 
     # --- draft ----------------------------------------------------------------------------------
     def send_pick(self, pokemon, lock=False, color=0) -> None:

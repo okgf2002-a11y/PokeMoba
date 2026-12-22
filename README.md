@@ -1,4 +1,8 @@
-# PokéMoba
+# PokéVictoria
+
+![Icona di PokéVictoria](assets/ui/icon.png)
+
+(fino alla versione 3.4.2 si chiamava PokéMoba)
 
 MOBA 2D con i Pokémon, in stile League of Legends, da giocare **online tra amici** o
 contro i bot. È un progetto personale **non commerciale**. Gli sprite vengono da PMD
@@ -10,7 +14,7 @@ nel menu).
 - **Due mappe**: 3v3 (100×100) e 5v5 (150×150). Ognuna ha 3 lane, il fiume, la
   giungla e due tane. Ci sono 3 torri per lane per lato e 1 nucleo. Il nucleo si
   scopre quando una lane di quella squadra resta senza torri.
-- **Roster di 25 linee evolutive**, tutte data-driven (`data/pokemon/*.json`).
+- **Roster di 40 linee evolutive**, tutte data-driven (`data/pokemon/*.json`).
   - Mosse Q/W/E/R con 4 gradi (la R ne ha 3).
   - Evoluzioni ai livelli 4 e 8, alcune ramificate (per scelta, combinazione
     di mosse, oro o oggetto).
@@ -123,8 +127,8 @@ Altri strumenti:
   il gioco gira in Python puro. Chi cambia in Python una funzione che esiste
   anche in Rust deve cambiarle entrambe: lo controlla `python tools/rust_parity.py`.
 - Exe unico da mandare agli amici: `crea_exe.bat` (compila il motore e crea
-  `dist\PokeMoba.exe`).
-- Installer: `crea_installer.bat` (crea `dist\PokeMoba-Setup.exe` dall'exe, serve
+  `dist\PokeVictoria.exe`).
+- Installer: `crea_installer.bat` (crea `dist\PokeVictoria-Setup.exe` dall'exe, serve
   Inno Setup 6). Le Release su GitHub pubblicano l'installer da sole; il gioco
   installato si aggiorna poi da solo come prima.
 

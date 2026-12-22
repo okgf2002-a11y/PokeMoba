@@ -577,8 +577,8 @@ class TestDraft(unittest.TestCase):
         self.assertEqual(d["me"]["item_cd"], {"smoke_ball": 9.0})
 
     def test_draft_packets(self):
-        e = [{"team": 0, "pos": 0, "slot": 0, "poke": 3, "name": "Ana", "avatar": 150},
-             {"team": 1, "pos": 0, "slot": None, "poke": None, "name": "", "avatar": 0}]
+        e = [{"team": 0, "pos": 0, "slot": 0, "poke": 3, "name": "Ana", "avatar": 150, "role": "mid"},
+             {"team": 1, "pos": 0, "slot": None, "poke": None, "name": "", "avatar": 0, "role": None}]
         d = P.dec_draft(P.enc_draft(1, e, 1, None, 12.5, False))
         self.assertEqual((d["map_index"], d["turn"], d["hover"], d["done"]), (1, 1, None, False))
         self.assertAlmostEqual(d["time_left"], 12.5)

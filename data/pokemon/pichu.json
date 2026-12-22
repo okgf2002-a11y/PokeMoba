@@ -4,7 +4,7 @@
   "name": "Pichu",
   "types": ["Electric"],
   "role": "mago mobile",
-  "recommended_items": ["thunder_stone", "light_ball", "choice_specs", "magnet", "life_orb", "mach_bike"],
+  "recommended_items": ["thunder_stone", "light_ball", "choice_specs", "magnet", "life_orb", "electric_seed", "mach_bike"],
   "color": [250, 214, 70],
   "radius": 0.3,
   "base_speed": 3.7,

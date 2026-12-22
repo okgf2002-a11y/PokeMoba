@@ -57,10 +57,14 @@ class Unit(Entity, Combatant):
     moving: bool = False
     facing: int = 0                  # indice direzione 0..7 (vedi vec.DIR_NAMES)
     bush_blocks: bool = False        # True = non può entrare nei cespugli (minion)
+    grab_immune_until: float = -1.0  # afferrato da poco: immune alle prese (engine/mawile.py)
+    maw_pull_by: int = -1            # Mawile che lo sta tirando con la mascella
     venom_stacks: int = 0            # accumuli di veleno di Scaglie Velenose (visibili a tutti)
     octi_lock_until: float = -1.0    # Prendimira (linea Remoraid): agganciato fino a qui
     octi_lock_by: int = -1           #   da questo Octillery/Remoraid
     octi_held_until: float = -1.0    # Presa a Ventosa: afferrato (solo grafica)
+    tickle_until: float = -1.0       # Solletico (linea Minccino): Attacco e Difesa ridotti
+    tickle_mult: float = 1.0         #   (rimesso a 1 da _update_cinc alla scadenza)
 
     def set_path(self, points: list) -> None:
         self.path = list(points)
@@ -432,8 +436,10 @@ class Pokemon(Unit):
     magma_burn_src: int | None = None
     agitated: bool = False             # aggiornato dal Match (per la visione)
     powder_until: float = -1.0         # Magipolvere: tipo Psico fino a qui
-    powder_types: list | None = None   # tipi da rimettere a fine Magipolvere
+    soak_until: float = -1.0           # Inzuppata (Dondozo): tipo Acqua fino a qui
+    powder_types: list | None = None   # tipi da rimettere a fine Magipolvere / Inzuppata
     powder_dex: int = 0
+    retype_to: str = ""                # tipo imposto adesso (vince l'ultimo arrivato)
     mag_sign: int = 0                  # carica magnetica (Magnetismo): +1, -1, 0 = nessuna
     mag_until: float = -1.0            # la carica scade qui
     mag_src: int = 0                   # id del Magnemite che l'ha applicata
@@ -575,6 +581,148 @@ class Pokemon(Unit):
     flygon_ambush: bool = False        # primo colpo dopo essere sparito: +40%
     flygon_dig_until: float = -1.0     # sotto terra (Fossa) fino a qui
     flygon_pitted_until: float = -1.0  # dentro una fossa attiva (per l'HUD e l'IA)
+    # Linea Minccino (engine/cinccino.py).
+    cinc_hits: int = 0                 # Pulizia Maniacale: colpi a segno (0-4)
+    cinc_clean_until: float = -1.0     #   +15% velocità fino a qui
+    cinc_weak_tgt: int = -1            # Punto Debole: bersaglio...
+    cinc_weak_n: int = 0               #   ...attacchi base rapidi rimasti...
+    cinc_weak_as: float = 0.0          #   ...bonus alla velocità d'attacco
+    cinc_weak_until: float = -1.0
+    cinc_slick_until: float = -1.0     # Pelo Oleoso: schiva gli attacchi base
+    cinc_charge_t: list = field(default_factory=list)   # Doppia Lucidata: cariche in ricarica
+    cinc_charge_ct: float = 14.0
+    cinc_frenzy_until: float = -1.0    # Coda Frenetica attiva fino a qui
+    cinc_frenzy: tuple = (0.4, 0.5, 0.25)   # danno, coefficiente on-hit, vel. d'attacco
+    cinc_spin_until: float = -1.0      # Grandi Pulizie: rotea la coda
+    cinc_spin_mult: float = 0.7
+    # Linea Glimmet (engine/glimmora.py).
+    glim_debris_ready_at: float = -1.0  # Mantossina: prossimo cristallo ai piedi di chi colpisce
+    glim_bloom: int = 0                # Fioritura Minerale: propri cristalli vicini (0-4), +5% l'uno
+    glim_guard_until: float = -1.0     # Agodifesa: ferma, niente danni fino a qui
+    glim_swap_until: float = -1.0      # Scambio Minerale: E riattivabile fino a qui
+    glim_swap_ready: float = -1.0      #   (quando torna la ricarica vera della E)
+    glim_beam_until: float = -1.0      # Raggiometeora in carica
+    glim_spa_until: float = -1.0       #   +20% Att. Sp. fino a qui
+    glim_spa_mult: float = 1.2
+    # Linea Mareanie (engine/toxapex.py).
+    tox_stacks: int = 0                # cariche di veleno subite (0-3)
+    tox_until: float = -1.0
+    tox_share_def: float = 0.0         # Corazza Condivisa: difese ricevute da Toxapex
+    tox_share_spdef: float = 0.0
+    tox_share_until: float = -1.0
+    tox_bunker_until: float = -1.0     # Fortino alzato: fermo (o al 50%) fino a qui
+    tox_bunker_speed: float = 0.0
+    # Linea Larvesta (engine/volcarona.py).
+    volc_braci: int = 0                # Braci: 0-5
+    volc_braci_until: float = -1.0     #   quando si spegne la prossima
+    volc_burn_cd: dict = field(default_factory=dict)   # Corpodifuoco: id nemico -> pronto da
+    volc_dance_until: float = -1.0     # Eledanza attiva fino a qui
+    volc_dance: tuple = (1.2, 1.2, 1.2)   # Att. Sp., Dif. Sp., velocità
+    volc_spdef_mult: float = 1.0       # ricalcolato a ogni tick
+    volc_form_until: float = -1.0      # Slither Wing / Iron Moth fino a qui
+    volc_saved: object = None          # forma Volcarona salvata intanto
+    volc_trail_at: float = -1.0        # Iron Moth: prossima nube della scia
+    volc_last: object = None           #   posizione al tick prima
+    # Mawile (engine/mawile.py).
+    maw_innocent_ready_at: float = -1.0   # Falsa Innocenza: pronta da qui
+    maw_mega_until: float = -1.0       # Mega Mawile fino a qui
+    maw_saved: object = None           #   forma Mawile salvata intanto
+    maw_toss_until: float = -1.0       # Lancio alle Spalle: Q riattivabile fino a qui
+    maw_toss_ids: tuple = ()           #   chi verrebbe scagliato
+    maw_q_ready: float = -1.0          #   (quando torna la ricarica vera della Q)
+    maw_clamp_until: float = -1.0      # Fauci Serrate: tiene un nemico fino a qui
+    maw_clamp_speed: float = 0.6
+    maw_held_by: int = -1              #   chi lo tiene
+    maw_tear_until: float = -1.0       # Lacrime di Coccodrillo: prossimo attacco alleato +10%
+    maw_tear_mult: float = 1.1
+    maw_tear_by: int = -1
+    last_cast_at: float = -99.0        # ultima mossa lanciata (Sbigoattacco)
+    # Linea Snover (engine/abomasnow.py).
+    abo_fight_at: float = -99.0        # ultima mossa o attacco base a segno
+    abo_radius: float = 0.0            # Bufera Personale: raggio adesso (0 = spenta)
+    abo_chill: int = 0                 # nemico: secondi di fila nella bufera (grafica)
+    abo_winter_at: float = -99.0       # Grande Inverno: inizio e fine
+    abo_winter_until: float = -99.0
+    abo_peak: float = 0.0              #   raggio raggiunto
+    abo_winter: tuple = (0.8, 1.3, 0.7, 1.15, 0.5)   # lentezza, difese, velocità, E, lentezze subite
+    abo_def_mult: float = 1.0          #   difese, ricalcolato a ogni tick
+    abo_aurora_until: float = -99.0    # Velaurora
+    abo_aurora_mult: float = 0.55
+    abo_run_until: float = -1.0        # Sentiero Innevato: corre fino a qui
+    abo_run_mult: float = 1.35
+    abo_trail: tuple = (0.9, 3.0, 0.75, 0.0)         #   larghezza, durata, lentezza, alleati
+    abo_trail_at: float = -1.0
+    abo_last: object = None
+    abo_path_until: float = -1.0       # Pista Comune (sugli alleati)
+    abo_path_mult: float = 1.2
+    abo_punch_until: float = -1.0      # Pugnogelo pronto
+    abo_punch_stun: float = 0.75
+    # Linea Popplio (engine/primarina.py).
+    prim_victim: int = 0               # id della vittima dello Spartito
+    prim_strofe: int = 0
+    prim_strofe_until: float = -1.0
+    prim_mem_until: float = -1.0       # fino a qui la sua caduta azzera la E
+    prim_mark: int = 0                 # sulla vittima: Strofe addosso (ricalcolate a ogni tick)
+    prim_mark_until: float = -1.0
+    prim_song: object = None           # (mossa, grado) del Canto in corso
+    prim_song_tid: int = 0
+    prim_song_until: float = -1.0
+    prim_stage: tuple = (1.4, 4.0, 0, 4.0)           # velocità, vista, Strofe a sorpresa, finestra
+    prim_stage_until: float = -1.0     # Bolla di Scena fino a qui
+    prim_stage_ready: float = -1.0     #   quando tornerà la E vera
+    prim_veil: float = 0.0             #   >0: invisibile oltre questa distanza (vision.py)
+    prim_encore: float = 0.0           # Doppio Sipario: secondi per rientrare (0 = usato)
+    prim_encore_until: float = -1.0
+    prim_surprise: int = 2             # Entrata a Sorpresa: Strofe del primo colpo
+    prim_surprise_until: float = -1.0
+    prim_orbit: object = None          # (mossa, grado) di Gran Finale
+    prim_orbit_n: int = 0
+    prim_orbit_until: float = -1.0
+    prim_solo_until: float = -1.0      # sulla vittima: isolata da Assolo
+    prim_solo_by: int = 0
+    # Linea Whismur (engine/exploud.py).
+    expl_volume: float = 0.0           # Volume 0-100 (visibile a tutti)
+    expl_def_mult: float = 1.0         # Cassa Armonica, ricalcolato a ogni tick
+    expl_aa_at: float = -99.0          # ultimo attacco base partito o a segno
+    expl_mute_until: float = -1.0      # Senza Voce fino a qui
+    expl_charge_until: float = -1.0    # carica di Acuto / Ondaboato
+    expl_plant_until: float = -1.0     # Tubi Aperti: piantato fino a qui
+    expl_exit_until: float = -1.0      #   sta uscendo
+    expl_plant_ready: float = -1.0     #   quando tornerà la E vera
+    expl_plant: object = None          #   {"reach","dmg","def","gain"}
+    expl_show_until: float = -1.0      # Gran Concerto fino a qui
+    expl_show: tuple = (70.0, 99.0, 1.0)             #   minimo, massimo, Senza Voce alla fine
+    # Linea Dreepy (engine/dragapult.py).
+    drag_aboard: int = 0               # Equipaggio: Dreepy a bordo (ricalcolato a ogni tick)
+    drag_phase_until: float = -1.0     # Intangibile fino a qui
+    drag_clear_until: float = -1.0     # Corpochiaro: immune ai rallentamenti
+    drag_hunt_n: int = 0               # Caccia Spettrale: attacchi base con portata in più
+    drag_hunt_range: float = 1.0
+    drag_swarm_until: float = -1.0     # Stormo attivo fino a qui
+    drag_swarm_n: int = 0              #   attacchi base partiti
+    drag_swarm: object = None          #   (mossa, grado, ogni quanti attacchi, velocità)
+    drag_bomb_until: float = -1.0      # Bombardamento: fermo fino a qui
+    # Dondozo con Tatsugiri (engine/dondozo.py).
+    dozo_form: int = 0                 # forma di Tatsugiri: 0 da scegliere, 1 Arricciato, 2 Afflosciato, 3 Teso
+    dozo_tatsu: int = 0                # Tatsugiri: 0 in bocca, 1 fuori, 2 sconfitto
+    dozo_tatsu_id: int = -1            #   id dell'unità quando è fuori
+    dozo_tatsu_ready_at: float = -1.0  #   sconfitto: torna in bocca qui
+    dozo_recall_until: float = -1.0    #   sta rientrando: arriva qui
+    dozo_e_ready: float = -1.0         #   (quando torna la ricarica vera della E)
+    dozo_bites: int = 0                # Gran Boccone: mostri epici mangiati (0-5)
+    dozo_order_until: float = -1.0     # Order Up: bonus alla statistica fino a qui
+    dozo_order_stat: str = ""          #   "atk" | "def" | "spd"
+    dozo_order_bonus: float = 0.15
+    dozo_curse_until: float = -1.0     # Maledizione: non può essere spostato
+    dozo_curse_speed: float = 0.6
+    dozo_curse_boost: float = 1.4
+    dozo_curse_stun: float = 0.5
+    dozo_atk_mult: float = 1.0         # moltiplicatori ricalcolati a ogni tick
+    dozo_def_mult: float = 1.0
+    dozo_spdef_mult: float = 1.0
+    dozo_speed_mult: float = 1.0
+    dozo_drop: bool = False            # giocatore disconnesso: Tatsugiri scompare al prossimo tick
+    dozo_shell_pct: int = 0            # (campo di Tatsugiri, qui solo per lo stato comune di rete)
     # Oggetti dell'aggiornamento 3.1 (engine/item_effects.py).
     evio_mult: float = 1.0             # Evolcondensa: x1,25 Dif./Dif. Sp. se non completamente evoluto
     prism_until: float = -1.0          # Squama Bella ricevuta: +vel. d'attacco e +danno agli attacchi base
@@ -590,7 +738,7 @@ class Pokemon(Unit):
         base = self.stats.attack + self._bonus("attack")
         if self.atk_debuff_active:
             base -= self.atk_debuff_amt
-        atk = max(0.0, base) * self.atk_mult
+        atk = max(0.0, base) * self.atk_mult * self.dozo_atk_mult   # Dondozo: Comandante, Order Up...
         if self.rust_n:
             atk *= 1.0 + 0.03 * self.rust_n   # Spada Arrugginita
         if self.burn_active and self.passive_id != "dentistretti":
@@ -620,7 +768,8 @@ class Pokemon(Unit):
         if self.pika_ball:
             atk *= 1.5   # Elettropalla di Pikachu: +50% Attacco
         return (atk * self.scy_atk_mult * self.incin_atk_mult   # Troppoforte; Prepotenza/Bullo
-                * self.kommo_atk_mult)                   # Anima Rimbombante
+                * self.kommo_atk_mult                    # Anima Rimbombante
+                * self.tickle_mult)                      # Solletico subito
 
     def eff_sp_attack(self) -> float:
         # Nel modello MOBA la statistica speciale per livello e' sparita: le
@@ -643,8 +792,6 @@ class Pokemon(Unit):
             ap *= self.silver_mult     # Ventargenteo
         if self.quiver_active:
             ap *= self.quiver_spa      # Eledanza: +30% Att. Sp.
-        if self.quark_active and self.quark_stat == "sp_attack":
-            ap *= 1.3                  # Propulsione Quark (Ferrosacco)
         return ap * self.kommo_spa_mult   # Anima Rimbombante
 
     def snatch_mult(self) -> float:
@@ -656,7 +803,7 @@ class Pokemon(Unit):
         return self.soul_charges if self.passive_id == "corpofunesto" else 0
 
     def eff_defense(self) -> float:
-        d = self.stats.defense + self._bonus("defense") + self._soul()
+        d = self.stats.defense + self._bonus("defense") + self._soul() + self.tox_share_def
         if self.def_debuff_active:
             d = (d - self.def_debuff_amt) * self.def_debuff_mult
         if self.def_buff_active:        # Indurimento: +difesa temporanea
@@ -669,11 +816,16 @@ class Pokemon(Unit):
             d *= 1.3                    # Propulsione Quark (Ferrosacco)
         d *= self.evio_mult             # Evolcondensa
         return max(0.0, d * self.scy_def_mult   # Troppoforte, Spaccaroccia, campo di schegge
-                   * self.kommo_def_mult)   # Codice del Guerriero, Scaglie Risonanti, Anima
+                   * self.kommo_def_mult    # Codice del Guerriero, Scaglie Risonanti, Anima
+                   * self.tickle_mult       # Solletico subito
+                   * (1.0 + 0.05 * self.glim_bloom)    # Fioritura Minerale (Glimmora)
+                   * self.abo_def_mult      # Grande Inverno (Abomasnow): +30%
+                   * self.expl_def_mult     # Cassa Armonica (Exploud): +25%
+                   * self.dozo_def_mult)    # Comandante, Order Up, Maledizione (Dondozo)
 
     def eff_sp_defense(self) -> float:
         d = (self.stats.sp_defense + self._bonus("sp_defense") + self._soul()
-             + self.aura_spdef)
+             + self.aura_spdef + self.tox_share_spdef)
         if self.spdef_debuff_active:
             d = (d - self.spdef_debuff_amt) * self.spdef_debuff_mult
         if self.calm_active:            # Calmamente: +Dif. Sp. temporanea
@@ -689,8 +841,13 @@ class Pokemon(Unit):
         if self.quark_active and self.quark_stat == "sp_defense":
             d *= 1.3                    # Propulsione Quark (Ferrosacco)
         d *= self.evio_mult             # Evolcondensa
+        d *= self.volc_spdef_mult       # Eledanza di Volcarona: +20% Dif. Sp.
         return max(0.0, d * self.scy_spdef_mult   # campo di schegge (Kleavor)
-                   * self.kommo_spdef_mult)   # Codice del Guerriero (Duello), Anima Rimbombante
+                   * self.kommo_spdef_mult   # Codice del Guerriero (Duello), Anima Rimbombante
+                   * (1.0 + 0.05 * self.glim_bloom)    # Fioritura Minerale (Glimmora)
+                   * self.abo_def_mult      # Grande Inverno (Abomasnow): +30%
+                   * self.expl_def_mult     # Cassa Armonica (Exploud): +25%
+                   * self.dozo_spdef_mult)  # Comandante, Order Up (Dondozo)
     # Ordine corrente impartito dal giocatore (o dal controllo): guida l'IA.
     #   "idle" | "move" | "attack" | "attackmove" | "stop" (stop = tieni la posizione)
     order: str = "idle"
@@ -713,6 +870,14 @@ class Minion(Unit):
     champ_dmg_mult: float = 1.0      # danno contro i campioni (cresce meno, vedi config)
     chasing: bool = False            # True quando sta inseguendo (usa A*)
     bush_blocks: bool = True         # i minion non attraversano i cespugli
+    # Solo Tatsugiri fuori dalla bocca di Dondozo (engine/dondozo.py).
+    owner_id: int = -1               # il suo Dondozo
+    agitated: bool = False           # ha appena attaccato: si vede anche nel cespuglio
+    dozo_shell: float = 0.0          # Guscio Lucido: scudo rimasto
+    dozo_shell_pct: int = 0          #   in % dei suoi HP massimi (interfaccia)
+    dozo_def: float = 0.0            # difese (i minion veri non ne hanno)
+    dozo_spdef: float = 0.0
+    dozo_recall_until: float = -1.0  # sta rientrando in bocca fino a qui
 
 
 @dataclass
@@ -742,6 +907,7 @@ class Ward(Entity, Combatant):
     (hp = colpi che restano). Non e' ne' un'unita' ne' una struttura: non entra
     in combattimento, collisioni, aree d'effetto o bersagli automatici."""
     kind: str = "ward"               # "ward" (Lume) | "control" (Lume Rivelatore)
+                                     # | "bubble" (bolla sospesa, engine/primarina.py)
     owner_id: int = 0
     born: float = 0.0
     armed_at: float = 0.0            # da qui il Lume e' invisibile ai nemici

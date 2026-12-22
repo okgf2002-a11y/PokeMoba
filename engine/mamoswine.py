@@ -159,7 +159,7 @@ class MamoswineMixin:
             p.fat_shield = 0.0
             return
         cap = p.max_hp * FAT_FRAC
-        if self.time - p.last_damaged_at >= FAT_REGEN:
+        if self.time - p.last_damaged_at >= FAT_REGEN and not self._prim_solo(p):   # Assolo
             if p.fat_shield < cap - 0.5:
                 self.fx_events.append({"kind": "buff", "c": (p.pos.x, p.pos.y), "radius": 0.9,
                                        "mtype": "Ice", "fx": "fatregen"})
@@ -404,6 +404,7 @@ class MamoswineMixin:
                                     "start": self.time, "born": self.time})
 
     def _update_glacial_blocks(self, dt: float) -> None:
+        self.glacial_blocks = self._tox_screen(self.glacial_blocks, dt)   # cupole (linea Mareanie)
         keep = []
         for o in self.glacial_blocks:
             p = self.world.get(o["caster_id"])

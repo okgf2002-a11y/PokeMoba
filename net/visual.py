@@ -36,6 +36,7 @@ SLOTS = ["Q", "W", "E", "R"]
 LISTS = {
     "projectiles": ("pos", "team"), "avalanches": ("pos", "team"),
     "item_clouds": ("center", "team"), "sun_zones": ("c", "team"),
+    "elec_zones": ("c", "team"),
     "unown_allies": ("pos", "team"), "regi_keys": ("pos", "team"),   # tana alta
     **{name: (pk, "team") for name, pk in net_table("lists").items()},
 }
@@ -49,7 +50,7 @@ ALL_LISTS = (*LISTS, *SHARED, *CUSTOM)
 MOVING = ("projectiles", "avalanches", *net_table("moving"))
 # Campi solo di logica (oggetti del motore, insiemi di bersagli già colpiti).
 SKIP = {"mv", "hit", "touched", "since", "rank", "explode", "first", "caught", "slept", "freed", "rel",
-        "_pts"}
+        "_pts", "tox"}
 # Stati sulle unità che non sono timer *_until (valore "spento" a destra).
 UNIT_FLAGS = {"air_z": 0.0, "sand_radius": 0.0, "invisible": False, "submerged": False,
               "heat_stacks": 0, "soul_charges": 0, "inversion_stacks": 0,
@@ -110,7 +111,8 @@ def _hide_origin(vis, team: int, d: dict, pk: str, owner) -> dict:
 
 def capture_visual(match, team: int, player=None) -> dict:
     """Tutto ciò che vede un giocatore: parte della squadra + parte sua."""
-    return {**capture_team_visual(match, team), **capture_own_visual(match, player)}
+    hidden = match.prim_isolated(team, getattr(player, "id", None))
+    return {**capture_team_visual(match, team, hidden), **capture_own_visual(match, player)}
 
 
 def capture_own_visual(match, player) -> dict:
@@ -123,8 +125,9 @@ def capture_own_visual(match, player) -> dict:
     return out
 
 
-def capture_team_visual(match, team: int) -> dict:
-    """Uguale per tutta la squadra: l'host la calcola una volta per snapshot."""
+def capture_team_visual(match, team: int, hidden=frozenset()) -> dict:
+    """Uguale per tutta la squadra: l'host la calcola una volta per snapshot. `hidden`:
+    alleati isolati da Assolo (Primarina), che i compagni non vedono."""
     world, vis, now = match.world, match.vision, match.time
 
     def seen(pos, t=None):
@@ -132,7 +135,7 @@ def capture_team_visual(match, team: int) -> dict:
 
     units = {}
     for e in world.entities.values():
-        if isinstance(e, (Pokemon, Minion, Wild, Ward)) and e.alive and (
+        if isinstance(e, (Pokemon, Minion, Wild, Ward)) and e.alive and e.id not in hidden and (
                 e.team == team or vis.is_enemy_visible(team, e.id)):
             st = _unit_state(e, now)
             if st:

@@ -5,8 +5,9 @@ decide tutto (turno, tempo, Pokémon liberi); questa scena mostra lo stato che
 manda e, quando tocca a te, ti fa scegliere:
 - 3v3: uno a testa, comincia il primo BLU;
 - 5v5: B1, R1 R2, B2 B3, R3 R4, B4 B5, R5.
-I turni dei bot si saltano: quando tutti gli umani hanno scelto, i bot prendono
-insieme un Pokémon a caso fra i rimasti. Nessun Pokémon si ripete.
+Il ruolo si e' scelto in lobby (net/roles.py): il filtro parte da li'. I turni dei bot
+si saltano: quando tutti gli umani hanno scelto, i bot prendono insieme un Pokémon
+adatto al loro ruolo fra i rimasti. Nessun Pokémon si ripete.
 
 Comandi: frecce / mouse per guardare, Tab (o clic sulle pillole) per filtrare
 per ruolo (top, giungla, mid, bottom, support), INVIO o doppio clic per confermare (solo al tuo
@@ -23,6 +24,7 @@ from net import client as C
 
 from .. import avatars as A
 from .. import flor_fx
+from .. import lobby_ui as L
 from .char_select_scene import (PANEL, PANEL_HI, ROLES, TYPE_COLORS, draw_role_chips,
                                 lanes_label, load_idle, role_matches, scale_nearest)
 from .online_lobby_scene import BG, BORDER, DIM, GOLD, RED, TEXT, Buttons, font
@@ -41,6 +43,9 @@ class OnlineDraftScene:
         self.idle = [load_idle(d.sprite_dir) for d in self.defs]
         self.sel = 0
         self.role = None             # filtro per ruolo (None = tutti)
+        mine = next((e["role"] for e in (session.draft or {}).get("entries", [])
+                     if e["slot"] is not None and e["slot"] == session.slot), None)
+        self._set_role(mine)
         self.t = 0.0
         self.buttons = Buttons()
         self._cards: list = []
@@ -264,6 +269,10 @@ class OnlineDraftScene:
             # Immagine profilo (i bot non ne hanno) + nome.
             A.draw_avatar(surface, e["avatar"] if e["slot"] is not None else 0,
                           (r.x + 6, r.y + 6, av, av), col)
+            if e["slot"] is None:
+                bi = L.icon("bot", av)
+                surface.blit(bi, (r.x + 6 + (av - bi.get_width()) // 2,
+                                  r.y + 6 + (av - bi.get_height()) // 2))
             poke = e["poke"] if e["poke"] is not None else (d["hover"] if now else None)
             if e["slot"] is None:
                 name = self.defs[e["poke"]].name if e["poke"] is not None else "bot"
@@ -273,7 +282,7 @@ class OnlineDraftScene:
                          (r.x + av + 12, r.y + 6))
             if e["slot"] is None:
                 what, wcol = ("bot" if e["poke"] is not None
-                              else "sceglie a caso dopo i giocatori"), DIM
+                              else "sceglie per ultimo"), DIM
             elif e["poke"] is not None:
                 what, wcol = self.defs[e["poke"]].name, col
             elif now and poke is not None:
@@ -281,6 +290,12 @@ class OnlineDraftScene:
             else:
                 what, wcol = ("sta scegliendo..." if now else "-"), DIM
             surface.blit(sm.render(what, True, wcol), (r.x + av + 12, r.y + 8 + sm.get_height()))
+            if e["role"] is not None:                  # ruolo scelto in lobby (o del bot)
+                ic = L.icon(e["role"], 16)
+                iy = r.y + 12 + 2 * sm.get_height()
+                surface.blit(ic, (r.x + av + 12, iy))
+                surface.blit(sm.render(L.ROLE_LABEL[e["role"]], True, TEXT if now else DIM),
+                             (r.x + av + 34, iy + 8 - sm.get_height() // 2))
             if poke is not None:
                 img = self._frame(self.idle[poke])
                 if img is not None:

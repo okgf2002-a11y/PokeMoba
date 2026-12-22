@@ -21,7 +21,8 @@ a localhost/127.0.0.1, altrimenti chiunque possa impostare una variabile d'ambie
 farebbe installare un exe qualunque).
 
 SICUREZZA DEL FILE SCARICATO (l'exe nuovo viene eseguito: e' il punto piu' delicato)
-- l'indirizzo di download deve essere una Release di version.REPO su github.com;
+- l'indirizzo di download deve essere una Release di version.REPO su github.com
+  (o dello stesso proprietario col vecchio/nuovo nome del repo, version.REPO_NAMES);
 - se GitHub pubblica l'impronta sha256 dell'allegato ("digest"), deve coincidere;
 - se version.UPDATE_PUBKEY e' impostata, l'allegato "PokeMoba.exe.sig" (firma
   Ed25519 di sha256 dell'exe + numero di build, tools/release_sign.py) e' OBBLIGATORIO e deve
@@ -41,6 +42,8 @@ import time
 import traceback
 import urllib.request
 from pathlib import Path
+
+import config
 
 from . import version
 
@@ -76,7 +79,9 @@ def download_allowed(url: str, local: bool = False) -> bool:
         return False
     if local and _is_local(url):
         return True
-    return url.startswith(f"https://github.com/{version.REPO}/releases/download/")
+    owner = version.REPO.split("/")[0]
+    repos = {version.REPO, *(f"{owner}/{n}" for n in version.REPO_NAMES)}
+    return any(url.startswith(f"https://github.com/{r}/releases/download/") for r in repos)
 
 
 SIG_DOMAIN = b"PokeMoba-update-v1\x00"
@@ -135,12 +140,12 @@ def _log(msg: str) -> None:
 
 
 UNINSTALL_KEY = (r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
-                 r"\{0C9E9176-62A4-451F-85CD-829548767599}_is1")   # AppId di installer/PokeMoba.iss
+                 r"\{0C9E9176-62A4-451F-85CD-829548767599}_is1")   # AppId di installer/PokeVictoria.iss
 
 
 def sync_installed_version() -> None:
-    """Se il gioco e' stato installato con PokeMoba-Setup.exe, tiene la versione
-    mostrata in "App installate" di Windows allineata all'exe (che si aggiorna da
+    """Se il gioco e' stato installato con PokeVictoria-Setup.exe, tiene nome e versione
+    mostrati in "App installate" di Windows allineati all'exe (che si aggiorna da
     solo senza ripassare dall'installer). Nessun effetto altrimenti."""
     if os.name != "nt" or version.BUILD <= 0:
         return
@@ -148,13 +153,14 @@ def sync_installed_version() -> None:
         import winreg
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, UNINSTALL_KEY, 0,
                             winreg.KEY_READ | winreg.KEY_SET_VALUE) as k:
-            want = version.name()
-            try:
-                if winreg.QueryValueEx(k, "DisplayVersion")[0] == want:
-                    return
-            except OSError:
-                pass
-            winreg.SetValueEx(k, "DisplayVersion", 0, winreg.REG_SZ, want)
+            for field, want in (("DisplayVersion", version.name()),
+                                ("DisplayName", config.WINDOW_TITLE)):
+                try:
+                    if winreg.QueryValueEx(k, field)[0] == want:
+                        continue
+                except OSError:
+                    pass
+                winreg.SetValueEx(k, field, 0, winreg.REG_SZ, want)
     except OSError:      # non installato (exe portatile) o registro non scrivibile
         pass
 

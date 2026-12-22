@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pygame
 
+from . import ui_theme
+
 _BG_PATH = Path(__file__).resolve().parents[1] / "assets" / "ui" / "loading_bg.jpg"
 GOLD = (235, 210, 90)
 
@@ -82,7 +84,7 @@ def draw(surface, t: float, label: str = "Caricamento...") -> None:
     size = max(18, H // 32)
     f = _fonts.get(size)
     if f is None:
-        f = _fonts[size] = pygame.font.SysFont("consolas", size, bold=True)
+        f = _fonts[size] = ui_theme.font(size, True)
     txt = f.render(label, True, (240, 236, 210))
     sh = f.render(label, True, (10, 14, 12))
     x, y = cx - txt.get_width() // 2, cy + R + max(16, H // 30)

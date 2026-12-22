@@ -261,7 +261,7 @@ class FlygonMixin:
             self._apply_slow(e, pit["slow"], 0.25)
             if pit["trap"]:
                 self._apply_dashlock(e, LOCK_TICK)
-            if d > 0.12 and not self._cc_immune(e):
+            if d > 0.12 and not self._cc_immune(e) and not self._unmovable(e):
                 step = min(d - 0.1, pit["pull"] * dt)
                 to = (c - e.pos) * (1.0 / d)
                 e.pos = self._clamp_to_wall(Vec2(e.pos.x, e.pos.y), e.pos + to * step)

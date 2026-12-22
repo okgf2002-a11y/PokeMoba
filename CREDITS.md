@@ -75,6 +75,11 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 290 | Nincada | CHUNSOFT |
 | 291 | Ninjask | CHUNSOFT |
 | 292 | Shedinja | CHUNSOFT |
+| 293 | Whismur | CHUNSOFT |
+| 294 | Loudred | CHUNSOFT |
+| 295 | Exploud | CHUNSOFT |
+| 303 | Mawile | CHUNSOFT |
+| 303 | Mega Mawile | baronessfaron |
 | 328 | Trapinch | CHUNSOFT, Caitemis, Emmuffin |
 | 329 | Vibrava | CHUNSOFT |
 | 330 | Flygon | CHUNSOFT |
@@ -89,6 +94,8 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 433 | Chingling | CHUNSOFT, anomalocaris |
 | 442 | Spiritomb | CHUNSOFT |
 | 455 | Carnivine | CHUNSOFT |
+| 459 | Snover | CHUNSOFT |
+| 460 | Abomasnow | CHUNSOFT |
 | 461 | Weavile | CHUNSOFT |
 | 462 | Magnezone | CHUNSOFT |
 | 467 | Magmortar | CHUNSOFT |
@@ -103,8 +110,12 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 524 | Roggenrola | powercristal |
 | 525 | Boldore | Soulja |
 | 526 | Gigalith | Soulja |
+| 572 | Minccino | baronessfaron, powercristal |
+| 573 | Cinccino | baronessfaron, Emmuffin |
 | 619 | Mienfoo | JFain |
 | 620 | Mienshao | baronessfaron |
+| 636 | Larvesta | baronessfaron |
+| 637 | Volcarona | powercristal, Emmuffin, pi3.14, Soulja |
 | 669 | Flabebe | baronessfaron |
 | 670 | Floette | baronessfaron |
 | 671 | Florges | baronessfaron |
@@ -117,6 +128,11 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 725 | Litten | Top_Kec |
 | 726 | Torracat | baronessfaron, ◥θ┴θ◤, Kawaiitron |
 | 727 | Incineroar | avalancheman, G〜, mixy:3, JFain |
+| 728 | Popplio | ◥θ┴θ◤, JFain |
+| 729 | Brionne | ◥θ┴θ◤, baronessfaron |
+| 730 | Primarina | baronessfaron, ◥θ┴θ◤, JFain |
+| 747 | Mareanie | baronessfaron |
+| 748 | Toxapex | baronessfaron |
 | 782 | Jangmo-o | Top_Kec, Soulja |
 | 783 | Hakamo-o | Top_Kec |
 | 784 | Kommo-o | Top_Kec |
@@ -127,13 +143,24 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 857 | Hattrem | baronessfaron |
 | 858 | Hatterene | JFain, baronessfaron |
 | 884 | Duraludon | Soulja |
+| 885 | Dreepy | Jhony-Rex, Caitemis |
+| 886 | Drakloak | Jhony-Rex, Caitemis |
+| 887 | Dragapult | Emmuffin |
 | 900 | Kleavor | JFain, Soulja |
 | 901 | Ursaluna | Emmuffin, baronessfaron |
 | 903 | Sneasler | Soulja |
 | 935 | Charcadet | Emmuffin |
 | 936 | Armarouge | Soulja |
 | 937 | Ceruledge | baronessfaron |
+| 969 | Glimmet | G〜 |
+| 970 | Glimmora | G〜 |
+| 977 | Dondozo | Soulja |
+| 978 | Tatsugiri Arricciato | Emmuffin |
+| 978 | Tatsugiri Afflosciato | Noo, baronessfaron |
+| 978 | Tatsugiri Teso | Noo, Emmuffin |
+| 988 | Slither Wing | Soulja, baronessfaron |
 | 991 | Iron_Bundle | JFain |
+| 994 | Iron Moth | pi3.14, Soulja |
 | 26 | Raichu di Alola | baronessfaron |
 | 1018 | Archaludon | Soulja |
 
@@ -232,6 +259,13 @@ Pokémon e i relativi nomi, personaggi e tipi sono © Nintendo / Game Freak /
 The Pokémon Company. Questo è un progetto amatoriale, senza scopo di lucro e
 non ufficiale, non affiliato né approvato dai detentori dei diritti.
 
+## Icona e sfondo del menu
+
+- `assets/ui/icon.png`, `assets/ui/icon.ico` (icona) e `assets/ui/menu_bg.jpg`
+  (sfondo del menu principale): immagini fornite dallo sviluppatore del progetto.
+- I Pokémon raffigurati nello sfondo sono © Nintendo / Game Freak / Creatures /
+  The Pokémon Company.
+
 ## Musica del menu
 
 - `assets/audio/menu_music.mp3`: **"Before the Gate Opens"**, brano fornito
@@ -262,8 +296,19 @@ colorato con l'iniziale dell'oggetto.
 un'illustrazione 160×160: nel gioco è ridotta una volta a 30×30, con contorno
 scuro di 1 px, per stare con le altre icone (stessa fonte e stessi titolari).
 
+`mawilite.png` (Mawilite, la Megapietra di Mawile) è la stessa icona della
+Chimechite ricolorata per questo progetto (stessa fonte e stessi titolari).
+
 Fa eccezione `control-ward.png` (Lume Rivelatore): è un disegno originale di
 questo progetto (`game/ward_fx.py`).
+
+## Font di menu e negozio
+
+[Nunito Sans](https://github.com/Fonthausen/NunitoSans) — © 2016 The Nunito Sans
+Project Authors, licenza **SIL Open Font License 1.1**
+(`assets/ui/fonts/OFL.txt`). I file in `assets/ui/fonts/` sono le istanze
+Regular e Bold ricavate dal font variabile di Google Fonts, con l'interlinea
+ridotta (ascendente 0,93 em, discendente 0,23 em).
 
 ## Software
 

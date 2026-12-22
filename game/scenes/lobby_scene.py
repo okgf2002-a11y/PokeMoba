@@ -10,6 +10,7 @@ import pygame
 
 import config
 from .net_match_scene import NetMatchScene
+from .. import ui_theme as UI
 
 def _roster_names() -> list[str]:
     """Nomi del roster letti dai JSON (stesso ordine di config.ROSTER)."""
@@ -82,7 +83,7 @@ class LobbyScene:
         return []
 
     def draw_fullres(self, surface, font):
-        big = pygame.font.SysFont("consolas", 22, bold=True)
+        big = UI.font(22, True)
         x, y = 40, 40
         surface.blit(big.render("LOBBY", True, (255, 230, 120)), (x, y)); y += 40
         role = "HOST" if self.is_host else "OSPITE"

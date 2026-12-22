@@ -25,7 +25,11 @@ LINE_SNAPSHOT = {
     "Charcadet": 12, "Noibat": 13, "Teddiursa": 14, "Sneasel": 15, "Mienfoo": 16,
     "Duraludon": 17, "Hatenna": 18, "Magnemite": 19, "Swinub": 20, "Venonat": 21,
     "Remoraid": 22, "Flabébé": 23, "Scyther": 24, "Litten": 25, "Delibird": 26,
-    "Pichu": 27, "Chingling": 28, "Jangmo-o": 29, "Trapinch": 30,
+    "Pichu": 27, "Chingling": 28, "Jangmo-o": 29, "Trapinch": 30, "Minccino": 31,
+    "Glimmet": 32, "Dondozo": 33, "Mareanie": 34, "Larvesta": 35,
+    "Mawile": 36, "Dreepy": 37, "Snover": 38,
+    "Whismur": 39,
+    "Popplio": 40,
 }
 FORM_SNAPSHOT = [
     "Charmander", "Charmeleon", "Charizard", "Gastly", "Haunter", "Gengar", "Totodile",
@@ -41,7 +45,11 @@ FORM_SNAPSHOT = [
     "Florges", "Scyther", "Scizor", "Kleavor", "Litten", "Torracat", "Incineroar",
     "Delibird", "Ferrosacco", "Pichu", "Pikachu", "Raichu", "Raichu di Alola",
     "Chingling", "Chimecho", "Mega Chimecho", "Jangmo-o", "Hakamo-o", "Kommo-o",
-    "Trapinch", "Vibrava", "Flygon",
+    "Trapinch", "Vibrava", "Flygon", "Minccino", "Cinccino", "Glimmet", "Glimmora",
+    "Dondozo", "Mareanie", "Toxapex", "Larvesta", "Volcarona", "Slither Wing", "Iron Moth",
+    "Mawile", "Mega Mawile", "Dreepy", "Drakloak", "Dragapult", "Snover", "Abomasnow",
+    "Whismur", "Loudred", "Exploud",
+    "Popplio", "Brionne", "Primarina",
 ]   # indice = posizione + 1
 
 
@@ -56,6 +64,9 @@ def _forms(data):
     out = [(int(st["dex"]), st["name"]) for st in data["evolutions"]]
     if "ferro" in data:
         out.append((int(data["ferro"].get("dex", 991)), data["ferro"].get("name", "Ferrosacco")))
+    out += [(int(f["dex"]), f["name"]) for f in data.get("forms", {}).values()]
+    if data["name"] == "Mawile":
+        out.append((int(data["mega"]["dex"]), data["mega"]["name"]))
     if data["name"] == "Nincada":
         out.append((T.SHEDINJA_DEX, "Shedinja"))
     return out
@@ -77,8 +88,8 @@ class TestStability(unittest.TestCase):
 
     def test_vectors_depend_only_on_index(self):
         # Valori attesi scritti a mano: la costruzione non deve cambiare.
-        s = 1 / 8
-        self.assertEqual(T.line_vec(0), (s,) * 64)
+        s = 1 / T.LINE_DIM ** 0.5
+        self.assertEqual(T.line_vec(0), (s,) * T.LINE_DIM)
         self.assertEqual(T.line_vec(1)[:4], (s, -s, s, -s))
         self.assertEqual(T.line_vec(3)[:4], (s, -s, -s, s))
         self.assertEqual(T.line_vec(T.line_id("Eevee")), T.line_vec(10))
@@ -110,7 +121,6 @@ class TestUniqueness(unittest.TestCase):
 
     def test_room_for_new_pokemon(self):
         self.assertGreaterEqual(T.LINE_VOCAB - 1 - len(T.LINES), 30)
-        # Con la linea Trapinch restano 37 posti: sotto i 30 va raddoppiato FORM_DIM.
         self.assertGreaterEqual(T.FORM_VOCAB - 1 - len(T.FORMS), 30)
 
 

@@ -180,6 +180,8 @@ class Online:
         self.pump(0.3)
         for _ in range(30):                             # scelte e gradi coi PACCHETTI veri
             hud = self.c.latest.hud if self.c.latest else None
+            if "T" in p.pending_choices:                # forma di Tatsugiri (Dondozo)
+                self.c.send_choose(4, choice)
             for i, sl in enumerate(SLOTS):
                 if sl in p.pending_choices:
                     ms = p.moveset.get(sl)
@@ -205,23 +207,14 @@ class Offline:
 
     def __init__(self, idx, entries):
         """entries: le posizioni del draft online (stesse squadre, stessi Pokémon)."""
-        from engine.content import load_map
-        from engine.match import Match
-        from engine.world import World
-        from sim.simulation import Simulation
-        self.h = HostSession(map_index=0, host_plays=False)    # solo per _spawn/_get_def
-        md = load_map(str(ROOT / config.MAPS[0][1]))
-        self.h.world = World(md.grid)
-        self.h.match = Match(self.h.world, md)
-        from net.host import LANES
-        self.eid = None
-        for e in sorted(entries, key=lambda e: (e["team"], e["pos"])):     # come _start_match
-            human = e["slot"] is not None
-            q = self.h._spawn(md, e["team"], LANES[e["pos"] % 3], e["poke"], not human)
-            if human:
-                self.eid = q.id
-        self.h.match.assign_junglers()
-        self.sim = Simulation(self.h.world, config.TICK_DT, match=self.h.match)
+        from net.replay import build_match
+        self.h = HostSession(map_index=0, host_plays=False)
+        order = sorted(entries, key=lambda e: (e["team"], e["pos"]))      # come _start_match
+        units = [{"team": e["team"], "pos": e["pos"], "poke": e["poke"], "color": 0,
+                  "role": e.get("role"), "human": e["slot"] is not None} for e in order]
+        self.h.world, self.h.match, self.sim, ids = build_match(
+            {"map": 0, "units": units}, random.Random(0))
+        self.eid = next(i for i, u in zip(ids, units) if u["human"])
         self.seq = 0
 
     @property
@@ -243,7 +236,7 @@ class Offline:
         for _ in range(30):
             for sl in list(p.pending_choices):
                 ms = p.moveset.get(sl)
-                evolution.apply_choice(p, sl, min(choice, len(ms.upgrades) - 1))
+                evolution.apply_choice(p, sl, choice if ms is None else min(choice, len(ms.upgrades) - 1))
             for sl in SLOTS:
                 if skills.can_rank_up(p, sl):
                     skills.rank_up(p, sl)

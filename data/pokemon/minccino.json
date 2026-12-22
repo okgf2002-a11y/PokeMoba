@@ -1,0 +1,100 @@
+{
+  "_comment": "Minccino -> Cinccino (liv.8). Schermagliatore on-hit a corto raggio (engine/cinccino.py), danno fisico, tipo Normale. Attacchi base: frustate di coda a 2,5 tile, in corpo a corpo (basic_attack.MELEE_DEX), danno senza tipo. Statistiche = valori base (la derivazione le scala). Passive: Pulizia Maniacale (tutta la linea), Abillegame (Cinccino: la Q colpisce 5 volte invece di 3). Regola on-hit: campo \"onhit\" = coefficiente (engine/item_effects._item_on_hit). Tipi e categorie come nei giochi: Spazzasberla Normale, Semitraglia Erba, Cadutamassi Roccia (fisiche), Solletico di stato; Punto Debole, Colpo di Scopa, Pelo Oleoso, Doppia Lucidata, Scivolata, Coda Frenetica e Grandi Pulizie non sono mosse ufficiali: Normale. Danno della Q per colpo: grado 1 = 30% dell'Attacco esatto (\"pure_ratio\"), poi un po' di danno fisso per grado. Q/W/E/R ai livelli standard 5/6/7/8. Mosse con id propri (cinccino_*).",
+  "dex": 572,
+  "name": "Minccino",
+  "types": ["Normal"],
+  "role": "schermagliatore",
+  "recommended_items": ["iron_plate", "poison_barb", "quick_claw", "rusted_sword", "black_sludge"],
+  "color": [186, 176, 178],
+  "radius": 0.36,
+  "base_speed": 3.6,
+  "attack_range": 2.5,
+  "attack_cooldown": 0.85,
+  "sprite_dir": "assets/pokemon/0572",
+  "passive": "puliziamaniacale",
+  "attack_fx": "cinctail",
+
+  "base_stats": {"hp": 55, "attack": 50, "defense": 40, "sp_attack": 40, "sp_defense": 40, "speed": 75},
+
+  "evolutions": [
+    {"stage": 0, "level": 1, "name": "Minccino", "dex": 572, "sprite_dir": "assets/pokemon/0572",
+     "types": ["Normal"], "passive": "puliziamaniacale", "role": "schermagliatore", "color": [186, 176, 178],
+     "attack_fx": "cinctail", "attack_range": 2.5, "ranged": false, "radius": 0.36,
+     "base_stats": {"hp": 55, "attack": 50, "defense": 40, "sp_attack": 40, "sp_defense": 40, "speed": 75}},
+
+    {"stage": 1, "level": 8, "name": "Cinccino", "dex": 573, "sprite_dir": "assets/pokemon/0573",
+     "types": ["Normal"], "passive": "abillegame", "role": "schermagliatore", "color": [232, 224, 216],
+     "attack_fx": "cinctail", "attack_range": 2.5, "ranged": false, "radius": 0.44,
+     "base_stats": {"hp": 75, "attack": 95, "defense": 60, "sp_attack": 65, "sp_defense": 60, "speed": 115}}
+  ],
+
+  "moves": {
+    "Q": {
+      "base": {"id": "cinccino_spazzasberla", "name": "Spazzasberla", "type": "Normal", "category": "physical",
+               "shape": "cincslap", "fx": "cincslap", "target": "unit",
+               "power": [0, 8, 16, 24], "ratio": 0.3, "pure_ratio": true, "onhit": 0.35,
+               "cooldown": [6, 6, 6, 6], "range": 3.0,
+               "effects": {"hits": 3, "hits_link": 5, "span": 0.6}},
+      "upgrades": [
+        {"id": "cinccino_semitraglia", "name": "Semitraglia", "type": "Grass", "category": "physical",
+         "shape": "cincseed", "fx": "cincseed", "target": "unit",
+         "power": [0, 8, 16, 24], "ratio": 0.3, "pure_ratio": true, "onhit": 0.35,
+         "cooldown": [6, 6, 6, 6], "range": 5.0, "speed": 15,
+         "effects": {"hits": 3, "hits_link": 5, "span": 0.6}},
+        {"id": "cinccino_cadutamassi", "name": "Cadutamassi", "type": "Rock", "category": "physical",
+         "shape": "cincslap", "fx": "cincrock", "target": "unit",
+         "power": [0, 8, 16, 24], "ratio": 0.3, "pure_ratio": true, "onhit": 0.35,
+         "cooldown": [6, 6, 6, 6], "range": 4.0,
+         "effects": {"hits": 3, "hits_link": 5, "span": 0.6, "splash": {"radius": 1.0, "mult": 0.5}}}
+      ]
+    },
+    "W": {
+      "base": {"id": "cinccino_solletico", "name": "Solletico", "type": "Normal", "category": "none",
+               "shape": "cinctickle", "fx": "cinctickle", "target": "unit",
+               "power": [0, 0, 0, 0], "cooldown": [12, 11, 10, 9], "range": 4.0,
+               "effects": {"tickle": {"mult": 0.85, "duration": 3.0}}},
+      "upgrades": [
+        {"id": "cinccino_puntodebole", "name": "Punto Debole", "type": "Normal", "category": "none",
+         "shape": "cinctickle", "fx": "cinctickle", "target": "unit",
+         "power": [0, 0, 0, 0], "cooldown": [12, 11, 10, 9], "range": 4.0,
+         "effects": {"tickle": {"mult": 0.85, "duration": 3.0},
+                     "weak": {"attacks": 3, "aspd": 0.4, "duration": 6.0}}},
+        {"id": "cinccino_colpodiscopa", "name": "Colpo di Scopa", "type": "Normal", "category": "none",
+         "shape": "cincbroom", "fx": "cincbroom", "target": "unit",
+         "power": [0, 0, 0, 0], "cooldown": [14, 13, 12, 11], "range": 4.0, "radius": 3.0,
+         "effects": {"tickle": {"mult": 0.85, "duration": 3.0}}}
+      ]
+    },
+    "E": {
+      "base": {"id": "cinccino_pelooleoso", "name": "Pelo Oleoso", "type": "Normal", "category": "none",
+               "shape": "cincdash", "fx": "cincdash", "target": "point",
+               "power": [0, 0, 0, 0], "cooldown": [12, 11, 10, 9], "range": 4.0, "radius": 0.4,
+               "effects": {"dodge": 0.75}},
+      "upgrades": [
+        {"id": "cinccino_doppialucidata", "name": "Doppia Lucidata", "type": "Normal", "category": "none",
+         "shape": "cincdash", "fx": "cincdash", "target": "point",
+         "power": [0, 0, 0, 0], "cooldown": [0.6, 0.6, 0.6, 0.6], "range": 4.0, "radius": 0.4,
+         "charges": 2, "charge_time": 14,
+         "effects": {"dodge": 0.75, "charge_times": [14, 13, 12, 11]}},
+        {"id": "cinccino_scivolata", "name": "Scivolata", "type": "Normal", "category": "physical",
+         "shape": "cincdash", "fx": "cincslide", "target": "point",
+         "power": [0, 0, 0, 0], "onhit": 0.5,
+         "cooldown": [12, 11, 10, 9], "range": 4.0, "radius": 0.5,
+         "effects": {"dodge": 0.75}}
+      ]
+    },
+    "R": {
+      "upgrades": [
+        {"id": "cinccino_codafrenetica", "name": "Coda Frenetica", "type": "Normal", "category": "none",
+         "shape": "cincfrenzy", "fx": "cincfrenzy", "target": "self",
+         "power": [0, 0, 0], "cooldown": [80, 70, 60], "range": 0,
+         "effects": {"duration": 6.0, "second": 0.4, "second_onhit": 0.5, "aspd": 0.25}},
+        {"id": "cinccino_grandipulizie", "name": "Grandi Pulizie", "type": "Normal", "category": "physical",
+         "shape": "cincspin", "fx": "cincspin", "target": "self",
+         "power": [30, 45, 60], "ratio": 0.4, "onhit": 0.25,
+         "cooldown": [80, 70, 60], "range": 0, "radius": 3.0,
+         "effects": {"duration": 2.0, "hits": 5, "move_mult": 0.7}}
+      ]
+    }
+  }
+}

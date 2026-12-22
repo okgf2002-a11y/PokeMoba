@@ -24,7 +24,7 @@ AIM, CAST, CYCLE = 900, 1800, 2500
 LEAP_SHAPES = {"leap", "fly", "taxi", "cliffambush", "fullmoon", "blink", "voltdash", "sub",
                "bounce", "flygonwing"}
 DASH_SHAPES = {"dash", "jumpkick", "rockcharge", "scywing", "takedown", "bodyslam",
-               "incinropes", "dashback", "chain", "kommorush", "flygondig"}
+               "incinropes", "dashback", "chain", "kommorush", "flygondig", "cincdash"}
 CC_KEYS = ("stun", "root", "confuse", "sleep", "blind", "taunt", "fear", "freeze", "silence",
            "paralyze", "para", "airborne", "slam_stun", "crash_stun", "provoke", "air")
 
