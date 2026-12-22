@@ -282,6 +282,7 @@ class HattereneMixin:
                                "born": self.time})
 
     def _update_moon_orbs(self, dt: float) -> None:
+        self.moon_orbs = self._tox_screen(self.moon_orbs, dt)   # cupole (linea Mareanie)
         keep = []
         grid = self.world.grid
         for o in self.moon_orbs:

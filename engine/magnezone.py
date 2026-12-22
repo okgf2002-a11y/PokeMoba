@@ -251,6 +251,7 @@ class MagnezoneMixin:
                                "fx": mv.fx or "magbolt", "born": self.time})
 
     def _update_mag_bolts(self, dt: float) -> None:
+        self.mag_bolts = self._tox_screen(self.mag_bolts, dt)   # cupole (linea Mareanie)
         keep = []
         for o in self.mag_bolts:
             p = self.world.get(o["caster_id"])

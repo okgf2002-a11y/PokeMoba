@@ -251,6 +251,27 @@
         "abillegame": {"name": "Pulizia Maniacale + Abillegame (Cinccino)", "text": "Pulizia Maniacale come Minccino. Abillegame: la Q colpisce 5 volte invece di 3."}
       }
     },
+    "mareanie": {
+      "summary": "Supporto tank di tipo Veleno/Acqua: danno basso, ma protegge gli alleati con scudi e cupole che fermano i proiettili nemici. Mareanie diventa Toxapex al livello 8. Attacca in corpo a corpo, danno fisico.",
+      "tips": [
+        "Le cupole fermano solo i proiettili che arrivano da fuori: un nemico che entra puo' tirare normalmente, e suoni, aree a terra, coni e raggi passano.",
+        "Dalla cupola tu e i tuoi alleati potete tirare fuori senza problemi: mettiti davanti al tuo tiratore e alzala.",
+        "Gli scudi di Riparo crescono con Difesa e Difesa Speciale, non con la vita: compra difese.",
+        "Tieni avvelenato chi l'alleato sta attaccando: con Spietatezza i suoi attacchi base hanno +15% di brutto colpo.",
+        "Velenoshock rende di piu' con 3 cariche: fatti attaccare in corpo a corpo o usa Marea Tossica, poi lancia.",
+        "Barriera Corallina resta dove la alzi: se ti spostano di oltre 3 tile dal centro finisce subito."
+      ],
+      "passives": {
+        "spinetossiche": {
+          "name": "Spine Tossiche (tutta la linea)",
+          "text": "Un Pokemon che lo colpisce in corpo a corpo, con un attacco base o una mossa fisica da vicino, riceve 1 carica di veleno per 4 secondi (massimo 3). Ogni carica fa danno nel tempo."
+        },
+        "spietatezza": {
+          "name": "Spine Tossiche + Spietatezza (Toxapex)",
+          "text": "Spine Tossiche come Mareanie. Spietatezza: gli attacchi base degli alleati entro 5 tile hanno +15% di brutto colpo contro i bersagli avvelenati."
+        }
+      }
+    },
     "dondozo": {
       "summary": "Jungler tank di tipo Acqua, danno fisico, che controlla il fiume e i mostri epici. Porta in bocca Tatsugiri (Drago/Acqua): finche' lo tiene e' piu' forte, ma puo' sputarlo per pulire un campo da solo, dare visione e colpire da lontano. Non si evolve: al livello 4 sceglie per sempre la forma di Tatsugiri, al livello 8 l'ultimate.",
       "tips": [
@@ -386,6 +407,17 @@
     "minccino:cinccino_scivolata": "Pelo Oleoso che attraversa i nemici e applica a ognuno, una volta, gli effetti on-hit degli oggetti (efficacia 50%).",
     "minccino:cinccino_codafrenetica": "Per 6 secondi +25% di velocita' d'attacco e ogni attacco base colpisce una seconda volta, con il 40% del danno ed efficacia on-hit del 50%.",
     "minccino:cinccino_grandipulizie": "Rotea la coda per 2 secondi muovendosi al 70% della velocita': 5 colpi a ogni nemico entro 3 tile, con efficacia on-hit del 25%. Nel frattempo non attacca e non usa altre mosse; se viene immobilizzato si interrompe.",
+    "mareanie:toxapex_aculeo": "Aculeo velenoso che vola per 7 tile e colpisce il primo nemico: danno, 1 carica di veleno e rallentamento del 25% per 1,5 secondi.",
+    "mareanie:toxapex_velenoshock": "Come Aculeo, ma consuma le cariche di veleno del bersaglio: +30% di danno per carica. Poi lascia 1 carica nuova.",
+    "mareanie:toxapex_tenaglia": "Portata 4 tile. Immobilizza il primo nemico colpito per 1 secondo e lascia 1 carica di veleno. Non rallenta.",
+    "mareanie:toxapex_riparo": "Si sposta accanto a un alleato entro 6 tile: entrambi ricevono uno scudo per 3 secondi, che cresce con Difesa e Dif. Sp. Senza alleati vicini non parte; non si usa durante Fortino.",
+    "mareanie:toxapex_corazzacondivisa": "Come Riparo, e per 3 secondi l'alleato riceve anche il 20% della Difesa e della Dif. Sp. di Toxapex.",
+    "mareanie:toxapex_acquecalme": "Come Riparo, e toglie all'alleato rallentamenti e veleno.",
+    "mareanie:toxapex_fortino": "Cupola di 2,5 tile per 2 secondi: ferma i proiettili nemici che arrivano da fuori. Chi ne attraversa il bordo riceve 1 carica di veleno. Toxapex resta fermo, ma puo' attaccare. Suoni, aree a terra, coni e raggi passano.",
+    "mareanie:toxapex_cupolamobile": "Come Fortino, ma Toxapex puo' muoversi al 50% della velocita' e la cupola lo segue.",
+    "mareanie:toxapex_murodispine": "Come Fortino, e chi entra e' respinto di 2 tile, una volta per cupola.",
+    "mareanie:toxapex_barrieracorallina": "Cupola ferma di 5 tile per 4 secondi: ferma i proiettili nemici e gli alleati dentro subiscono il 20% di danni in meno. Finisce se Toxapex si trova a oltre 3 tile dal centro.",
+    "mareanie:toxapex_mareatossica": "Onda che si allarga fino a 6 tile: danno, 3 cariche di veleno e cure ridotte del 40% per 5 secondi.",
     "dondozo:dondozo_surf": "Onda larga 4 tile che avanza di 6 e attraversa i muri: danneggia i nemici e li spinge di 3 tile verso il lato piu' vicino. Dondozo resta fermo. Gli alleati toccati hanno +20% di velocita' per 2 secondi. I mostri epici non si spostano.",
     "dondozo:dondozo_inzuppata": "Come Surf, e i Pokemon nemici colpiti diventano di tipo Acqua per 4 secondi.",
     "dondozo:dondozo_risacca": "Come Surf, ma dopo 1 secondo l'onda torna indietro e trascina i nemici di 3 tile verso Dondozo. Il ritorno non fa danno.",

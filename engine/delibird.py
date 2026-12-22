@@ -220,6 +220,7 @@ class DelibirdMixin:
         return best
 
     def _update_gifts(self, dt: float) -> None:
+        self.deli_gifts = self._tox_screen(self.deli_gifts, dt)   # cupole (linea Mareanie)
         keep = []
         for g in self.deli_gifts:
             src = self.world.get(g["caster_id"])

@@ -20,7 +20,7 @@ import pygame
 import config
 
 from . import (arch_fx, char_fx, charcadet_fx, cinc_fx, corvi_fx, deli_fx, den_fx, dozo_fx, eevee_fx, gastly_fx, glim_fx, hatt_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, noivern_fx,
-               chime_fx, flor_fx, moth_fx, octi_fx, pika_fx, poli_fx, scy_fx, sneasel_fx, spirit_fx, swine_fx, totodile_fx, ursa_fx)
+               chime_fx, flor_fx, moth_fx, octi_fx, pika_fx, poli_fx, scy_fx, sneasel_fx, spirit_fx, swine_fx, totodile_fx, tox_fx, ursa_fx)
 from .fx import SHOT_LIFT, type_color
 from .roggen_fx import draw_avalanche, draw_sandstorm
 
@@ -231,6 +231,15 @@ def draw_world_effects(surface, camera, world, m, team, vision, now, player_id,
     for s in getattr(m, "dozo_spits", ()):
         if seen(s["b"], s["team"]):
             dozo_fx.draw_spit(surface, camera, s, now)
+    # Linea Mareanie: cupole (visibili a tutti), aculei in volo, Marea Tossica.
+    for z in getattr(m, "tox_domes", ()):
+        tox_fx.draw_dome(surface, camera, z, now, team)
+    for w in getattr(m, "tox_tides", ()):
+        if seen(w["c"], w["team"]):
+            tox_fx.draw_tide(surface, camera, w, now)
+    for s in getattr(m, "tox_shots", ()):
+        if seen(s["pos"], s["team"]):
+            tox_fx.draw_shot(surface, camera, s, now)
     # Linea Delibird: Punte, pacchi in volo, Pacco a Sorpresa, Consegna Speciale.
     for sp in getattr(m, "deli_spikes", ()):
         if seen(sp["c"], sp["team"]):

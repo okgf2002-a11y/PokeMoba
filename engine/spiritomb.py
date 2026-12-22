@@ -248,6 +248,7 @@ class SpiritombMixin:
         return None
 
     def _update_spirit_beams(self, dt: float) -> None:
+        self.spirit_beams = self._tox_screen(self.spirit_beams, dt)   # cupole (linea Mareanie)
         alive = []
         g = self.world.grid
         for b in self.spirit_beams:

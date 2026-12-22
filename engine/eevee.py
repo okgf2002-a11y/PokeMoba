@@ -187,6 +187,7 @@ class EeveeMixin:
         self.fx_events.append({"eid": p.id, "anim": "Shoot"})
 
     def _update_swift(self, dt):
+        self.swift_stars = self._tox_screen(self.swift_stars, dt)   # cupole (linea Mareanie)
         alive = []
         for st in self.swift_stars:
             caster = self.world.get(st["caster_id"])

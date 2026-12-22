@@ -305,6 +305,7 @@ class GlimmoraMixin:
                                "mtype": mv.type, "fx": mv.fx + "hit", "src": p.id})
 
     def _update_glim_shots(self, dt: float) -> None:
+        self.glim_shots = self._tox_screen(self.glim_shots, dt)   # cupole (linea Mareanie)
         keep = []
         for sh in self.glim_shots:
             prev, pierce = _p(sh["pos"]), bool(sh["mv"].effects.get("pierce"))

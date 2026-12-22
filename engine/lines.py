@@ -58,6 +58,7 @@ from .pikachu import PikachuMixin
 from .scizor import ScizorMixin
 from .sneasel import SneaselMixin
 from .spiritomb import SpiritombMixin
+from .toxapex import ToxapexMixin
 from .ursaring import UrsaringMixin
 from .venomoth import VenomothMixin
 
@@ -68,7 +69,7 @@ LINE_MIXINS: tuple = (
     MagnezoneMixin, MamoswineMixin, VenomothMixin, OctilleryMixin, FlorgesMixin,
     ScizorMixin, IncineroarMixin, DelibirdMixin, PikachuMixin, ChimechoMixin,
     KommooMixin, FlygonMixin, CinccinoMixin, GlimmoraMixin,
-    DondozoMixin,
+    DondozoMixin, ToxapexMixin,
 )
 
 HOOK_KINDS = ("init", "update", "precheck", "cast", "bot_cast", "speed_mult")

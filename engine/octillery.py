@@ -295,6 +295,7 @@ class OctilleryMixin:
         self._octi_queue = keep
 
     def _update_octi_shots(self, dt: float) -> None:
+        self.octi_shots = self._tox_screen(self.octi_shots, dt)   # cupole (linea Mareanie)
         if not self.octi_shots:
             return
         alive = []

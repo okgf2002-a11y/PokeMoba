@@ -216,6 +216,8 @@ CAST_ANIMS = {"projectile": "Shoot", "bubble": "Shoot",
             "glimshard": "Shoot", "glimgem": "Shoot", "glimseed": "Charge",
             "glimguard": "Rotate", "glimswap": "Rotate", "glimbeam": "Charge",
             "glimgarden": "Charge",
+            "toxspike": "Shoot", "toxshelter": "Hop",
+            "toxreef": "Charge", "toxtide": "Rotate",
             "dozosurf": "Swing", "dozoorder": "Attack", "dozoarc": "Swing",
             "dozospit": "Shoot", "dozotide": "Charge", "dozocurse": "Rumble",
             "pikabolt": "Shock", "pikawave": "Shock", "pikathunder": "Charge",
@@ -1400,6 +1402,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                                    "a": (attacker.pos.x, attacker.pos.y),
                                    "b": (target.pos.x, target.pos.y),
                                    "mtype": "Normal", "melee": False})   # bianca: ragnatela
+        if self._tox_blocks_aa(attacker, target):   # cupole (linea Mareanie)
+            return
         if self._item_dodge(attacker, target):   # Luminpolvere
             return
         if self._mien_parry_aa(attacker, target):   # Individua (Mienshao)
@@ -1485,7 +1489,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             # Gli auto-attacchi sono fisici e senza tipo (niente STAB/efficacia);
             # possono fare critico e beneficiano di penetrazione armatura.
             return self._mitigate_hit(attacker, target, power, magic=magic,
-                                      can_crit=True)
+                                      can_crit=True,
+                                      crit_bonus=self._tox_crit_bonus(attacker, target))
         if is_tatsu(target):   # Tatsugiri ha difese sue
             return max(1.0, stat_mitigate(power, target.dozo_spdef if magic else target.dozo_def))
         return max(1.0, power)
@@ -1593,6 +1598,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         amount *= self._kommo_dmg_mult(attacker, target)   # Codice del Guerriero (Kommo-o)
         amount *= self._cinc_tickle_mult(attacker)   # Solletico su minion e neutrali
         amount *= self._flygon_dmg_mult(attacker, target)   # Spirito del Deserto (Flygon)
+        amount *= self._tox_dmg_mult(target)   # Barriera Corallina (Toxapex): -20%
         if (isinstance(target, Wild) and isinstance(attacker, Pokemon)
                 and attacker.passive_id == "muta"):
             # Muta (linea Nincada): +70% ai neutrali da Nincada, +30% dopo
@@ -2599,6 +2605,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             p.stun_until = max(p.stun_until, self.time + dur)
         for ev in self.fx_events[_fx0:]:
             if "kind" in ev:
+                if self.tox_domes:   # colpo istantaneo fermato da una cupola
+                    self._tox_trim(p, mv, ev)
                 if mv.fx:
                     ev.setdefault("fx", mv.fx)
                 # Chi l'ha lanciata e quale mossa: solo per le regolazioni VISIVE
@@ -2881,7 +2889,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         self.area_effects.append({
             "center": Vec2(center.x, center.y), "radius": mv.radius,
             "start": self.time + delay, "end": self.time + delay + 0.05,
-            "next": self.time + delay, "interval": 1e9,
+            "next": self.time + delay, "interval": 1e9, "lob": Vec2(origin.x, origin.y),
             "caster_id": p.id, "mv": mv, "rank": rank, "mtype": mv.type,
             "fx": mv.fx})
         # Bolla in ARCO + telegraph del punto d'atterraggio (un unico evento con
@@ -3201,6 +3209,9 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                 ae["next"] = self.time + ae["interval"]
                 caster = self.world.get(ae["caster_id"])
                 c = ae["center"]
+                if (self.tox_domes and "lob" in ae and caster is not None
+                        and self._tox_blocks_lob(caster.team, ae["lob"], c)):
+                    continue   # Bolla fermata da una cupola (linea Mareanie)
                 if caster is not None:
                     # VerdeBufera: se chi l'ha lanciata è dentro la zona, va in
                     # sovraccarico (tetto 100) e accumula cariche d'Inversione.
@@ -3921,6 +3932,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
 
     def _update_projectiles(self, dt: float) -> None:
         alive = []
+        self.projectiles = self._tox_screen(self.projectiles, dt)   # cupole (linea Mareanie)
         for pr in self.projectiles:
             prev = Vec2(pr["pos"].x, pr["pos"].y)
             # Passo di questo tick: non oltre la gittata rimasta né dentro un muro.
@@ -4161,6 +4173,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         # Bersaglio non bersagliabile (es. SUB sott'acqua): niente danno né CC.
         if isinstance(target, Pokemon) and target.untargetable_until > self.time:
             return False
+        if self.tox_domes and self._tox_blocks_hit(caster, mv, target):   # cupole (Toxapex)
+            return False
         if self._mien_parry(caster, target, mv.shape in PROJ_SHAPES):   # Individua
             return False
         if self._pika_lightning_rod(caster, target, mv):   # Parafulmine (Raichu)
@@ -4255,6 +4269,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             self._deal_damage(caster, target, dmg, dmg_type=mv.type, ignore_shield=guard)
             if not magic:
                 self._glim_on_physical(caster, target)   # Mantossina (linea Glimmet)
+                self._tox_on_move(caster, target, mv)    # Spine Tossiche (linea Mareanie)
             self._vamp(caster, dmg, physical=not magic)
             self._item_after_move_hit(caster, mv, target, eff)   # Assorbisfera, Vulnerassicurazione
             if "heal_self_ratio" in fx and isinstance(caster, Pokemon):  # Mangiasogni

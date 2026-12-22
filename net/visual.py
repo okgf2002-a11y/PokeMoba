@@ -49,7 +49,7 @@ ALL_LISTS = (*LISTS, *SHARED, *CUSTOM)
 MOVING = ("projectiles", "avalanches", *net_table("moving"))
 # Campi solo di logica (oggetti del motore, insiemi di bersagli già colpiti).
 SKIP = {"mv", "hit", "touched", "since", "rank", "explode", "first", "caught", "slept", "freed", "rel",
-        "_pts"}
+        "_pts", "tox"}
 # Stati sulle unità che non sono timer *_until (valore "spento" a destra).
 UNIT_FLAGS = {"air_z": 0.0, "sand_radius": 0.0, "invisible": False, "submerged": False,
               "heat_stacks": 0, "soul_charges": 0, "inversion_stacks": 0,

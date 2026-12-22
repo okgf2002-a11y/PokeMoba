@@ -602,6 +602,14 @@ class Pokemon(Unit):
     glim_beam_until: float = -1.0      # Raggiometeora in carica
     glim_spa_until: float = -1.0       #   +20% Att. Sp. fino a qui
     glim_spa_mult: float = 1.2
+    # Linea Mareanie (engine/toxapex.py).
+    tox_stacks: int = 0                # cariche di veleno subite (0-3)
+    tox_until: float = -1.0
+    tox_share_def: float = 0.0         # Corazza Condivisa: difese ricevute da Toxapex
+    tox_share_spdef: float = 0.0
+    tox_share_until: float = -1.0
+    tox_bunker_until: float = -1.0     # Fortino alzato: fermo (o al 50%) fino a qui
+    tox_bunker_speed: float = 0.0
     # Dondozo con Tatsugiri (engine/dondozo.py).
     dozo_form: int = 0                 # forma di Tatsugiri: 0 da scegliere, 1 Arricciato, 2 Afflosciato, 3 Teso
     dozo_tatsu: int = 0                # Tatsugiri: 0 in bocca, 1 fuori, 2 sconfitto
@@ -705,7 +713,7 @@ class Pokemon(Unit):
         return self.soul_charges if self.passive_id == "corpofunesto" else 0
 
     def eff_defense(self) -> float:
-        d = self.stats.defense + self._bonus("defense") + self._soul()
+        d = self.stats.defense + self._bonus("defense") + self._soul() + self.tox_share_def
         if self.def_debuff_active:
             d = (d - self.def_debuff_amt) * self.def_debuff_mult
         if self.def_buff_active:        # Indurimento: +difesa temporanea
@@ -725,7 +733,7 @@ class Pokemon(Unit):
 
     def eff_sp_defense(self) -> float:
         d = (self.stats.sp_defense + self._bonus("sp_defense") + self._soul()
-             + self.aura_spdef)
+             + self.aura_spdef + self.tox_share_spdef)
         if self.spdef_debuff_active:
             d = (d - self.spdef_debuff_amt) * self.spdef_debuff_mult
         if self.calm_active:            # Calmamente: +Dif. Sp. temporanea

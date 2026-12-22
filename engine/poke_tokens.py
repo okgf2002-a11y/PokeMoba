@@ -15,8 +15,8 @@ Per ognuno ci sono:
   (nn.Embedding(LINE_VOCAB, d) / nn.Embedding(FORM_VOCAB, d)). 0 = UNKNOWN,
   riservato a "nessuno / sconosciuto" (slot vuoto, Pokémon non registrato).
 - un VETTORE fisso (`line_vec`, `form_vec`): riga di una matrice di Hadamard
-  (Sylvester) di ordine LINE_DIM=64 / FORM_DIM=128, scalata a norma 1
-  (componenti ±1/8 per le linee, ±1/sqrt(128) per le forme). Righe diverse di una
+  (Sylvester) di ordine LINE_DIM=128 / FORM_DIM=128, scalata a norma 1
+  (componenti ±1/sqrt(128)). Righe diverse di una
   Hadamard sono ESATTAMENTE ortogonali: similarita' coseno 0 tra ogni coppia,
   distanza euclidea sqrt(2) ~ 1,414 tra ogni coppia (il massimo possibile per
   vettori unitari non opposti). Il vettore dipende solo dall'indice fisso.
@@ -27,8 +27,9 @@ Gli indici sono scritti A MANO nelle tabelle LINES e FORMS qui sotto, non deriva
 dall'ordine di config.ROSTER ne' dal caricamento dei JSON. Regole:
   * mai cambiare o riusare un indice gia' assegnato (un modello addestrato lo
     interpreterebbe come un altro Pokémon);
-  * un Pokémon nuovo prende il PRIMO INDICE LIBERO IN CODA (linee fino a 63,
-    forme fino a 127: c'e' spazio per 37 linee e ~50 forme in piu');
+  * un Pokémon nuovo prende il PRIMO INDICE LIBERO IN CODA (linee e forme
+    fino a 127; LINE_DIM e' passato da 64 a 128 con la linea Mareanie: gli indici
+    non cambiano, i vettori si allungano);
   * una linea/forma tolta dal roster resta in tabella (il suo indice non torna
     libero).
 tests/test_poke_tokens.py fotografa gli indici attuali e controlla che ogni linea
@@ -113,6 +114,7 @@ LINES: dict[int, tuple[int, str]] = {
     572: (31, "Minccino"),
     969: (32, "Glimmet"),
     977: (33, "Dondozo"),
+    747: (34, "Mareanie"),
 }
 
 # --- Forme: dex della forma -> (indice fisso, nome, dex della linea) ----------
@@ -213,13 +215,15 @@ FORMS: dict[int, tuple[int, str, int]] = {
     969:  (93, "Glimmet", 969),
     970:  (94, "Glimmora", 969),
     977:  (95, "Dondozo", 977),
+    747:  (96, "Mareanie", 747),
+    748:  (97, "Toxapex", 747),
 }
 
 SHEDINJA_DEX = 292                    # p.form == "shedinja" non cambia p.dex
 
-LINE_DIM = 64                         # ordine Hadamard: 63 linee + UNKNOWN
+LINE_DIM = 128                        # ordine Hadamard: 127 linee + UNKNOWN
 FORM_DIM = 128                        # ordine Hadamard: 127 forme + UNKNOWN
-LINE_VOCAB = LINE_DIM                 # taglia dell'embedding (indici 0..63)
+LINE_VOCAB = LINE_DIM                 # taglia dell'embedding (indici 0..127)
 FORM_VOCAB = FORM_DIM                 # indici 0..127
 
 LINE_NAME = {UNKNOWN: "?", **{i: n for i, n in LINES.values()}}

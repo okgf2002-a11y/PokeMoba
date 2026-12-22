@@ -404,6 +404,7 @@ class MamoswineMixin:
                                     "start": self.time, "born": self.time})
 
     def _update_glacial_blocks(self, dt: float) -> None:
+        self.glacial_blocks = self._tox_screen(self.glacial_blocks, dt)   # cupole (linea Mareanie)
         keep = []
         for o in self.glacial_blocks:
             p = self.world.get(o["caster_id"])

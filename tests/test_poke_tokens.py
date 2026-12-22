@@ -26,7 +26,7 @@ LINE_SNAPSHOT = {
     "Duraludon": 17, "Hatenna": 18, "Magnemite": 19, "Swinub": 20, "Venonat": 21,
     "Remoraid": 22, "Flabébé": 23, "Scyther": 24, "Litten": 25, "Delibird": 26,
     "Pichu": 27, "Chingling": 28, "Jangmo-o": 29, "Trapinch": 30, "Minccino": 31,
-    "Glimmet": 32, "Dondozo": 33,
+    "Glimmet": 32, "Dondozo": 33, "Mareanie": 34,
 }
 FORM_SNAPSHOT = [
     "Charmander", "Charmeleon", "Charizard", "Gastly", "Haunter", "Gengar", "Totodile",
@@ -43,7 +43,7 @@ FORM_SNAPSHOT = [
     "Delibird", "Ferrosacco", "Pichu", "Pikachu", "Raichu", "Raichu di Alola",
     "Chingling", "Chimecho", "Mega Chimecho", "Jangmo-o", "Hakamo-o", "Kommo-o",
     "Trapinch", "Vibrava", "Flygon", "Minccino", "Cinccino", "Glimmet", "Glimmora",
-    "Dondozo",
+    "Dondozo", "Mareanie", "Toxapex",
 ]   # indice = posizione + 1
 
 
@@ -79,8 +79,8 @@ class TestStability(unittest.TestCase):
 
     def test_vectors_depend_only_on_index(self):
         # Valori attesi scritti a mano: la costruzione non deve cambiare.
-        s = 1 / 8
-        self.assertEqual(T.line_vec(0), (s,) * 64)
+        s = 1 / T.LINE_DIM ** 0.5
+        self.assertEqual(T.line_vec(0), (s,) * T.LINE_DIM)
         self.assertEqual(T.line_vec(1)[:4], (s, -s, s, -s))
         self.assertEqual(T.line_vec(3)[:4], (s, -s, -s, s))
         self.assertEqual(T.line_vec(T.line_id("Eevee")), T.line_vec(10))
@@ -112,7 +112,7 @@ class TestUniqueness(unittest.TestCase):
 
     def test_room_for_new_pokemon(self):
         self.assertGreaterEqual(T.LINE_VOCAB - 1 - len(T.LINES), 30)
-        # Con Dondozo restano 32 posti: sotto i 30 va raddoppiato FORM_DIM.
+        # Con Toxapex restano 30 posti: alla prossima forma va raddoppiato FORM_DIM.
         self.assertGreaterEqual(T.FORM_VOCAB - 1 - len(T.FORMS), 30)
 
 

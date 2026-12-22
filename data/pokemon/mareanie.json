@@ -1,0 +1,98 @@
+{
+  "_comment": "Mareanie -> Toxapex (liv.8). Supporto TANK che protegge (engine/toxapex.py), danno basso. Tipo Veleno/Acqua, statistiche ufficiali (la derivazione le scala). Attacchi base in corpo a corpo, fisici (Attacco > Att. Sp. come nei giochi). Cariche di veleno: max 3, 4 s, veleno al secondo per carica 3 + 0,7 per livello. Passive: Spine Tossiche (tutta la linea), Spietatezza (Toxapex). Gli scudi scalano con Difesa + Dif. Sp. (effects.def_ratio), mai con gli HP. Tipi e categorie come nei giochi: Velenoshock Veleno speciale, Tenaglia Acqua fisica, Fortino Veleno di stato; Aculeo, Riparo, Corazza Condivisa, Acque Calme, Cupola Mobile, Muro di Spine, Barriera Corallina e Marea Tossica non sono mosse ufficiali. Q/W/E/R ai livelli standard 5/6/7/8. Mosse con id propri (toxapex_*).",
+  "dex": 747,
+  "name": "Mareanie",
+  "types": ["Poison", "Water"],
+  "role": "supporto",
+  "recommended_items": ["light_clay", "iron_ball", "rocky_helmet", "rusted_shield"],
+  "color": [126, 92, 190],
+  "radius": 0.36,
+  "base_speed": 3.4,
+  "attack_range": 1.6,
+  "attack_cooldown": 1.0,
+  "ranged": false,
+  "sprite_dir": "assets/pokemon/0747",
+  "passive": "spinetossiche",
+  "attack_fx": "toxjab",
+
+  "base_stats": {"hp": 50, "attack": 53, "defense": 62, "sp_attack": 43, "sp_defense": 52, "speed": 45},
+
+  "evolutions": [
+    {"stage": 0, "level": 1, "name": "Mareanie", "dex": 747, "sprite_dir": "assets/pokemon/0747",
+     "types": ["Poison", "Water"], "passive": "spinetossiche", "role": "supporto", "color": [126, 92, 190],
+     "attack_fx": "toxjab", "attack_range": 1.6, "ranged": false, "radius": 0.36,
+     "base_stats": {"hp": 50, "attack": 53, "defense": 62, "sp_attack": 43, "sp_defense": 52, "speed": 45}},
+
+    {"stage": 1, "level": 8, "name": "Toxapex", "dex": 748, "sprite_dir": "assets/pokemon/0748",
+     "types": ["Poison", "Water"], "passive": "spietatezza", "role": "supporto", "color": [92, 60, 160],
+     "attack_fx": "toxjab", "attack_range": 1.8, "ranged": false, "radius": 0.52,
+     "base_stats": {"hp": 50, "attack": 63, "defense": 152, "sp_attack": 53, "sp_defense": 142, "speed": 35}}
+  ],
+
+  "moves": {
+    "Q": {
+      "base": {"id": "toxapex_aculeo", "name": "Aculeo", "type": "Poison", "category": "physical",
+               "shape": "toxspike", "fx": "toxspike", "target": "direction",
+               "power": [35, 52, 70, 88], "ratio": 0.35,
+               "cooldown": [7, 6.5, 6, 5.5], "range": 7.0, "radius": 0.3, "speed": 15,
+               "effects": {"stacks": 1, "slow": {"mult": 0.75, "duration": 1.5}}},
+      "upgrades": [
+        {"id": "toxapex_velenoshock", "name": "Velenoshock", "type": "Poison", "category": "special",
+         "shape": "toxspike", "fx": "toxshock", "target": "direction",
+         "power": [45, 66, 88, 110], "ratio": 0.35,
+         "cooldown": [7, 6.5, 6, 5.5], "range": 7.0, "radius": 0.3, "speed": 15,
+         "effects": {"stacks": 1, "per_stack": 0.3, "slow": {"mult": 0.75, "duration": 1.5}}},
+        {"id": "toxapex_tenaglia", "name": "Tenaglia", "type": "Water", "category": "physical",
+         "shape": "toxspike", "fx": "toxclamp", "target": "direction",
+         "power": [35, 52, 70, 88], "ratio": 0.35,
+         "cooldown": [7, 6.5, 6, 5.5], "range": 4.0, "radius": 0.35, "speed": 15,
+         "effects": {"stacks": 1, "root": {"duration": 1.0}}}
+      ]
+    },
+    "W": {
+      "base": {"id": "toxapex_riparo", "name": "Riparo", "type": "Water", "category": "none",
+               "shape": "toxshelter", "fx": "toxshelter", "target": "point",
+               "power": [0, 0, 0, 0], "cooldown": [14, 13, 12, 11], "range": 6.0,
+               "effects": {"shield": [40, 65, 90, 115], "def_ratio": 0.45, "duration": 3.0}},
+      "upgrades": [
+        {"id": "toxapex_corazzacondivisa", "name": "Corazza Condivisa", "type": "Water", "category": "none",
+         "shape": "toxshelter", "fx": "toxshelter", "target": "point",
+         "power": [0, 0, 0, 0], "cooldown": [14, 13, 12, 11], "range": 6.0,
+         "effects": {"shield": [40, 65, 90, 115], "def_ratio": 0.45, "duration": 3.0, "share": 0.2}},
+        {"id": "toxapex_acquecalme", "name": "Acque Calme", "type": "Water", "category": "none",
+         "shape": "toxshelter", "fx": "toxshelter", "target": "point",
+         "power": [0, 0, 0, 0], "cooldown": [14, 13, 12, 11], "range": 6.0,
+         "effects": {"shield": [40, 65, 90, 115], "def_ratio": 0.45, "duration": 3.0, "cleanse": true}}
+      ]
+    },
+    "E": {
+      "base": {"id": "toxapex_fortino", "name": "Fortino", "type": "Poison", "category": "none",
+               "shape": "toxbunker", "fx": "toxbunker", "target": "self",
+               "power": [0, 0, 0, 0], "cooldown": [18, 18, 18, 18], "range": 0, "radius": 2.5,
+               "effects": {"duration": 2.0}},
+      "upgrades": [
+        {"id": "toxapex_cupolamobile", "name": "Cupola Mobile", "type": "Poison", "category": "none",
+         "shape": "toxbunker", "fx": "toxbunker", "target": "self",
+         "power": [0, 0, 0, 0], "cooldown": [18, 18, 18, 18], "range": 0, "radius": 2.5,
+         "effects": {"duration": 2.0, "move": 0.5}},
+        {"id": "toxapex_murodispine", "name": "Muro di Spine", "type": "Poison", "category": "none",
+         "shape": "toxbunker", "fx": "toxbunker", "target": "self",
+         "power": [0, 0, 0, 0], "cooldown": [18, 18, 18, 18], "range": 0, "radius": 2.5,
+         "effects": {"duration": 2.0, "push": 2.0}}
+      ]
+    },
+    "R": {
+      "upgrades": [
+        {"id": "toxapex_barrieracorallina", "name": "Barriera Corallina", "type": "Water", "category": "none",
+         "shape": "toxreef", "fx": "toxreef", "target": "self",
+         "power": [0, 0, 0], "cooldown": [110, 100, 90], "range": 0, "radius": 5.0,
+         "effects": {"duration": 4.0, "damage_taken": 0.8, "leash": 3.0}},
+        {"id": "toxapex_mareatossica", "name": "Marea Tossica", "type": "Poison", "category": "special",
+         "shape": "toxtide", "fx": "toxtide", "target": "self",
+         "power": [90, 140, 190], "ratio": 0.4,
+         "cooldown": [100, 90, 80], "range": 0, "radius": 6.0, "speed": 14,
+         "effects": {"stacks": 3, "healcut": {"mult": 0.6, "duration": 5.0}}}
+      ]
+    }
+  }
+}

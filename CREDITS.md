@@ -119,6 +119,8 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 725 | Litten | Top_Kec |
 | 726 | Torracat | baronessfaron, ◥θ┴θ◤, Kawaiitron |
 | 727 | Incineroar | avalancheman, G〜, mixy:3, JFain |
+| 747 | Mareanie | baronessfaron |
+| 748 | Toxapex | baronessfaron |
 | 782 | Jangmo-o | Top_Kec, Soulja |
 | 783 | Hakamo-o | Top_Kec |
 | 784 | Kommo-o | Top_Kec |

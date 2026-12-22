@@ -294,6 +294,7 @@ class PikachuMixin:
                                "dir": (dirv.x, dirv.y)})
 
     def _update_pika_bolts(self, dt: float) -> None:
+        self.pika_bolts = self._tox_screen(self.pika_bolts, dt)   # cupole (linea Mareanie)
         keep = []
         grid = self.world.grid
         for b in self.pika_bolts:

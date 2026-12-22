@@ -259,6 +259,7 @@ class CinccinoMixin:
         return co["i"] < co["n"]
 
     def _update_cinc_shots(self, dt: float) -> None:
+        self.cinc_shots = self._tox_screen(self.cinc_shots, dt)   # cupole (linea Mareanie)
         keep = []
         for s in self.cinc_shots:
             p, e = self.world.get(s["caster_id"]), self.world.get(s["tid"])

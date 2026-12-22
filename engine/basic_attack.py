@@ -281,6 +281,8 @@ class BasicAttackMixin:
                                          or (u.types[0] if u.types else "Normal"))})
         if not snap["magic"]:
             self._glim_on_physical(u, tgt)   # Mantossina (linea Glimmet)
+        if snap["melee"]:
+            self._tox_on_contact(u, tgt)     # Spine Tossiche (linea Mareanie)
         if not u.alive:
             return   # il proiettile colpisce lo stesso, ma niente effetti su chi è caduto
         self._vamp(u, dmg, physical=True)
@@ -302,7 +304,9 @@ class BasicAttackMixin:
 
     def _update_aa_projectiles(self, dt: float) -> None:
         """Proiettili a ricerca: seguono il bersaglio, non si schivano camminando.
-        Svaniscono solo se il bersaglio muore o diventa non bersagliabile."""
+        Svaniscono solo se il bersaglio muore o diventa non bersagliabile, o contro
+        una cupola nemica (linea Mareanie)."""
+        self.aa_projectiles = self._tox_screen(self.aa_projectiles, dt)
         alive = []
         for pr in self.aa_projectiles:
             tgt = self.world.get(pr["tgt_id"])
