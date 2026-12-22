@@ -48,6 +48,7 @@ import config
 
 from . import protocol as P
 from . import replay
+from . import roles as R
 from . import validation as V
 from .client import ClientSession
 from .draft import DONE_TIME, Draft
@@ -107,6 +108,7 @@ class Slot:
         self.name = ""
         self.avatar = 0               # immagine profilo (n. di Pokédex, 0 = nessuna)
         self.team = 0
+        self.role = None              # posto nella squadra (net/roles.py)
         self.pokemon = 0
         self.ready = False
         self.joined = False           # HELLO ricevuto
@@ -191,6 +193,7 @@ class HostSession:
         # bloccato per sempre (deadlock del loader). Nel gioco numpy e' gia'
         # caricato dal renderer; senza grafica (collaudo, host dedicato) no.
         import engine.content, engine.match, engine.world, sim.simulation  # noqa: F401,E401
+        import game.scenes.char_select_scene  # noqa: F401  (corsie: _suited)
         self._running = True
         self._thread = threading.Thread(target=self._run, name="host-sim", daemon=True)
         self._thread.start()
@@ -370,7 +373,7 @@ class HostSession:
         for s in self.slots:
             view.append({"index": s.index, "status": s.status, "error": s.error,
                          "code": s.code, "session": s.session, "name": s.name,
-                         "team": s.team, "pokemon": s.pokemon, "ready": s.ready,
+                         "team": s.team, "role": s.role, "pokemon": s.pokemon, "ready": s.ready,
                          "joined": s.joined, "entity_id": s.entity_id,
                          "rejected": s.guard.rejected, "snap_bytes": s.snap_bytes,
                          "local": s.status == S_LOCAL})
@@ -472,7 +475,25 @@ class HostSession:
             self.message = "Troppi slot aperti per questa mappa: chiudi gli ultimi slot prima."
             return
         self.map_index, self.team_size = map_index, ts
+        self.message = ""
+        # Posti diversi (3v3 senza support, meno giocatori per squadra): ognuno tiene il
+        # suo se esiste ancora, se no il primo libero nella sua squadra o nell'altra.
+        seated = []
+        for s in self.slots:
+            if s.joined:
+                s.team, s.role = (R.pick_seat(ts, seated, s.team, s.role)
+                                  or R.pick_seat(ts, seated, s.team)
+                                  or R.pick_seat(ts, seated, 1 - s.team))
+                seated.append((s.team, s.role))
         self._broadcast_lobby()
+
+    def _sit(self, s, team, role=None) -> bool:
+        """Mette lo slot nel posto chiesto, se e' libero (role None = il primo libero)."""
+        others = [(x.team, x.role) for x in self.slots if x.joined and x is not s]
+        seat = R.pick_seat(self.team_size, others, team, role)
+        if seat is not None:
+            s.team, s.role = seat
+        return seat is not None
 
     # --- connessioni ------------------------------------------------------------------------
     def _check_links(self, now):
@@ -554,7 +575,7 @@ class HostSession:
                 conn = P.SLOT_DISCONNECTED if s.status == S_DISCONNECTED else P.SLOT_CONNECTED
                 players.append({"slot": s.index, "team": s.team, "pokemon": s.pokemon,
                                 "ready": s.ready, "conn": conn, "name": s.name,
-                                "avatar": s.avatar})
+                                "avatar": s.avatar, "role": s.role})
         self._broadcast(P.enc_lobby(self.map_index, self.max_players, players))
 
     # --- messaggi ---------------------------------------------------------------------------
@@ -579,7 +600,9 @@ class HostSession:
         elif t == P.R_CHOICE:
             if self.phase == "lobby":
                 c = P.dec_choice(data)
-                s.team = c["team"] % 2
+                team = c["team"] % 2
+                if c["role"] is not None or team != s.team:
+                    self._sit(s, team, c["role"])        # posto preso: resta dov'e'
                 s.pokemon = c["pokemon"] % len(config.ROSTER)
                 s.ready = c["ready"]
                 self._broadcast_lobby()
@@ -636,7 +659,7 @@ class HostSession:
         if self.phase == "lobby":
             t0 = sum(1 for x in self._players() if x.team == 0 and x is not s)
             t1 = sum(1 for x in self._players() if x.team == 1 and x is not s)
-            s.team = 0 if t0 <= t1 else 1
+            self._sit(s, 0 if t0 <= t1 else 1)
             s.ready = False
             self._broadcast(P.enc_event(P.EV_JOIN, s.index, s.name))
             self._broadcast_lobby()
@@ -816,11 +839,20 @@ class HostSession:
                     s.transport.close()
                 s.reset()
         humans = {t: [s.index for s in players if s.team == t] for t in (0, 1)}
-        self.draft = Draft(self.team_size, humans, len(config.ROSTER), now)
+        self.draft = Draft(self.team_size, humans, len(config.ROSTER), now,
+                           roles={s.index: s.role for s in players}, suited=self._suited())
         self._draft_done_at = None
         self.phase = "draft"
         self.message = ""
         self._broadcast_draft(now)
+
+    @staticmethod
+    def _suited() -> dict:
+        """{ruolo: indici del roster adatti}, dalle corsie della selezione personaggio."""
+        from engine.content import load_pokemon_def
+        from game.scenes.char_select_scene import lanes_of
+        lanes = [lanes_of(load_pokemon_def(str(ROOT / rel))) for rel in config.ROSTER]
+        return {r: {i for i, ls in enumerate(lanes) if r in ls} for r in R.ROLES}
 
     def _draft_step(self, now):
         d = self.draft
@@ -850,6 +882,7 @@ class HostSession:
             if human:
                 s.team, s.pokemon = e["team"], e["poke"]
             units.append({"team": e["team"], "pos": e["pos"], "poke": e["poke"], "human": human,
+                          "role": e["role"],
                           "color": getattr(s, "flower_color", 0) if human else 0})
             humans.append(s if human else None)
         setup = {"map": self.map_index, "units": units}

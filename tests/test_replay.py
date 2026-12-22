@@ -22,7 +22,8 @@ NONCE = bytes(16)
 
 def play(ticks=1500):
     """Una partita registrata come la fa l'host, con le prove di un client (slot 1)."""
-    units = [{"team": t, "pos": i, "poke": t * 3 + i, "human": i == 0, "color": 0}
+    units = [{"team": t, "pos": i, "poke": t * 3 + i, "human": i == 0, "color": 0,
+              "role": ("top", "giungla", "bottom")[i]}
              for t in (0, 1) for i in range(3)]
     setup = {"map": 0, "units": units}
     nonces = {1: NONCE}

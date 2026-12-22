@@ -37,27 +37,33 @@ partita gira sul suo PC), gli altri si collegano a lui scambiandosi dei
 
 1. Nel menu premi **U** ("Unisciti online").
 2. L'host ti manda un codice che inizia con **`PKO`**. Copialo tutto.
-3. Nel gioco premi **Incolla** (o clicca nel campo e premi `Ctrl+V`), poi
-   **Genera risposta**. Ci vuole al massimo qualche secondo.
-4. Compare un codice che inizia con **`PKA`**: premi **Copia risposta** e
-   mandalo all'host nella chat.
+3. Nel gioco premi **Incolla il codice** (o `Ctrl+V`): la risposta si prepara da
+   sola, ci vuole al massimo qualche secondo.
+4. Premi **Copia la risposta** (un codice che inizia con **`PKA`**) e mandala
+   all'host nella chat.
 5. Aspetta: appena l'host incolla la tua risposta sei dentro la lobby.
    Hai qualche minuto di tempo, non serve correre.
-6. Nella lobby: **T** cambia squadra, **SPAZIO** = pronto. Il Pokémon non si
-   sceglie qui: quando l'host avvia si passa al **draft** (sezione 3bis).
+6. Nella lobby scegli il posto (sezione 3) e premi **Sono pronto** (SPAZIO).
+   Il Pokémon non si sceglie qui: quando l'host avvia si passa al **draft**
+   (sezione 3bis).
 
 ## 3. Se sei l'HOST (ospiti la partita)
 
 1. Nel menu scegli la mappa (3v3 o 5v5) e premi **O** ("Ospita online").
-2. Ogni amico ha il suo **slot**. Per lo slot 1 premi **Crea codice**, poi
-   **Copia codice** e mandalo al primo amico. Ripeti con lo slot 2 per il
-   secondo amico, e così via: **un codice diverso per ogni amico**.
-3. Quando l'amico ti rimanda la sua risposta (`PKA...`), incollala nel campo
-   **dello stesso slot** e premi **Conferma**.
-4. Lo stato dello slot diventa **CONNESSO**. Gli slot liberi vengono riempiti
-   dai bot.
-5. Scegli la squadra (T) e premi SPAZIO come gli altri. Quando tutti sono
-   **PRONTO** premi **INVIO**: si passa al **draft**.
+2. In basso, in **Invita gli amici**, clicca **Amico 1**, premi **Copia il codice**
+   e mandalo al primo amico. Ripeti con Amico 2 per il secondo, e così via:
+   **un codice diverso per ogni amico**.
+3. Quando l'amico ti rimanda la sua risposta (`PKA...`), copiala e premi
+   **Incolla la risposta** (o `Ctrl+V`): il gioco capisce da solo di chi è.
+4. L'amico compare in una delle due squadre. La × accanto al nome lo toglie.
+5. Scegli il posto e premi **Sono pronto**. Quando lo sono tutti premi
+   **Avvia il draft** (INVIO).
+
+**Squadre e ruoli**: ogni squadra ha un posto per ruolo (Top, Giungla, Mid, Bottom
+e, nel 5v5, Support). Clicca un posto libero per metterti lì, anche nell'altra
+squadra (tasti: 1-5 ruolo, T squadra). I bot prendono i posti rimasti, con un
+Pokémon adatto. Nel 3v3 i posti sono quattro per tre giocatori: uno resta scoperto.
+Chi sta in **Giungla** ha lo Smite, qualunque Pokémon scelga.
 
 Durante la partita l'host può premere **F2** per vedere gli slot.
 
@@ -72,7 +78,7 @@ Al tuo turno: frecce o mouse per guardare (gli altri vedono la tua anteprima),
 **INVIO** o doppio clic per confermare. Hai **30 secondi**: se scadono prendi
 il Pokémon che stavi guardando (o uno a caso). Se siete meno di 3 o 5 per
 squadra, i turni dei bot si saltano e, quando tutti i giocatori hanno scelto,
-**i bot prendono insieme un Pokémon a caso** fra quelli rimasti. Chi esce
+**i bot prendono insieme un Pokémon adatto al loro ruolo** fra quelli rimasti. Chi esce
 durante il draft viene sostituito da un bot.
 
 In giocatore singolo non c'è draft: il Pokémon lo scegli prima della partita.
@@ -85,9 +91,8 @@ In giocatore singolo non c'è draft: il Pokémon lo scegli prima della partita.
 |---|---|
 | **"Connessione fallita: probabilmente NAT simmetrico..."** | La rete di uno dei due blocca le connessioni dirette (succede con alcune reti aziendali/universitarie, hotspot del telefono, alcuni operatori). Provate da un'altra rete (es. il Wi-Fi di casa invece dell'hotspot). Se non va mai, serve un server TURN: chiedete a chi gestisce il gioco. |
 | **"Risposta vecchia o di un'altra offerta"** | L'host ha rigenerato il codice. L'amico deve rifare il punto 2 col codice nuovo. |
-| **"Questa risposta è per lo slot N"** | L'host ha incollato la risposta nello slot sbagliato. |
 | **"Versione del gioco diversa"** | Fatevi rimandare la cartella dall'host. |
-| **Un amico cade durante la partita** | Il suo Pokémon resta fermo dov'è (si può ancora colpire). L'host preme **F2** → **Nuovo codice** su quello slot e lo rimanda all'amico, che rifà i passi della sezione 2: rientra con lo stesso Pokémon. |
+| **Un amico cade durante la partita** | Il suo Pokémon resta fermo dov'è (si può ancora colpire). L'host preme **F2** → **Crea un nuovo codice** per lui e lo rimanda all'amico, che rifà i passi della sezione 2: rientra con lo stesso Pokémon. |
 | **Cade l'host** | La partita finisce per tutti con un messaggio. Si torna al menu con INVIO. |
 | **"Manca aiortc"** | Rifai il punto 3 della preparazione. |
 
