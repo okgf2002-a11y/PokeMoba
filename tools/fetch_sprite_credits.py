@@ -33,6 +33,7 @@ MINIONS = {"0010": "minion blu mischia", "0016": "minion blu a distanza",
 FORMS = {"10100": ("0026/0001", "Raichu di Alola"),
          # Forme in una SOTTOCARTELLA dello sprite del Pokémon (forme temporanee).
          "0358/Mega": ("0358/0001", "Mega Chimecho"),
+         "0303/Mega": ("0303/0001", "Mega Mawile"),
          "0978": ("0978", "Tatsugiri Arricciato"),
          "0978/Afflosciato": ("0978/0001", "Tatsugiri Afflosciato"),
          "0978/Teso": ("0978/0002", "Tatsugiri Teso")}
@@ -79,7 +80,7 @@ def main() -> int:
                     authors.append(who)
         name = (FORMS[folder][1] if folder in FORMS
                 else tracker.get(folder, {}).get("name", folder))
-        name = re.sub(r"_o$", "-o", name)   # Jangmo_o -> Jangmo-o (nome col trattino)
+        name = re.sub(r"_o$", "-o", name).replace("_", " ")   # Jangmo_o -> Jangmo-o, Iron_Moth -> Iron Moth
         credits[folder] = {"name": name, "authors": authors or ["sconosciuto"]}
         if folder in FORMS:   # numero del Pokédex vero (la cartella è un id di forma)
             credits[folder]["dex"] = int(FORMS[folder][0].split("/")[0])

@@ -311,6 +311,19 @@
    "CHUNSOFT"
   ]
  },
+ "0303": {
+  "name": "Mawile",
+  "authors": [
+   "CHUNSOFT"
+  ]
+ },
+ "0303/Mega": {
+  "name": "Mega Mawile",
+  "authors": [
+   "baronessfaron"
+  ],
+  "dex": 303
+ },
  "0328": {
   "name": "Trapinch",
   "authors": [
@@ -696,6 +709,26 @@
   "name": "Duraludon",
   "authors": [
    "Soulja"
+  ]
+ },
+ "0885": {
+  "name": "Dreepy",
+  "authors": [
+   "Jhony-Rex",
+   "Caitemis"
+  ]
+ },
+ "0886": {
+  "name": "Drakloak",
+  "authors": [
+   "Jhony-Rex",
+   "Caitemis"
+  ]
+ },
+ "0887": {
+  "name": "Dragapult",
+  "authors": [
+   "Emmuffin"
   ]
  },
  "0900": {

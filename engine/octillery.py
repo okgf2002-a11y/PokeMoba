@@ -413,6 +413,8 @@ class OctilleryMixin:
                 continue
             if p.pos.dist(e.pos) > mv.range + e.radius:
                 continue
+            if not self._grab_ok(p, e):   # regole comuni delle prese (engine/mawile.py)
+                continue
             d = tgt.dist(e.pos)
             if d < bd:
                 best, bd = e, d
@@ -422,8 +424,11 @@ class OctilleryMixin:
         e = self._grab_target(p, mv, tgt)
         if e is None:
             return
+        if self._mien_parry(p, e, True):   # Individua: presa parata
+            return
         dur = float(mv.effects.get("duration", 2.0))
         now = self.time
+        self._grab_mark(e, dur)
         p.octi_grab_until = now + dur
         p.octi_grab_id = e.id
         p.octi_grab_as = float(mv.effects.get("attack_speed", 0.5))

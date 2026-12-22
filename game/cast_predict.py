@@ -21,7 +21,8 @@ NEEDS_TARGET = frozenset({
     "chimedash", "chimewish", "kommochallenge", "kommoarena", "kommorush",
     "flygondig", "flygonwing",
     "cincslap", "cincseed", "cinctickle", "cincdash", "glimswap", "toxshelter", "dozospit",
-    "volcdash", "volcleech", "volcleap"})
+    "volcdash", "volcleech", "volcleap",
+    "mawtears", "mawclamp", "mawjaw", "mawhead", "mawhelp", "dragdarts"})
 # Stati che nel motore impediscono il lancio (Match._update_casts / _cast).
 BLOCKERS = ("stun_until", "sleep_until", "frozen_until", "airborne_until", "fear_until",
             "memento_until", "puddle_until", "charm_until", "taunt_until", "silence_until",

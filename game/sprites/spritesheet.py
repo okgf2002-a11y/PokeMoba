@@ -249,10 +249,11 @@ def _cut_frames(sheet: pygame.Surface, fw: int, fh: int, frame_count: int) -> li
 # Forme con lo sprite in una SOTTOCARTELLA (non assets/pokemon/<dex>): dex della
 # forma -> cartella. Mega Chimecho (forma temporanea della R, engine/chimecho.py)
 # ha un dex interno (CHIME_MEGA_DEX) perche' la Megaevoluzione non ha un id suo.
-FORM_SPRITE_DIRS = {10358: "assets/pokemon/0358/Mega"}
+FORM_SPRITE_DIRS = {10358: "assets/pokemon/0358/Mega",
+                    10303: "assets/pokemon/0303/Mega"}   # Mega Mawile (engine/mawile.py)
 # Cartella della forma -> cartella dello sprite usato per la MORTE: Mega Chimecho
 # sconfitto torna allo sprite di Chimecho e ne usa la Faint.
-DEATH_BASE = {"0358/Mega": "assets/pokemon/0358"}
+DEATH_BASE = {"0358/Mega": "assets/pokemon/0358", "0303/Mega": "assets/pokemon/0303"}
 
 
 def sprite_dir_for_dex(dex: int) -> str:

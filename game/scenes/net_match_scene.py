@@ -21,7 +21,7 @@ from engine.evolution import FORM_SLOT
 from net.protocol import CHOICE_SLOTS
 from net.validation import allowed_map, valid_roster_index
 
-from .. import dozo_fx, hud, mag_fx, pika_fx, scy_fx, volc_fx
+from .. import chime_fx, dozo_fx, hud, mag_fx, maw_fx, pika_fx, scy_fx, volc_fx
 from ..camera import Camera
 from ..fx import type_color
 from .. import keybinds, match_ui, target_pick
@@ -454,7 +454,8 @@ class NetMatchScene(MatchMenuMixin):
                                    hold=hold, rain=getattr(me, "arch_rain", False),
                                    ammo=getattr(me, "ammo", "Water"),
                                    queue=getattr(me, "deli_queue", None),
-                                   body=me.radius, mega=getattr(me, "chime_armed", False))
+                                   body=me.radius, mega=getattr(me, "chime_armed", False),
+                                   maw=maw_fx.aim_state(me, self.world.match_time))
 
     def _my_path(self, me):
         """Percorso di movimento del proprio Pokémon (la scena online lo ha)."""
@@ -498,6 +499,8 @@ class NetMatchScene(MatchMenuMixin):
             return fd["name"], fd["sprite_dir"]
         if dex == 10358:   # Chimecho nella forma Mega Chimecho (Megaevoluzione)
             return "Mega Chimecho", sprite_dir_for_dex(dex)
+        if dex == maw_fx.MEGA_DEX:
+            return "Mega Mawile", sprite_dir_for_dex(dex)
         return self.pdef.name, self.pdef.sprite_dir
 
     def _player_view(self, h, me) -> hud.PlayerView:
@@ -594,6 +597,9 @@ class NetMatchScene(MatchMenuMixin):
                              can_rank=(h["points"] > 0 and skills.rank_allowed(
                                  sl, s["rank"], maxr, h["level"])),
                              evolvable=sl in pend and ms is not None and bool(ms.upgrades))
+            if sl == "R":   # Chimechite premuta: bordo-miccia della Megaevoluzione
+                v.now = self.world.match_time
+                v.fuse = chime_fx.mega_window(self.world.get(self.your_id), v.now)
             if mv is not None:
                 v.name, v.mtype = mv.name, mv.type
                 ch = charges.get(sl)

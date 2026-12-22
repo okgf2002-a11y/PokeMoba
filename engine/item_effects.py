@@ -703,6 +703,8 @@ class ItemEffectsMixin:
             return self._pika_use_stone(p)
         elif iid == "chimechite":   # Chimechite: per 10 s la R e' la Megaevoluzione
             return self._chime_use_stone(p)
+        elif iid == "mawilite":   # Mawilite: lo stesso per Mawile (engine/mawile.py)
+            return self._maw_use_stone(p)
         elif iid == "ether":   # Etere (consumabile): -4 s alle ricariche tranne la R
             for s_, ms in p.moveset.items():
                 if s_ != "R" and ms.cooldown_remaining > 0.0:

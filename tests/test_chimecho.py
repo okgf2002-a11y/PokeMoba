@@ -322,6 +322,22 @@ class TestChimechoLine(unittest.TestCase):
         self.assertEqual(self.u.moveset["R"].cooldown_remaining, 0.0)
 
     # --- Chimechite --------------------------------------------------------------
+    def test_fuse_follows_the_stone_window(self):
+        """Il bordo-miccia della R segue i 10 s; i suoi dati arrivano anche online."""
+        from game.chime_fx import mega_window
+        from net.visual import _unit_state
+        self.assertEqual(mega_window(self.u, self.match.time), 0.0)
+        self.u.chime_armed = True
+        self.u.chime_stone_until = self.match.time + 10.0
+        self.assertAlmostEqual(mega_window(self.u, self.match.time), 1.0)
+        self.assertAlmostEqual(mega_window(self.u, self.match.time + 7.5), 0.25)
+        self.assertEqual(mega_window(self.u, self.match.time + 11), 0.0)
+        state = _unit_state(self.u, self.match.time)
+        self.assertTrue(state["chime_armed"])
+        self.assertIn("chime_stone_until", state)
+        self.u.chime_armed = False
+        self.assertEqual(mega_window(self.u, self.match.time), 0.0)
+
     def test_stone_press_opens_mega_window(self):
         self.to_chimecho_8()
         self.match.shop_buy(self.u, "chimechite")

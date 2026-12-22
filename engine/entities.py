@@ -57,6 +57,8 @@ class Unit(Entity, Combatant):
     moving: bool = False
     facing: int = 0                  # indice direzione 0..7 (vedi vec.DIR_NAMES)
     bush_blocks: bool = False        # True = non può entrare nei cespugli (minion)
+    grab_immune_until: float = -1.0  # afferrato da poco: immune alle prese (engine/mawile.py)
+    maw_pull_by: int = -1            # Mawile che lo sta tirando con la mascella
     venom_stacks: int = 0            # accumuli di veleno di Scaglie Velenose (visibili a tutti)
     octi_lock_until: float = -1.0    # Prendimira (linea Remoraid): agganciato fino a qui
     octi_lock_by: int = -1           #   da questo Octillery/Remoraid
@@ -621,6 +623,30 @@ class Pokemon(Unit):
     volc_saved: object = None          # forma Volcarona salvata intanto
     volc_trail_at: float = -1.0        # Iron Moth: prossima nube della scia
     volc_last: object = None           #   posizione al tick prima
+    # Mawile (engine/mawile.py).
+    maw_innocent_ready_at: float = -1.0   # Falsa Innocenza: pronta da qui
+    maw_mega_until: float = -1.0       # Mega Mawile fino a qui
+    maw_saved: object = None           #   forma Mawile salvata intanto
+    maw_toss_until: float = -1.0       # Lancio alle Spalle: Q riattivabile fino a qui
+    maw_toss_ids: tuple = ()           #   chi verrebbe scagliato
+    maw_q_ready: float = -1.0          #   (quando torna la ricarica vera della Q)
+    maw_clamp_until: float = -1.0      # Fauci Serrate: tiene un nemico fino a qui
+    maw_clamp_speed: float = 0.6
+    maw_held_by: int = -1              #   chi lo tiene
+    maw_tear_until: float = -1.0       # Lacrime di Coccodrillo: prossimo attacco alleato +10%
+    maw_tear_mult: float = 1.1
+    maw_tear_by: int = -1
+    last_cast_at: float = -99.0        # ultima mossa lanciata (Sbigoattacco)
+    # Linea Dreepy (engine/dragapult.py).
+    drag_aboard: int = 0               # Equipaggio: Dreepy a bordo (ricalcolato a ogni tick)
+    drag_phase_until: float = -1.0     # Intangibile fino a qui
+    drag_clear_until: float = -1.0     # Corpochiaro: immune ai rallentamenti
+    drag_hunt_n: int = 0               # Caccia Spettrale: attacchi base con portata in più
+    drag_hunt_range: float = 1.0
+    drag_swarm_until: float = -1.0     # Stormo attivo fino a qui
+    drag_swarm_n: int = 0              #   attacchi base partiti
+    drag_swarm: object = None          #   (mossa, grado, ogni quanti attacchi, velocità)
+    drag_bomb_until: float = -1.0      # Bombardamento: fermo fino a qui
     # Dondozo con Tatsugiri (engine/dondozo.py).
     dozo_form: int = 0                 # forma di Tatsugiri: 0 da scegliere, 1 Arricciato, 2 Afflosciato, 3 Teso
     dozo_tatsu: int = 0                # Tatsugiri: 0 in bocca, 1 fuori, 2 sconfitto

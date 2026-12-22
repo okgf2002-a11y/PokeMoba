@@ -19,7 +19,7 @@ import pygame
 
 import config
 
-from . import (arch_fx, char_fx, charcadet_fx, cinc_fx, corvi_fx, deli_fx, den_fx, dozo_fx, eevee_fx, gastly_fx, glim_fx, hatt_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, noivern_fx,
+from . import (arch_fx, char_fx, charcadet_fx, cinc_fx, corvi_fx, deli_fx, den_fx, dozo_fx, drag_fx, eevee_fx, gastly_fx, maw_fx, glim_fx, hatt_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, noivern_fx,
                chime_fx, flor_fx, moth_fx, octi_fx, pika_fx, poli_fx, scy_fx, sneasel_fx, spirit_fx, swine_fx, totodile_fx, tox_fx, ursa_fx)
 from .fx import SHOT_LIFT, type_color
 from .roggen_fx import draw_avalanche, draw_sandstorm
@@ -240,6 +240,22 @@ def draw_world_effects(surface, camera, world, m, team, vision, now, player_id,
     for s in getattr(m, "tox_shots", ()):
         if seen(s["pos"], s["team"]):
             tox_fx.draw_shot(surface, camera, s, now)
+    # Mawile: bagliore di spalle, mascella in volo, nemici tirati o in bocca.
+    for w in getattr(m, "maw_winds", ()):
+        if seen(w["c"], w["team"]):
+            maw_fx.draw_wind(surface, camera, w, now)
+    for o in getattr(m, "maw_jaws", ()):
+        if seen(o["pos"], o["team"]):
+            c = world.get(o["caster_id"])
+            maw_fx.draw_jaw(surface, camera, o, now,
+                            c.pos if c is not None and enemy_seen(c) else None)
+    maw_fx.draw_grips(surface, camera, world, now, enemy_seen)
+    # Linea Dreepy: Dreepy in volo e in caduta (Bombardamento, visibile a tutti).
+    for o in getattr(m, "drag_shots", ()):
+        if seen(o["pos"], o["team"]):
+            drag_fx.draw_shot(surface, camera, o, now)
+    for b in getattr(m, "drag_bombs", ()):
+        drag_fx.draw_bomb_fall(surface, camera, b, now)
     # Linea Delibird: Punte, pacchi in volo, Pacco a Sorpresa, Consegna Speciale.
     for sp in getattr(m, "deli_spikes", ()):
         if seen(sp["c"], sp["team"]):

@@ -313,9 +313,57 @@
         "volcslither": {"name": "Slither Wing (Risveglio Ancestrale)", "text": "Coleottero/Lotta, danno fisico in corpo a corpo: l'Att. Sp. degli oggetti diventa Attacco. Con il Sole, globale o locale, dura 12 secondi e ha +30% di Attacco."},
         "volcmoth": {"name": "Iron Moth (Protocollo Futuro)", "text": "Fuoco/Veleno, danno speciale, attacchi base a 6 tile. Muovendosi lascia una scia che avvelena. In un campo elettrico dura 12 secondi e ha +30% di Att. Sp."}
       }
+    },
+    "mawile": {
+      "summary": "Supporto con la presa di tipo Acciaio/Folletto: afferra i nemici da lontano, interrompe le loro mosse e protegge gli alleati. Danno fisico medio-basso, attacchi in corpo a corpo. Non evolve: al livello 8 ha l'ultimate Fauci Serrate. Con la Mawilite (200 oro) può megaevolversi: premuta la pietra, per 10 secondi la R diventa la Megaevoluzione (8 secondi di Mega Mawile).",
+      "tips": [
+        "Mascella a Scatto prende il PRIMO nemico sulla linea, minion compresi: cerca un corridoio libero prima di lanciarla.",
+        "Prima della presa Mawile si volta per 0,4 secondi: i nemici lo vedono. Lanciala da un cespuglio o quando hanno gia' usato lo scatto.",
+        "Colpire un Pokemon con la presa toglie 3 secondi alla ricarica, anche se e' immune e non si sposta.",
+        "Chi e' stato afferrato non puo' essere afferrato di nuovo per 3 secondi, da nessuno: accordati con gli altri lottatori della squadra.",
+        "Fortino, Barriera Corallina, Individua e Agodifesa fermano la presa; muri e pilastri anche.",
+        "Premi la Mawilite poco prima dello scontro: hai 10 secondi per usare la R come Megaevoluzione, poi l'occasione si perde e la pietra resta in ricarica per 90 secondi."
+      ],
+      "passives": {
+        "falsainnocenza": {"name": "Falsa Innocenza", "text": "Dopo 5 secondi senza colpire Pokemon nemici, il prossimo colpo su un Pokemon nemico lo rallenta del 30% per 1,5 secondi e da' a Mawile uno scudo pari all'8% dei suoi HP massimi. Quando e' pronta l'icona sopra Mawile la vedono anche i nemici."}
+      }
+    },
+    "dreepy": {
+      "summary": "Tiratore fisico di tipo Drago/Spettro per la corsia bassa. Parte debole e cresce fino a fine partita: porta con sé fino a 4 Dreepy, che lo fanno attaccare più in fretta ma lo appesantiscono. Attacchi base a 6,5 tile, nessuno scatto. Si evolve in Drakloak al livello 4 e in Dragapult al livello 8.",
+      "tips": [
+        "Ogni Dreepy a bordo dà velocità d'attacco e danno, ma toglie velocità: lanciali con la Q quando devi muoverti in fretta.",
+        "I Dreepy lanciati tornano dopo 6 secondi. Se passi sopra a uno lo riprendi subito.",
+        "Senza Dreepy a bordo la Q non parte: non lanciarla due volte di fila se ti servono gli attacchi base.",
+        "Non hai scatti: tieni Spettrovento per chi ti salta addosso.",
+        "Durante Bombardamento resti fermo e qualunque controllo lo interrompe: usalo da lontano."
+      ],
+      "passives": {
+        "equipaggio": {"name": "Equipaggio", "text": "Porta fino a 1 Dreepy, che diventano 2 al livello 4, 3 all'8 e 4 al 12. Ognuno a bordo dà +10% di velocità d'attacco e +4% di danno agli attacchi base, ma -6% di velocità. Un Dreepy lanciato resta a terra dove arriva e torna dopo 6 secondi, o subito se ci passi sopra. A terra non può essere colpito."}
+      }
     }
   },
   "moves": {
+    "dreepy:dragapult_dragofrecce": "Lancia fino a 2 Dreepy in linea per 9 tile: ognuno colpisce il primo nemico. Senza Dreepy a bordo non parte.",
+    "dreepy:dragapult_doppiobersaglio": "Come Dragofrecce, ma dopo il primo colpo il secondo Dreepy insegue un altro nemico entro 3 tile, se c'è.",
+    "dreepy:dragapult_colpoconcentrato": "Come Dragofrecce, con +30% di danno, e il secondo Dreepy insegue il nemico colpito dal primo.",
+    "dreepy:dragapult_spettrovento": "Vento a cono di 4 tile: danno, e i nemici vengono respinti di 2 tile.",
+    "dreepy:dragapult_brivido": "Come Spettrovento, e rallenta del 35% per 2 secondi.",
+    "dreepy:dragapult_richiamo": "Come Spettrovento, e i Dreepy a terra tornano subito a bordo ferendo i nemici che attraversano.",
+    "dreepy:dragapult_intangibile": "Per 1 secondo attraversa le unità e schiva gli attacchi base. Le mosse e i colpi delle torri lo colpiscono comunque.",
+    "dreepy:dragapult_corpochiaro": "Come Intangibile, e toglie i rallentamenti e ne rende immune per 2 secondi.",
+    "dreepy:dragapult_cacciaspettrale": "Come Intangibile, e i 3 attacchi base successivi arrivano 1 tile più lontano.",
+    "dreepy:dragapult_stormo": "Per 6 secondi ogni terzo attacco base lancia anche un Dreepy extra: danno pari al 50% dell'Attacco, e attiva al 35% gli effetti on-hit degli oggetti. Non consuma l'Equipaggio.",
+    "dreepy:dragapult_bombardamento": "In 2 secondi 4 Dreepy cadono uno dopo l'altro su un'area di 3 tile, fino a 13 tile di distanza. I nemici vedono l'area. Dragapult resta fermo e i controlli lo interrompono. Non consuma l'Equipaggio.",
+    "mawile:mawile_mascellascatto": "Mawile si volta per 0,4 secondi, poi lancia la mascella in linea per 8 tile. Il primo nemico colpito, minion compresi, subisce danno e viene tirato di 5 tile. Ricarica 16 secondi, 3 in meno se colpisce un Pokemon. Da Mega Mawile lancia due mascelle a V: se afferrano due nemici diversi li fanno scontrare e li stordiscono per 0,75 secondi.",
+    "mawile:mawile_morsa": "Come Mascella a Scatto, e alla fine il nemico resta immobilizzato per 0,75 secondi.",
+    "mawile:mawile_lancioallespalle": "Come Mascella a Scatto. Entro 1 secondo dalla presa puoi riattivarla: il nemico viene scagliato di 3 tile nella direzione scelta.",
+    "mawile:mawile_falselacrime": "Un nemico entro 5 tile perde il 20% di Dif. Sp. per 4 secondi. Senza un bersaglio non parte.",
+    "mawile:mawile_piantocontagioso": "Come Falselacrime, ma vale per tutti i nemici entro 2 tile dal bersaglio.",
+    "mawile:mawile_lacrimedicoccodrillo": "Un nemico entro 5 tile perde il 20% di Difesa per 4 secondi, e il prossimo attacco di un alleato su di lui fa +10% di danno.",
+    "mawile:mawile_metaltestata": "Scatto di 3 tile che si ferma sul primo Pokemon: danno, interrompe le mosse in caricamento e stordisce per 0,5 secondi.",
+    "mawile:mawile_soccorso": "Mirando un alleato entro 6 tile Mawile scatta da lui e da' uno scudo a entrambi per 3 secondi. Altrimenti e' una normale Metaltestata di 3 tile.",
+    "mawile:mawile_sbigoattacco": "Come Metaltestata ma di tipo Buio e lunga 5 tile. Danno doppio se il bersaglio sta usando una mossa: la sta caricando, o l'ha lanciata da meno di mezzo secondo.",
+    "mawile:mawile_fauciserrate": "Afferra un Pokemon nemico entro 2 tile per 1,5 secondi: danno, e non puo' fare nulla. Intanto Mawile cammina al 60% della velocita' trascinandolo, e puo' usare solo Falselacrime. Finisce se Mawile viene stordita. Nei 10 secondi dopo aver premuto la Mawilite la R diventa invece la Megaevoluzione: per 8 secondi Mawile è Mega Mawile (statistiche più alte, stessa percentuale di HP), la ricarica della Q si azzera, la Q lancia due mascelle a V e gli attacchi base fanno +50% di danno; alla fine (o se viene sconfitta) torna Mawile.",
     "larvesta:volcarona_scaglieardenti": "Ventaglio di scaglie infuocate di 5 tile: danno subito, e il terreno brucia per 3 secondi facendo danno ogni mezzo secondo. La zona non scotta, ma raddoppia il Ronzio.",
     "larvesta:volcarona_ondatadibrace": "Come Scaglie Ardenti, ma il ventaglio arriva a 7 tile e la zona dura 2 secondi.",
     "larvesta:volcarona_nidodifuoco": "Come Scaglie Ardenti, ma la zona dura 5 secondi e tutta la mossa fa +50% di danno ai Pokemon neutrali.",

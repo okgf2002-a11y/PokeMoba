@@ -20,7 +20,7 @@ from engine.wards import SWEEP_RADIUS
 from engine.entities import Core, Pillar, Pokemon, Structure, Unit, Ward
 from engine.grid import (TILE_BUSH, TILE_FLOOR, TILE_JUNGLE_WALL, TILE_LANE,
                          TILE_PUDDLE, TILE_RIVER, TILE_WALL)
-from . import char_fx, chime_fx, cinc_fx, deli_fx, dozo_fx, flygon_fx, glim_fx, kommo_fx, pika_fx, spirit_fx, tox_fx, volc_fx
+from . import char_fx, chime_fx, cinc_fx, deli_fx, dozo_fx, drag_fx, flygon_fx, glim_fx, kommo_fx, maw_fx, pika_fx, spirit_fx, tox_fx, volc_fx
 from . import (arch_fx, camp_buff_fx, recall_fx, eevee_fx, hatt_fx, mag_fx, mien_fx, noivern_fx,
                flor_fx, incin_fx, moth_fx, octi_fx, scy_fx, swine_fx,
                sneasel_fx, ursa_fx)
@@ -677,12 +677,13 @@ class Renderer:
 
     # --- percorso di debug ---------------------------------------------------
     def draw_aim(self, surface, camera, origin, mouse_tile, move, hold=0.0, rain=False,
-                 ammo="Water", queue=None, body=None, mega=False):
+                 ammo="Water", queue=None, body=None, mega=False, maw=0):
         """Indicatore di mira mentre si tiene premuto il tasto mossa.
 
         Mostra la gittata e l'area reale di colpo (linea/cono/cerchio/scatto).
         `hold` = secondi di pressione (Tiro Lungo), `rain` = sotto la pioggia,
-        `mega` = Chimechite attiva (la R di Chimecho e' la Megaevoluzione).
+        `mega` = Chimechite attiva (la R di Chimecho e' la Megaevoluzione),
+        `maw` = stato della presa di Mawile (maw_fx.aim_state).
         """
         ts = self.tile_size
         col = type_color(move.type)
@@ -745,6 +746,10 @@ class Renderer:
             return   # linea Mareanie
         if volc_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move):
             return   # linea Larvesta
+        if maw_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, maw):
+            return   # Mawile
+        if drag_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move):
+            return   # linea Dreepy
         if chime_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, self._aim_lane, mega):
             return   # linea Chingling
         lane = self._aim_lane
@@ -1006,6 +1011,12 @@ class Renderer:
             tox_fx.draw_ground(surface, camera, psrc(), now, player_team)   # cupole
             # Linea Larvesta (zone che bruciano, cenere, scia velenosa) e meteo locale.
             volc_fx.draw_ground(surface, camera, psrc(), now, player_team, tile_seen)
+            # Linea Dreepy: area del Bombardamento (a tutti) e Dreepy a terra.
+            for b in getattr(psrc(), "drag_bombs", ()):
+                drag_fx.draw_bomb_zone(surface, camera, b, now, player_team)
+            for g in getattr(psrc(), "drag_ground", ()):
+                if g["team"] == player_team or tile_seen(g["c"]):
+                    drag_fx.draw_ground(surface, camera, g, now, player_team)
         # Pilastri di roccia temporanei (Rocciotomba): ordinati in profondità con
         # le unità, così chi passa dietro viene coperto e chi sta davanti no.
         for pl in getattr(world, "pillars", ()):
@@ -1082,10 +1093,12 @@ class Renderer:
                 # Memento (Spiritomb): invisibile ai nemici; la sua squadra lo
                 # vede come un'ombra traslucida.
                 ghost = isinstance(e, Pokemon) and (getattr(e, "invisible", False)
-                                                    or getattr(e, "desert_hide", None) is not None)
+                                                    or getattr(e, "desert_hide", None) is not None
+                                                    or drag_fx.phasing(e, now))   # Intangibile
                 grow = ursa_fx.grow(e, now) if isinstance(e, Pokemon) else 1.0
                 if isinstance(e, Pokemon):
                     grow *= chime_fx.grow(e, now)   # pulsazione della Megaevoluzione
+                    grow *= maw_fx.grow(e, now)
                 if isinstance(e, Pokemon):   # alone di Luna Piena / Dentistretti
                     ursa_fx.draw_unit_under(surface, e, gx, gy, now, ts)
                     sneasel_fx.draw_unit_under(surface, e, gx, gy, now, ts)   # Notte Fonda
@@ -1272,6 +1285,8 @@ class Renderer:
             pips.append((236, 104, 190))   # tipo Psico (Magipolvere: rosa)
         if getattr(u, "soak_until", -1) > now:
             pips.append((44, 116, 200))    # tipo Acqua (Inzuppata: blu)
+        if getattr(u, "grab_immune_until", -1) > now:
+            pips.append((176, 186, 200))   # immune alle prese (acciaio)
         if not pips:
             return
         r = int(u.radius * self.tile_size)

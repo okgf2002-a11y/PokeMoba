@@ -132,6 +132,8 @@ class SlotView:
     charges: tuple | None = None  # (pronte, massimo, avanzamento della prossima)
     can_rank: bool = False       # c'e' un punto da spendere qui
     evolvable: bool = False      # potenziamento da scegliere
+    fuse: float = 0.0            # miccia sul bordo: parte rimasta (Megaevoluzione, 1 -> 0)
+    now: float = 0.0             # tempo della partita (anima la miccia)
 
 
 @dataclass
@@ -352,6 +354,9 @@ def draw_slot(surface, r: pygame.Rect, s: SlotView, type_color, nsize: int = 11)
             pr = pygame.Rect(r.x + 2 + k * pw, r.bottom + 2, pw - 2, 4)
             pygame.draw.rect(surface, (126, 214, 112) if k < s.rank else (52, 56, 66), pr)
             pygame.draw.rect(surface, (0, 0, 0), pr, 1)
+    if s.fuse > 0.0:             # per ultima: la scintilla sta sopra le tacche
+        from .chime_fx import draw_fuse
+        draw_fuse(surface, r, s.fuse, s.now)
 
 
 def _draw_slot_name(surface, r: pygame.Rect, s: SlotView, size: int) -> None:

@@ -32,7 +32,7 @@ from ..fx import FXSystem
 from ..ingame_menu import MatchMenuMixin
 from ..input_controller import InputController
 from ..minimap import Minimap
-from .. import anim_tuning, arch_fx, dozo_fx, eevee_fx, hatt_fx, mag_fx, moth_fx, pika_fx, scy_fx, spirit_fx, swine_fx, volc_fx
+from .. import anim_tuning, arch_fx, chime_fx, dozo_fx, eevee_fx, hatt_fx, mag_fx, maw_fx, moth_fx, pika_fx, scy_fx, spirit_fx, swine_fx, volc_fx
 from ..particles import ParticleSystem
 from ..weather_fx import WeatherFx
 from ..renderer import Renderer
@@ -173,6 +173,10 @@ class MatchScene(MatchMenuMixin):
         for dex, (line, *_) in paradox.FORMS.items():   # forme paradosso della R
             if pdef.dex == paradox.LINE_DEX[line]:
                 self._dex_sprite.setdefault(dex, paradox.form_data(dex).get("sprite_dir"))
+        if pdef.passive == "falsainnocenza":   # Mawile: forma Mega Mawile
+            from engine.mawile import mega_data as maw_mega
+            md = maw_mega()
+            self._dex_sprite.setdefault(int(md["dex"]), md["sprite_dir"])
         if pdef.passive == "levitazione":   # Chingling: forma Mega Chimecho della R
             from engine.chimecho import mega_data
             md = mega_data()
@@ -645,7 +649,8 @@ class MatchScene(MatchMenuMixin):
                                    ammo=getattr(self.player, "ammo", "Water"),
                                    queue=getattr(self.player, "deli_queue", None),
                                    body=self.player.radius,
-                                   mega=getattr(self.player, "chime_armed", False))
+                                   mega=getattr(self.player, "chime_armed", False),
+                                   maw=maw_fx.aim_state(self.player, self.match.time))
         # Particelle degli effetti.
         self.fx.draw(surface, self.camera)
         arch_fx.draw_shake(surface, self.fx)   # Elettroraggio: lo schermo trema
@@ -734,7 +739,9 @@ class MatchScene(MatchMenuMixin):
         out = []
         for sl in ("Q", "W", "E", "R"):
             ms = p.moveset.get(sl)
-            s = hud.SlotView(key=sl)
+            s = hud.SlotView(key=sl, now=self.match.time)
+            if sl == "R":   # Chimechite premuta: bordo-miccia della Megaevoluzione
+                s.fuse = chime_fx.mega_window(p, self.match.time)
             if ms is not None:
                 s.rank, s.max_rank = ms.rank, ms.max_rank
                 s.can_rank = avail > 0 and skills.can_rank_up(p, sl)

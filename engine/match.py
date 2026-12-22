@@ -211,6 +211,8 @@ CAST_ANIMS = {"projectile": "Shoot", "bubble": "Shoot",
             "flygonpit": "Charge", "flygonquake": "Charge", "flygonbite": "Attack",
             "flygonsonic": "Shoot", "flygondig": "Charge", "flygonwing": "Hop",
             "flygonstorm": "Charge", "flygontomb": "Charge",
+            "mawjaw": "Charge", "mawtears": "Charge", "mawhead": "Hop", "mawhelp": "Hop",
+            "mawmega": "Rotate", "mawclamp": "Bite",
             "cincslap": "Swing", "cincseed": "Double", "cinctickle": "Charge",
             "cincbroom": "Swing", "cincdash": "Hop", "cincfrenzy": "Charge",
             "cincspin": "Rotate",
@@ -219,6 +221,8 @@ CAST_ANIMS = {"projectile": "Shoot", "bubble": "Shoot",
             "glimgarden": "Charge",
             "toxspike": "Shoot", "toxshelter": "Hop",
             "toxreef": "Charge", "toxtide": "Rotate",
+            "dragdarts": "Shoot", "dragwind": "Swing", "dragphase": "Rotate",
+            "dragswarm": "Charge", "dragbomb": "Charge",
             "volcfan": "Swing", "volcbuzz": "Shoot", "volcdash": "Hop",
             "volcparadox": "Charge", "volcwings": "Double", "volcleech": "Attack",
             "volcleap": "Hop", "volcbeam": "Shoot", "volcsludge": "Rotate",
@@ -383,6 +387,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         self._update_tosses(dt)      # Ribaltiro: arco del nemico lanciato (dopo le collisioni)
         self._update_mag_drags(dt)   # Magnetismo: trascinamenti e spinte (dopo le collisioni)
         self._update_swine_shoves(dt)  # Riduttore: respinta (dopo le collisioni)
+        self._update_maw_drags(dt)     # Mawile: nemici tirati o tenuti in bocca
         self._update_regen(dt)
         self._update_smite(dt)       # Smite: ricarica delle cariche
         self._update_plates(dt)      # placche delle torri (oro ai vicini)
@@ -503,6 +508,9 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                 continue
             if p.octi_grab_until > self.time and self._octi_grabbing(p, dt):
                 continue              # Presa a Ventosa: attacca solo l'afferrato
+            if p.is_bot and p.maw_clamp_until > self.time:
+                self._maw_bot_drag(p, dt)   # Fauci Serrate: trascina verso casa
+                continue
             if p.is_bot and "rl_hands" in self.__dict__ and direct_step(self, p, dt):
                 continue              # politica con i comandi del giocatore (IA esterna, es. una rete; spenta di default)
             if p.is_bot and self._flor_bot_seek(p, dt):
@@ -1290,7 +1298,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             if isinstance(u, Pokemon):
                 if (self._immobile(u) or u.submerged or u.channel_until > self.time
                         or u.memento_until > self.time or u.puddle_until > self.time
-                        or u.charm_until > self.time):
+                        or u.charm_until > self.time or u.maw_clamp_until > self.time):
                     self._aa_cancel(u)   # stordito/immerso/canalizza: perde il windup
                     continue
                 self._pokemon_auto_attack(u)
@@ -1798,6 +1806,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             if victim.form == "shedinja":
                 self._exit_shedinja(victim, 0.0)
             self._chime_on_death(victim)   # Mega Chimecho sconfitto: torna Chimecho
+            self._maw_on_death(victim)     # Mega Mawile sconfitta: torna Mawile
             self._volc_on_death(victim)    # Braci -2, fine della forma paradosso
             if is_dozo(victim):            # Dondozo sconfitto: Tatsugiri scompare con lui
                 self._dozo_drop(victim)
@@ -2487,6 +2496,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         for name in hook_names("precheck"):
             if not getattr(self, name)(p, mv, tgt0):
                 return
+        p.last_cast_at = self.time     # Sbigoattacco (Mawile): "sta usando una mossa"
         self._sneasel_on_cast(p, mv)   # Notte Fonda: lanciare una mossa toglie l'invisibilità
         # Lanciare annulla un attacco base in CARICAMENTO (il ciclo non si consuma);
         # se il colpo è già uscito il recupero continua da dove era (niente punizione).
@@ -2948,17 +2958,20 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         for e in self._combat_hash.query_radius(origin.x, origin.y, mv.range + 1.0):
             if e.team == p.team or not getattr(e, "alive", False) or not isinstance(e, Pokemon):
                 continue
-            if e.is_decoy:
+            if e.is_decoy or not self._grab_path(p, e):   # muri, pilastri, cupole
                 continue
             d = origin.dist(e.pos)
             if d <= mv.range + e.radius and d < bd:
                 best, bd = e, d
         if best is None:
             return
-        can_move = best.untargetable_until <= self.time and not self._unmovable(best)
+        # Regole comuni delle prese (engine/mawile.py): chi e' immune prende solo il danno.
+        can_move = self._grab_ok(p, best) and not self._unmovable(best)
         start = Vec2(best.pos.x, best.pos.y)
-        self._hit(p, mv, rank, best)   # danno + confusione (negli effects)
+        if not self._hit(p, mv, rank, best):   # danno + confusione (negli effects)
+            return                             # parato
         if best.alive and can_move:
+            self._grab_mark(best)
             behind = self._nearest_walkable(origin - dirv * float(mv.d.get("toss", 2.5)), origin)
             # Non teletrasporta: il nemico si BLOCCA, viene sollevato in arco e
             # atterra dietro al lanciatore (vedi _update_tosses). Durante il volo
@@ -3271,6 +3284,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             r *= 1.15   # Zoomlente: +15% portata degli attacchi base
         if isinstance(u, Pokemon) and u.passive_id == "distacco" and self._is_hidden(u):
             r += config.DISTACCO_RANGE_BONUS
+        if isinstance(u, Pokemon):
+            r += self._drag_reach(u)   # Caccia Spettrale (Dragapult): +1 tile
         return self._claw_reach(u, r)   # Ombrartigli: +50% portata
 
     def _nearest_walkable(self, dest, fallback):
@@ -4271,6 +4286,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             raw *= self._sun_mult(caster, mv)   # sole locale (Rocciacalda): Fuoco +30%, Acqua -30%
             raw *= self._elec_mult(caster, mv)   # campo elettrico locale (Elettroseme): Elettro +30%
             raw *= self._volc_move_mult(caster, target, mv)   # Ronzio x2, Nido di Fuoco (Volcarona)
+            raw *= self._maw_tear_mult(caster, target)   # Lacrime di Coccodrillo (Mawile): +10%
             raw *= self._item_move_mult(caster, mv, target, eff)   # Scelta, Metronomo, ...
             crit_bonus = HIGH_CRIT_CHANCE if mv.d.get("high_crit") else 0.0
             crit_bonus += float(mv.d.get("crit_bonus", 0.0))   # Lacerazione: +20%
@@ -4327,6 +4343,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             self._item_on_hit(caster, target, mv.onhit,
                               mv.d.get("_cast") or self._onhit_ctx(mv))
         self._cinc_on_hit(caster, target, mv)    # Pulizia Maniacale (linea Minccino)
+        self._maw_on_hit(caster, target)         # Falsa Innocenza (Mawile)
         return True
 
     def _apply_hit_effects(self, caster, target, fx) -> None:
@@ -4493,6 +4510,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
 
     def _apply_slow(self, p, mult, dur):
         if self._cc_immune(p) or self._ursa_slow_immune(p):   # Luna Piena
+            return
+        if getattr(p, "drag_clear_until", -1.0) > self.time:   # Corpochiaro (Dragapult)
             return
         dur = self._tenacity_dur(p, dur)
         if isinstance(p, Pokemon) and p.items and "acro_bike" in self._fx_items(p):
@@ -4776,6 +4795,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                 speed *= config.SKY_RUSH_SPEED
             elif p.pika_surf:
                 p.ghost = True   # Surfasfalto (Raichu di Alola): attraversa le unità
+            elif p.drag_phase_until > now:
+                p.ghost = True   # Intangibile (linea Dreepy)
             for h in speed_hooks:   # Distortozona, Scia Ghiacciata...
                 m = h(p)
                 if m != 1.0:

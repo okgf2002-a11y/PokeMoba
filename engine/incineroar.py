@@ -434,7 +434,7 @@ class IncineroarMixin:
                     if (not isinstance(e, Pokemon) or not self._incin_foe_ok(p, e, True)
                             or e.pos.dist(p.pos) > p.radius + e.radius + mv.radius * 0.5):
                         continue
-                    if self._cc_immune(e) or self._unmovable(e):
+                    if self._cc_immune(e) or self._unmovable(e) or not self._grab_ok(p, e):
                         continue
                     run["drag"] = e.id
                     drag = e
@@ -453,6 +453,7 @@ class IncineroarMixin:
                 pt = p.pos + dirv * (p.radius + drag.radius + 0.05)
                 if self.world.grid.is_walkable_point(pt.x, pt.y):
                     drag.pos = pt
+                self._grab_mark(drag)
                 drag.stop()
                 drag.aa_active = False
                 drag.stun_until = max(drag.stun_until, self.time + DRAG_STUN)
@@ -620,7 +621,7 @@ class IncineroarMixin:
             if not isinstance(e, Pokemon) or not self._incin_foe_ok(p, e, True):
                 continue
             d = p.pos.dist(e.pos)
-            if d <= rng + e.radius + p.radius and d < bd:
+            if d <= rng + e.radius + p.radius and d < bd and self._grab_ok(p, e):
                 best, bd = e, d
         return best
 
@@ -629,12 +630,13 @@ class IncineroarMixin:
         e = self._incin_grab_target(p, mv)
         if e is None:
             return
-        self._hit(p, mv, rank, e)
+        ok = self._hit(p, mv, rank, e)
         self.fx_events.append({"kind": "attack", "a": (origin.x, origin.y), "b": (e.pos.x, e.pos.y),
                                "mtype": mv.type, "melee": True, "fx": "incingrabhold"})
-        if (not e.alive or self._cc_immune(e) or self._unmovable(e)
+        if (not ok or not e.alive or self._cc_immune(e) or self._unmovable(e)
                 or e.untargetable_until > self.time):
             return
+        self._grab_mark(e)
         p.stop()
         start = Vec2(e.pos.x, e.pos.y)
         # Lo solleva e lo scaglia nella direzione scelta (da Incineroar verso il mirino).

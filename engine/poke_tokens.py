@@ -117,6 +117,8 @@ LINES: dict[int, tuple[int, str]] = {
     977: (33, "Dondozo"),
     747: (34, "Mareanie"),
     636: (35, "Larvesta"),
+    303: (36, "Mawile"),
+    885: (37, "Dreepy"),
 }
 
 # --- Forme: dex della forma -> (indice fisso, nome, dex della linea) ----------
@@ -223,6 +225,11 @@ FORMS: dict[int, tuple[int, str, int]] = {
     637:  (99, "Volcarona", 636),
     988:  (100, "Slither Wing", 636),  # forme temporanee (R di Volcarona)
     994:  (101, "Iron Moth", 636),
+    303:  (102, "Mawile", 303),
+    10303: (103, "Mega Mawile", 303),   # forma temporanea (R o Mawilite), dex interno
+    885:  (104, "Dreepy", 885),
+    886:  (105, "Drakloak", 885),
+    887:  (106, "Dragapult", 885),
 }
 
 SHEDINJA_DEX = 292                    # p.form == "shedinja" non cambia p.dex

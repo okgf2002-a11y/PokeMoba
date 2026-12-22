@@ -23,7 +23,7 @@ class TestItems(unittest.TestCase):
     def test_catalog_shape(self):
         # 3.1: + Evolcondensa (ora oggetto base), Pietrastante, Baccarancia, Mielino e
         # 3 consumabili; intermedi + Bici Corsa/Cross; completi + 11.
-        self.assertEqual(len(self.cat.base_ids), 17)   # + Lume Rivelatore, Pietratuono, Chimechite
+        self.assertEqual(len(self.cat.base_ids), 18)   # + Lume Rivelatore, Pietratuono, Megapietre
         self.assertEqual(len(self.cat.intermediate_ids), 16)   # + Metalcoperta, Augite Nera
         self.assertEqual(len(self.cat.completed_ids), 48)
         for it in self.cat.items.values():

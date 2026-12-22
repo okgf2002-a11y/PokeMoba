@@ -75,6 +75,8 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 290 | Nincada | CHUNSOFT |
 | 291 | Ninjask | CHUNSOFT |
 | 292 | Shedinja | CHUNSOFT |
+| 303 | Mawile | CHUNSOFT |
+| 303 | Mega Mawile | baronessfaron |
 | 328 | Trapinch | CHUNSOFT, Caitemis, Emmuffin |
 | 329 | Vibrava | CHUNSOFT |
 | 330 | Flygon | CHUNSOFT |
@@ -133,6 +135,9 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 857 | Hattrem | baronessfaron |
 | 858 | Hatterene | JFain, baronessfaron |
 | 884 | Duraludon | Soulja |
+| 885 | Dreepy | Jhony-Rex, Caitemis |
+| 886 | Drakloak | Jhony-Rex, Caitemis |
+| 887 | Dragapult | Emmuffin |
 | 900 | Kleavor | JFain, Soulja |
 | 901 | Ursaluna | Emmuffin, baronessfaron |
 | 903 | Sneasler | Soulja |
@@ -275,6 +280,9 @@ colorato con l'iniziale dell'oggetto.
 `chimechite.png` (Chimechite, la Megapietra di Chimecho) in PokeAPI/sprites è
 un'illustrazione 160×160: nel gioco è ridotta una volta a 30×30, con contorno
 scuro di 1 px, per stare con le altre icone (stessa fonte e stessi titolari).
+
+`mawilite.png` (Mawilite, la Megapietra di Mawile) è la stessa icona della
+Chimechite ricolorata per questo progetto (stessa fonte e stessi titolari).
 
 Fa eccezione `control-ward.png` (Lume Rivelatore): è un disegno originale di
 questo progetto (`game/ward_fx.py`).

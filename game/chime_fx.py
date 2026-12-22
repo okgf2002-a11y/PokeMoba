@@ -47,10 +47,6 @@ MEGA_DUR = 8.0
 PULSE_T = 0.4
 
 
-def is_chime(u) -> bool:
-    return getattr(u, "passive_id", "") in CHIME_PASSIVES
-
-
 def _cols(style):
     if style in ("chimeextrasensory", "chimestun", "chimewish"):
         return PSY_DK, PSY, PSY_HI
@@ -458,9 +454,7 @@ def draw_unit_overlay(surface, u, gx, gy, now, ts):
         z = int(now * 3) % 3
         x, y = gx + r, gy - 2 * r - 6 - z
         pygame.draw.lines(surface, WHITE, False, [(x, y), (x + 3, y), (x, y + 3), (x + 3, y + 3)], 1)
-    if not is_chime(u):
-        return
-    # Chimechite attiva: arco arcobaleno ai piedi che si consuma nei 10 s.
+    # Megapietra premuta (Chimechite, Mawilite): arco arcobaleno ai piedi che si consuma nei 10 s.
     until = getattr(u, "chime_stone_until", -1.0)
     if until > now:
         frac = max(0.0, min(1.0, (until - now) / 10.0))
@@ -489,6 +483,52 @@ def draw_unit_overlay(surface, u, gx, gy, now, ts):
 
 
 # --- interfaccia ------------------------------------------------------------------------------
+
+STONE_WINDOW = 10.0            # come engine/chimecho.py
+
+
+def mega_window(p, now) -> float:
+    """Parte rimasta (1 -> 0) della finestra in cui la R e' la Megaevoluzione."""
+    if p is None or not getattr(p, "chime_armed", False):
+        return 0.0
+    return max(0.0, min(1.0, (getattr(p, "chime_stone_until", -1.0) - now) / STONE_WINDOW))
+
+
+def _perimeter(r):
+    """Punti (passo 2 px, angoli smussati) in senso orario dal centro del lato alto."""
+    c = 3
+    v = [(r.centerx, r.y), (r.right - c, r.y), (r.right, r.y + c), (r.right, r.bottom - c),
+         (r.right - c, r.bottom), (r.x + c, r.bottom), (r.x, r.bottom - c), (r.x, r.y + c),
+         (r.x + c, r.y), (r.centerx, r.y)]
+    out = []
+    for (x0, y0), (x1, y1) in zip(v, v[1:]):
+        n = max(1, int(max(abs(x1 - x0), abs(y1 - y0)) // 2))
+        out += [(x0 + (x1 - x0) * i // n, y0 + (y1 - y0) * i // n) for i in range(n)]
+    return out
+
+
+def draw_fuse(surface, r, frac, now):
+    """Miccia arcobaleno sul bordo della casella R: si brucia in senso orario
+    dall'alto; dietro la scintilla il bordo e' gia' quello normale."""
+    pts = _perimeter(r.inflate(2, 2))
+    n = len(pts)
+    burnt = min(n - 1, int(n * (1.0 - frac)))
+    for x, y in pts[burnt:]:
+        surface.fill((12, 10, 16), (x - 2, y - 2, 6, 6))
+    for i in range(burnt, n):                       # i colori scorrono verso la scintilla
+        x, y = pts[i]
+        surface.fill(RAINBOW[int(i / 9 + now * 4) % len(RAINBOW)], (x - 1, y - 1, 4, 4))
+        surface.fill(WHITE, (x - 1, y - 1, 1, 1))
+    x, y = pts[burnt]
+    rnd = random.Random(int(now * 20))
+    for _ in range(6):                              # faville
+        an, d = rnd.uniform(0, math.tau), rnd.uniform(5, 11)
+        surface.fill(rnd.choice((GOLD, GOLD_HI, (255, 140, 60))),
+                     (int(x + math.cos(an) * d), int(y + math.sin(an) * d), 2, 2))
+    k = 5 + int(now * 12) % 2
+    pygame.draw.circle(surface, (255, 140, 60), (x + 1, y + 1), k)
+    pygame.draw.circle(surface, GOLD_HI, (x + 1, y + 1), k - 2)
+    surface.fill(WHITE, (x, y, 3, 3))
 
 
 def draw_hud(surface, font, p, bx, y0, bh, now):

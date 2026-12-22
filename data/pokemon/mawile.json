@@ -1,0 +1,104 @@
+{
+  "_comment": "Mawile: supporto con la PRESA (engine/mawile.py), Acciaio/Folletto, NESSUNA evoluzione: potenziamenti ai livelli standard Q5/W6/E7, R al liv.8 a scelta (Megaevoluzione o Fauci Serrate). Statistiche ufficiali (la derivazione le scala). Danno fisico medio-basso. Passiva Falsa Innocenza. Tipi come nei giochi: Falselacrime Buio di stato, Metaltestata Acciaio, Sbigoattacco Buio; Mascella a Scatto, Lancio alle Spalle, Soccorso, Fauci Serrate non sono mosse ufficiali. Le regole comuni delle prese (_grab_ok) stanno nello stesso modulo e valgono anche per Ribaltiro, Presa del Campione, Corsa alle Corde e Presa a Ventosa. Mega Mawile: blocco 'mega', dex interno 10303, sprite in assets/pokemon/0303/Mega. Mosse con id propri (mawile_*).",
+  "dex": 303,
+  "name": "Mawile",
+  "types": ["Steel", "Fairy"],
+  "role": "supporto",
+  "recommended_items": ["exp_share", "acro_bike", "never_melt_ice", "rusted_shield", "red_card"],
+  "color": [92, 100, 112],
+  "radius": 0.38,
+  "base_speed": 3.4,
+  "attack_range": 1.6,
+  "attack_cooldown": 1.0,
+  "ranged": false,
+  "sprite_dir": "assets/pokemon/0303",
+  "passive": "falsainnocenza",
+  "attack_fx": "mawbite",
+
+  "base_stats": {"hp": 50, "attack": 85, "defense": 85, "sp_attack": 55, "sp_defense": 55, "speed": 50},
+
+  "evolutions": [
+    {"stage": 0, "level": 1, "name": "Mawile", "dex": 303, "sprite_dir": "assets/pokemon/0303",
+     "types": ["Steel", "Fairy"], "passive": "falsainnocenza", "role": "supporto", "color": [92, 100, 112],
+     "attack_fx": "mawbite", "attack_range": 1.6, "ranged": false, "radius": 0.38,
+     "base_stats": {"hp": 50, "attack": 85, "defense": 85, "sp_attack": 55, "sp_defense": 55, "speed": 50}}
+  ],
+
+  "mega": {
+    "name": "Mega Mawile", "dex": 10303, "sprite_dir": "assets/pokemon/0303/Mega",
+    "types": ["Steel", "Fairy"], "radius": 0.46,
+    "base_stats": {"hp": 50, "attack": 105, "defense": 125, "sp_attack": 55, "sp_defense": 95, "speed": 50},
+    "effects": {"duration": 8.0, "aa_mult": 1.5, "spread": 30, "clash_stun": 0.75}
+  },
+
+  "moves": {
+    "Q": {
+      "base": {"id": "mawile_mascellascatto", "name": "Mascella a Scatto", "type": "Steel", "category": "physical",
+               "shape": "mawjaw", "fx": "mawjaw", "target": "direction",
+               "power": [50, 80, 110, 140], "ratio": 0.45,
+               "cooldown": [16, 16, 16, 16], "range": 8.0, "speed": 18.0, "radius": 0.4,
+               "effects": {"windup": 0.4, "pull": 5.0, "refund": 3.0}},
+      "upgrades": [
+        {"id": "mawile_morsa", "name": "Morsa", "type": "Steel", "category": "physical",
+         "shape": "mawjaw", "fx": "mawjaw", "target": "direction",
+         "power": [50, 80, 110, 140], "ratio": 0.45,
+         "cooldown": [16, 16, 16, 16], "range": 8.0, "speed": 18.0, "radius": 0.4,
+         "effects": {"windup": 0.4, "pull": 5.0, "refund": 3.0, "hold": 0.75}},
+        {"id": "mawile_lancioallespalle", "name": "Lancio alle Spalle", "type": "Steel", "category": "physical",
+         "shape": "mawjaw", "fx": "mawjaw", "target": "direction",
+         "power": [50, 80, 110, 140], "ratio": 0.45,
+         "cooldown": [16, 16, 16, 16], "range": 8.0, "speed": 18.0, "radius": 0.4,
+         "effects": {"windup": 0.4, "pull": 5.0, "refund": 3.0, "toss": 3.0, "toss_window": 1.0}}
+      ]
+    },
+    "W": {
+      "base": {"id": "mawile_falselacrime", "name": "Falselacrime", "type": "Dark", "category": "none",
+               "shape": "mawtears", "fx": "mawtears", "target": "unit",
+               "power": [0, 0, 0, 0],
+               "cooldown": [12, 11, 10, 9], "range": 5.0,
+               "effects": {"tears": {"stat": "spdef", "mult": 0.8, "duration": 4.0}}},
+      "upgrades": [
+        {"id": "mawile_piantocontagioso", "name": "Pianto Contagioso", "type": "Dark", "category": "none",
+         "shape": "mawtears", "fx": "mawtears", "target": "unit",
+         "power": [0, 0, 0, 0],
+         "cooldown": [12, 11, 10, 9], "range": 5.0, "radius": 2.0,
+         "effects": {"tears": {"stat": "spdef", "mult": 0.8, "duration": 4.0, "spread": 2.0}}},
+        {"id": "mawile_lacrimedicoccodrillo", "name": "Lacrime di Coccodrillo", "type": "Dark", "category": "none",
+         "shape": "mawtears", "fx": "mawtears", "target": "unit",
+         "power": [0, 0, 0, 0],
+         "cooldown": [12, 11, 10, 9], "range": 5.0,
+         "effects": {"tears": {"stat": "def", "mult": 0.8, "duration": 4.0, "next": 1.1}}}
+      ]
+    },
+    "E": {
+      "base": {"id": "mawile_metaltestata", "name": "Metaltestata", "type": "Steel", "category": "physical",
+               "shape": "mawhead", "fx": "mawhead", "target": "direction",
+               "power": [45, 70, 95, 120], "ratio": 0.45,
+               "cooldown": [13, 12, 11, 10], "range": 3.0,
+               "effects": {"daze": 0.5}},
+      "upgrades": [
+        {"id": "mawile_soccorso", "name": "Soccorso", "type": "Steel", "category": "physical",
+         "shape": "mawhelp", "fx": "mawhead", "target": "direction",
+         "power": [45, 70, 95, 120], "ratio": 0.45,
+         "cooldown": [13, 12, 11, 10], "range": 6.0,
+         "effects": {"daze": 0.5, "dash": 3.0,
+                     "rescue": {"amount": [60, 90, 120, 150], "def_ratio": 0.3, "duration": 3.0}}},
+        {"id": "mawile_sbigoattacco", "name": "Sbigoattacco", "type": "Dark", "category": "physical",
+         "shape": "mawhead", "fx": "mawsucker", "target": "direction",
+         "power": [45, 70, 95, 120], "ratio": 0.45,
+         "cooldown": [13, 12, 11, 10], "range": 5.0,
+         "effects": {"daze": 0.5, "vs_casting": 2.0}}
+      ]
+    },
+    "R": {
+      "_comment": "Ultimate fissa (liv.8, nessuna scelta). Per 10 s dopo aver premuto la Mawilite la R e' la Megaevoluzione (blocco 'mega'), con questa stessa ricarica.",
+      "upgrades": [
+        {"id": "mawile_fauciserrate", "name": "Fauci Serrate", "type": "Steel", "category": "physical",
+         "shape": "mawclamp", "fx": "mawclamp", "target": "unit",
+         "power": [70, 110, 150], "ratio": 0.5,
+         "cooldown": [90, 80, 70], "range": 2.0,
+         "effects": {"duration": 1.5, "drag_speed": 0.6}}
+      ]
+    }
+  }
+}

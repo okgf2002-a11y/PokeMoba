@@ -110,6 +110,7 @@ class BasicAttackMixin:
         bonus += self._item_as_bonus(u)                # Squama Bella ricevuta: +20%
         bonus += self._octi_as_bonus(u)                # Presa a Ventosa: +50%
         bonus += self._cinc_as_bonus(u)                # Punto Debole +40%, Coda Frenetica +25%
+        bonus += self._drag_as_bonus(u)                # Equipaggio (linea Dreepy): +10% a Dreepy
         bonus += self._scy_as_bonus(u)                 # Chele d'Acciaio: +25%
         if u.rampage_until > self.time:
             bonus += 1.0                      # Oltraggio: +100% (si somma agli altri)
@@ -217,6 +218,7 @@ class BasicAttackMixin:
                                "fx": "shadowclawhit" if snap["claws"] else u.attack_fx})
         if getattr(u, "aa_stealth", False):
             self.fx_events[-1]["sneak"] = True   # cosmetico: colpo furtivo di Distacco
+        self._drag_after_release(u, tgt)   # Caccia Spettrale, Stormo (linea Dreepy)
         if melee:
             self._aa_land(u, tgt, snap)
             return
@@ -232,6 +234,8 @@ class BasicAttackMixin:
         mult = self._item_aa_mult(u, tgt) * self._mien_aa_mult(u)
         mult *= self._scy_aa_mult(u)   # Asce di Pietra (Kleavor): +40%
         mult *= self._incin_aa_mult(u)   # Corsa alle Corde: colpo potenziato dal rimbalzo
+        mult *= self._maw_aa_mult(u)     # Macroforza (Mega Mawile): +50%
+        mult *= self._drag_aa_mult(u)    # Equipaggio (linea Dreepy): +4% a Dreepy
         if u.aa_stealth:               # Distacco: primo colpo furtivo potenziato
             mult *= config.DISTACCO_BONUS_MULT
             u.stealth_shot_ready = False
@@ -266,6 +270,7 @@ class BasicAttackMixin:
             dmg = self._basic_damage(u, tgt, power=snap["power"], magic=snap["magic"])
         dmg *= snap["mult"]
         dmg = self._octi_aa_land(u, tgt, snap, dmg)   # munizione: efficacia del tipo + STAB
+        dmg *= self._maw_tear_mult(u, tgt)   # Lacrime di Coccodrillo (Mawile): +10%
         if snap["melee"] and isinstance(tgt, Minion):
             dmg *= MELEE_MINION_MULT
         self._dmg_label = "Attacco base"
@@ -300,6 +305,7 @@ class BasicAttackMixin:
         self._cinc_after_aa(u, tgt, snap, dmg)   # Pulizia Maniacale, Punto Debole, Coda Frenetica
         self._incin_after_aa(u, tgt)  # Corsa alle Corde: stordimento del colpo potenziato
         self._pika_after_aa(u, tgt)   # Statico, Guance Elettriche (linea Pichu)
+        self._maw_on_hit(u, tgt)      # Falsa Innocenza (Mawile)
         self._spirit_wander(u, tgt)   # Spirito Vagante (Spiritomb)
         self._cute_charm(u, tgt)      # Incantevole (Sylveon)
 

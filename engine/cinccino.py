@@ -167,9 +167,10 @@ class CinccinoMixin:
         return b
 
     def _cinc_dodge(self, attacker, target) -> bool:
-        """Pelo Oleoso: schiva gli attacchi base di Pokémon, minion e neutrali (non i
+        """Pelo Oleoso e Intangibile (Dragapult): schiva gli attacchi base di Pokémon, minion e neutrali (non i
         colpi delle torri, come Luminpolvere). Prendimira (Octillery) non si schiva."""
-        if (not isinstance(target, Pokemon) or target.cinc_slick_until <= self.time
+        if (not isinstance(target, Pokemon)
+                or max(target.cinc_slick_until, target.drag_phase_until) <= self.time
                 or isinstance(attacker, Structure)
                 or self._octi_ignores_dodge(attacker, target)):
             return False

@@ -41,6 +41,7 @@ from .chimecho import ChimechoMixin
 from .cinccino import CinccinoMixin
 from .corviknight import CorviknightMixin
 from .delibird import DelibirdMixin
+from .dragapult import DragapultMixin
 from .eevee import EeveeMixin
 from .florges import FlorgesMixin
 from .flygon import FlygonMixin
@@ -51,6 +52,7 @@ from .incineroar import IncineroarMixin
 from .kommoo import KommooMixin
 from .magnezone import MagnezoneMixin
 from .mamoswine import MamoswineMixin
+from .mawile import MawileMixin
 from .mienshao import MienshaoMixin
 from .noivern import NoivernMixin
 from .octillery import OctilleryMixin
@@ -70,7 +72,8 @@ LINE_MIXINS: tuple = (
     MagnezoneMixin, MamoswineMixin, VenomothMixin, OctilleryMixin, FlorgesMixin,
     ScizorMixin, IncineroarMixin, DelibirdMixin, PikachuMixin, ChimechoMixin,
     KommooMixin, FlygonMixin, CinccinoMixin, GlimmoraMixin,
-    DondozoMixin, ToxapexMixin, VolcaronaMixin,
+    DondozoMixin, ToxapexMixin, VolcaronaMixin, MawileMixin,
+    DragapultMixin,
 )
 
 HOOK_KINDS = ("init", "update", "precheck", "cast", "bot_cast", "speed_mult")

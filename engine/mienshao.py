@@ -40,7 +40,7 @@ MELEE_COUNTER = 1.8           # Contrattacco: "corpo a corpo" = bordo entro ques
 # Mosse che viaggiano verso il bersaglio (Guardia Rapida le blocca sugli alleati).
 PROJ_SHAPES = {"projectile", "moonorb", "bubble", "fan", "arc", "spiritbeam", "swift", "armorcannon",
                "bolt", "dragonpulse", "flashcannon", "cincseed", "glimshard", "glimgem",
-               "toxspike"}
+               "toxspike", "mawjaw", "dragdarts", "dragextra"}
 
 
 def is_mien_line(p) -> bool:
