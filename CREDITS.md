@@ -91,6 +91,8 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 433 | Chingling | CHUNSOFT, anomalocaris |
 | 442 | Spiritomb | CHUNSOFT |
 | 455 | Carnivine | CHUNSOFT |
+| 459 | Snover | CHUNSOFT |
+| 460 | Abomasnow | CHUNSOFT |
 | 461 | Weavile | CHUNSOFT |
 | 462 | Magnezone | CHUNSOFT |
 | 467 | Magmortar | CHUNSOFT |

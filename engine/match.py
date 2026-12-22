@@ -44,6 +44,7 @@ from .seals import SealsMixin
 from .flygon import flygon_levitates
 from .glimmora import GLIM_PASSIVES
 from .volcarona import VOLC_SPECIAL
+from .abomasnow import ABO_PASSIVES
 from .lines import LINE_MIXINS, bot_cast_names, hook_names
 from .bot_params import DEFAULT_BOT_PARAMS, BotParams
 from .smite import SmiteMixin, smite_damage
@@ -223,6 +224,8 @@ CAST_ANIMS = {"projectile": "Shoot", "bubble": "Shoot",
             "toxreef": "Charge", "toxtide": "Rotate",
             "dragdarts": "Shoot", "dragwind": "Swing", "dragphase": "Rotate",
             "dragswarm": "Charge", "dragbomb": "Charge",
+            "aboseed": "Shoot", "aboleech": "Charge", "abotrail": "Hop",
+            "abowinter": "RearUp", "aboaurora": "Rotate",
             "volcfan": "Swing", "volcbuzz": "Shoot", "volcdash": "Hop",
             "volcparadox": "Charge", "volcwings": "Double", "volcleech": "Attack",
             "volcleap": "Hop", "volcbeam": "Shoot", "volcsludge": "Rotate",
@@ -1464,6 +1467,9 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         if attacker.passive_id in VOLC_SPECIAL:
             # Linea Larvesta: braci a distanza, danno speciale (Slither Wing: fisico, sotto).
             return self._volc_aa_power(attacker) * self._seal_power(attacker), True
+        if attacker.passive_id in ABO_PASSIVES:
+            # Linea Snover: artigli gelati in corpo a corpo, danno speciale.
+            return self._abo_aa_power(attacker) * self._seal_power(attacker), True
         power = attacker.eff_attack()
         if attacker.rampage_until > self.time:
             power *= 1.4   # Oltraggio: attacchi base più forti
@@ -1616,6 +1622,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         amount *= self._cinc_tickle_mult(attacker)   # Solletico su minion e neutrali
         amount *= self._flygon_dmg_mult(attacker, target)   # Spirito del Deserto (Flygon)
         amount *= self._tox_dmg_mult(target)   # Barriera Corallina (Toxapex): -20%
+        amount *= self._abo_dmg_mult(target)   # Velaurora (Abomasnow): -45%
         if (isinstance(target, Wild) and isinstance(attacker, Pokemon)
                 and attacker.passive_id == "muta"):
             # Muta (linea Nincada): +70% ai neutrali da Nincada, +30% dopo
@@ -1807,6 +1814,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                 self._exit_shedinja(victim, 0.0)
             self._chime_on_death(victim)   # Mega Chimecho sconfitto: torna Chimecho
             self._maw_on_death(victim)     # Mega Mawile sconfitta: torna Mawile
+            self._abo_on_death(victim)     # Abomasnow: la bufera sparisce subito
             self._volc_on_death(victim)    # Braci -2, fine della forma paradosso
             if is_dozo(victim):            # Dondozo sconfitto: Tatsugiri scompare con lui
                 self._dozo_drop(victim)
@@ -4344,6 +4352,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                               mv.d.get("_cast") or self._onhit_ctx(mv))
         self._cinc_on_hit(caster, target, mv)    # Pulizia Maniacale (linea Minccino)
         self._maw_on_hit(caster, target)         # Falsa Innocenza (Mawile)
+        self._abo_fight(caster)                  # Bufera Personale (Abomasnow): combatte
         return True
 
     def _apply_hit_effects(self, caster, target, fx) -> None:
@@ -4513,6 +4522,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             return
         if getattr(p, "drag_clear_until", -1.0) > self.time:   # Corpochiaro (Dragapult)
             return
+        mult = self._abo_slow_taken(p, mult)   # Grande Inverno (Abomasnow): dimezzati
         dur = self._tenacity_dur(p, dur)
         if isinstance(p, Pokemon) and p.items and "acro_bike" in self._fx_items(p):
             dur *= ACRO_SLOW   # Bici Cross: rallentamenti -30%

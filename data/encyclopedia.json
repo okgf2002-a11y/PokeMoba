@@ -340,9 +340,33 @@
       "passives": {
         "equipaggio": {"name": "Equipaggio", "text": "Porta fino a 1 Dreepy, che diventano 2 al livello 4, 3 all'8 e 4 al 12. Ognuno a bordo dà +10% di velocità d'attacco e +4% di danno agli attacchi base, ma -6% di velocità. Un Dreepy lanciato resta a terra dove arriva e torna dopo 6 secondi, o subito se ci passi sopra. A terra non può essere colpito."}
       }
+    },
+    "snover": {
+      "summary": "Jungler mago da mischia di tipo Erba/Ghiaccio: resta in mezzo ai nemici con una bufera personale che li ferisce sempre di più. Attacchi base in corpo a corpo con danno speciale. Si evolve in Abomasnow al livello 8.",
+      "tips": [
+        "Resta addosso ai nemici: ogni secondo di fila nella bufera li ferisce di più.",
+        "La bufera si accende da sola quando combatti. Assorbilinfa la accende subito.",
+        "Contro il Sole la bufera è più piccola: 2 tile invece di 3.",
+        "Pulisci i campi stando in mezzo ai mostri: la bufera fa +50% ai neutrali e Assorbilinfa ti cura.",
+        "Durante Grande Inverno sei lento: avvicinati prima con Sentiero Innevato, poi lanciala."
+      ],
+      "passives": {
+        "buferapersonale": {"name": "Bufera Personale", "text": "Un'area di 3 tile lo segue mentre combatte e per 3 secondi dopo. Chi è dentro subisce danno Ghiaccio ogni secondo: +15% per ogni secondo di fila, fino a +75%. Il bonus si azzera dopo 2 secondi fuori. +50% ai Pokémon neutrali. Col Sole il raggio scende a 2 tile. Non congela e non è un meteo."}
+      }
     }
   },
   "moves": {
+    "snover:abomasnow_semebomba": "Lancia un seme fino a 6 tile: esplode dopo 0,5 secondi in un'area di 2 tile.",
+    "snover:abomasnow_radicigelate": "Come Semebomba, e immobilizza per 1 secondo chi si trova al centro.",
+    "snover:abomasnow_semedoppio": "Come Semebomba, ma esplode una seconda volta dopo 1 secondo con il 60% del danno.",
+    "snover:abomasnow_assorbilinfa": "Accende la bufera e colpisce tutti i nemici dentro. Cura del 30% del danno inflitto (la metà su minion e neutrali).",
+    "snover:abomasnow_linfaprofonda": "Come Assorbilinfa, ma sui Pokémon nemici la cura sale al 45% del danno.",
+    "snover:abomasnow_corteccia": "Come Assorbilinfa, e dà +25% Difesa per 3 secondi.",
+    "snover:abomasnow_sentieroinnevato": "+35% velocità per 4 secondi. Lascia una scia di neve che rallenta i nemici del 25%.",
+    "snover:abomasnow_pistacomune": "Come Sentiero Innevato, e la scia dà +20% velocità agli alleati.",
+    "snover:abomasnow_pugnogelo": "Come Sentiero Innevato, e il prossimo attacco base entro 6 secondi stordisce per 0,75 secondi.",
+    "snover:abomasnow_grandeinverno": "Per 8 secondi la bufera cresce fino a 6 tile (4 col Sole), rallenta del 20% i Pokémon nemici e il bonus di danno arriva a +120%. Abomasnow ha +30% Difesa e Dif. Sp., subisce rallentamenti dimezzati, ma ha -30% velocità e la E dà solo +15%.",
+    "snover:abomasnow_velaurora": "Per 5 secondi Abomasnow e gli alleati dentro la bufera subiscono il 45% di danni in meno.",
     "dreepy:dragapult_dragofrecce": "Lancia fino a 2 Dreepy in linea per 9 tile: ognuno colpisce il primo nemico. Senza Dreepy a bordo non parte.",
     "dreepy:dragapult_doppiobersaglio": "Come Dragofrecce, ma dopo il primo colpo il secondo Dreepy insegue un altro nemico entro 3 tile, se c'è.",
     "dreepy:dragapult_colpoconcentrato": "Come Dragofrecce, con +30% di danno, e il secondo Dreepy insegue il nemico colpito dal primo.",

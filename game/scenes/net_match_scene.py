@@ -454,6 +454,7 @@ class NetMatchScene(MatchMenuMixin):
                                    hold=hold, rain=getattr(me, "arch_rain", False),
                                    ammo=getattr(me, "ammo", "Water"),
                                    queue=getattr(me, "deli_queue", None),
+                                   storm=getattr(me, "abo_radius", 0.0),
                                    body=me.radius, mega=getattr(me, "chime_armed", False),
                                    maw=maw_fx.aim_state(me, self.world.match_time))
 

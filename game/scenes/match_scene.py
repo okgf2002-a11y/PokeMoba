@@ -648,7 +648,7 @@ class MatchScene(MatchMenuMixin):
                                    rain=getattr(self.player, "arch_rain", False),
                                    ammo=getattr(self.player, "ammo", "Water"),
                                    queue=getattr(self.player, "deli_queue", None),
-                                   body=self.player.radius,
+                                   body=self.player.radius, storm=self.player.abo_radius,
                                    mega=getattr(self.player, "chime_armed", False),
                                    maw=maw_fx.aim_state(self.player, self.match.time))
         # Particelle degli effetti.

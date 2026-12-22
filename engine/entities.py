@@ -637,6 +637,26 @@ class Pokemon(Unit):
     maw_tear_mult: float = 1.1
     maw_tear_by: int = -1
     last_cast_at: float = -99.0        # ultima mossa lanciata (Sbigoattacco)
+    # Linea Snover (engine/abomasnow.py).
+    abo_fight_at: float = -99.0        # ultima mossa o attacco base a segno
+    abo_radius: float = 0.0            # Bufera Personale: raggio adesso (0 = spenta)
+    abo_chill: int = 0                 # nemico: secondi di fila nella bufera (grafica)
+    abo_winter_at: float = -99.0       # Grande Inverno: inizio e fine
+    abo_winter_until: float = -99.0
+    abo_peak: float = 0.0              #   raggio raggiunto
+    abo_winter: tuple = (0.8, 1.3, 0.7, 1.15, 0.5)   # lentezza, difese, velocità, E, lentezze subite
+    abo_def_mult: float = 1.0          #   difese, ricalcolato a ogni tick
+    abo_aurora_until: float = -99.0    # Velaurora
+    abo_aurora_mult: float = 0.55
+    abo_run_until: float = -1.0        # Sentiero Innevato: corre fino a qui
+    abo_run_mult: float = 1.35
+    abo_trail: tuple = (0.9, 3.0, 0.75, 0.0)         #   larghezza, durata, lentezza, alleati
+    abo_trail_at: float = -1.0
+    abo_last: object = None
+    abo_path_until: float = -1.0       # Pista Comune (sugli alleati)
+    abo_path_mult: float = 1.2
+    abo_punch_until: float = -1.0      # Pugnogelo pronto
+    abo_punch_stun: float = 0.75
     # Linea Dreepy (engine/dragapult.py).
     drag_aboard: int = 0               # Equipaggio: Dreepy a bordo (ricalcolato a ogni tick)
     drag_phase_until: float = -1.0     # Intangibile fino a qui
@@ -764,6 +784,7 @@ class Pokemon(Unit):
                    * self.kommo_def_mult    # Codice del Guerriero, Scaglie Risonanti, Anima
                    * self.tickle_mult       # Solletico subito
                    * (1.0 + 0.05 * self.glim_bloom)    # Fioritura Minerale (Glimmora)
+                   * self.abo_def_mult      # Grande Inverno (Abomasnow): +30%
                    * self.dozo_def_mult)    # Comandante, Order Up, Maledizione (Dondozo)
 
     def eff_sp_defense(self) -> float:
@@ -788,6 +809,7 @@ class Pokemon(Unit):
         return max(0.0, d * self.scy_spdef_mult   # campo di schegge (Kleavor)
                    * self.kommo_spdef_mult   # Codice del Guerriero (Duello), Anima Rimbombante
                    * (1.0 + 0.05 * self.glim_bloom)    # Fioritura Minerale (Glimmora)
+                   * self.abo_def_mult      # Grande Inverno (Abomasnow): +30%
                    * self.dozo_spdef_mult)  # Comandante, Order Up (Dondozo)
     # Ordine corrente impartito dal giocatore (o dal controllo): guida l'IA.
     #   "idle" | "move" | "attack" | "attackmove" | "stop" (stop = tieni la posizione)

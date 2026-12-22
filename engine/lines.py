@@ -35,6 +35,7 @@ non definiscano lo stesso nome di metodo (si coprirebbero a vicenda in silenzio)
 """
 from __future__ import annotations
 
+from .abomasnow import AbomasnowMixin
 from .archaludon import ArchaludonMixin
 from .charcadet import CharcadetMixin
 from .chimecho import ChimechoMixin
@@ -73,7 +74,7 @@ LINE_MIXINS: tuple = (
     ScizorMixin, IncineroarMixin, DelibirdMixin, PikachuMixin, ChimechoMixin,
     KommooMixin, FlygonMixin, CinccinoMixin, GlimmoraMixin,
     DondozoMixin, ToxapexMixin, VolcaronaMixin, MawileMixin,
-    DragapultMixin,
+    DragapultMixin, AbomasnowMixin,
 )
 
 HOOK_KINDS = ("init", "update", "precheck", "cast", "bot_cast", "speed_mult")

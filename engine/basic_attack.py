@@ -306,6 +306,7 @@ class BasicAttackMixin:
         self._incin_after_aa(u, tgt)  # Corsa alle Corde: stordimento del colpo potenziato
         self._pika_after_aa(u, tgt)   # Statico, Guance Elettriche (linea Pichu)
         self._maw_on_hit(u, tgt)      # Falsa Innocenza (Mawile)
+        self._abo_after_aa(u, tgt)    # Bufera Personale, Pugnogelo (linea Snover)
         self._spirit_wander(u, tgt)   # Spirito Vagante (Spiritomb)
         self._cute_charm(u, tgt)      # Incantevole (Sylveon)
 

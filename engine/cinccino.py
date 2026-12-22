@@ -346,7 +346,7 @@ class CinccinoMixin:
                 before += len(old)
                 after += len(new)
                 setattr(self, name, new)
-        for name in ("ice_trails", "ion_trails"):   # scie: distanza dal segmento
+        for name in ("ice_trails", "ion_trails", "abo_trails"):   # scie: distanza dal segmento
             old = getattr(self, name)
             new = [z for z in old if mine(z)
                    or self._point_seg_dist(c, z["a"], z["b"]) > r + float(z.get("w", 0.5))]

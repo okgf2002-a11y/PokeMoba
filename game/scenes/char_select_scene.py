@@ -49,6 +49,7 @@ LANES = {
     "Larvesta": ("giungla",),
     "Mawile": ("support",),
     "Dreepy": ("bottom",),
+    "Snover": ("giungla",),
     "Snivy": ("top", "mid"),
     "Charcadet": ("top", "mid", "bottom"),
     "Rookidee": ("top", "support"),

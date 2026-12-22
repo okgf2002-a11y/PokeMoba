@@ -20,7 +20,7 @@ from engine.wards import SWEEP_RADIUS
 from engine.entities import Core, Pillar, Pokemon, Structure, Unit, Ward
 from engine.grid import (TILE_BUSH, TILE_FLOOR, TILE_JUNGLE_WALL, TILE_LANE,
                          TILE_PUDDLE, TILE_RIVER, TILE_WALL)
-from . import char_fx, chime_fx, cinc_fx, deli_fx, dozo_fx, drag_fx, flygon_fx, glim_fx, kommo_fx, maw_fx, pika_fx, spirit_fx, tox_fx, volc_fx
+from . import abo_fx, char_fx, chime_fx, cinc_fx, deli_fx, dozo_fx, drag_fx, flygon_fx, glim_fx, kommo_fx, maw_fx, pika_fx, spirit_fx, tox_fx, volc_fx
 from . import (arch_fx, camp_buff_fx, recall_fx, eevee_fx, hatt_fx, mag_fx, mien_fx, noivern_fx,
                flor_fx, incin_fx, moth_fx, octi_fx, scy_fx, swine_fx,
                sneasel_fx, ursa_fx)
@@ -677,13 +677,14 @@ class Renderer:
 
     # --- percorso di debug ---------------------------------------------------
     def draw_aim(self, surface, camera, origin, mouse_tile, move, hold=0.0, rain=False,
-                 ammo="Water", queue=None, body=None, mega=False, maw=0):
+                 ammo="Water", queue=None, body=None, mega=False, maw=0, storm=0.0):
         """Indicatore di mira mentre si tiene premuto il tasto mossa.
 
         Mostra la gittata e l'area reale di colpo (linea/cono/cerchio/scatto).
         `hold` = secondi di pressione (Tiro Lungo), `rain` = sotto la pioggia,
         `mega` = Chimechite attiva (la R di Chimecho e' la Megaevoluzione),
-        `maw` = stato della presa di Mawile (maw_fx.aim_state).
+        `maw` = stato della presa di Mawile (maw_fx.aim_state),
+        `storm` = raggio attuale della bufera di Abomasnow (0 = spenta).
         """
         ts = self.tile_size
         col = type_color(move.type)
@@ -750,6 +751,8 @@ class Renderer:
             return   # Mawile
         if drag_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move):
             return   # linea Dreepy
+        if abo_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, storm):
+            return   # linea Snover
         if chime_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, self._aim_lane, mega):
             return   # linea Chingling
         lane = self._aim_lane
@@ -1011,6 +1014,10 @@ class Renderer:
             tox_fx.draw_ground(surface, camera, psrc(), now, player_team)   # cupole
             # Linea Larvesta (zone che bruciano, cenere, scia velenosa) e meteo locale.
             volc_fx.draw_ground(surface, camera, psrc(), now, player_team, tile_seen)
+            # Linea Snover: cerchio della bufera, semi e scia di neve.
+            abo_fx.draw_ground(surface, camera, psrc(), world, now, player_team, tile_seen,
+                               lambda u: (u.team == player_team or vision is None
+                                          or vision.is_enemy_visible(player_team, u.id)))
             # Linea Dreepy: area del Bombardamento (a tutti) e Dreepy a terra.
             for b in getattr(psrc(), "drag_bombs", ()):
                 drag_fx.draw_bomb_zone(surface, camera, b, now, player_team)
@@ -1099,6 +1106,7 @@ class Renderer:
                 if isinstance(e, Pokemon):
                     grow *= chime_fx.grow(e, now)   # pulsazione della Megaevoluzione
                     grow *= maw_fx.grow(e, now)
+                    grow *= abo_fx.grow(e, now)     # Grande Inverno: +15%
                 if isinstance(e, Pokemon):   # alone di Luna Piena / Dentistretti
                     ursa_fx.draw_unit_under(surface, e, gx, gy, now, ts)
                     sneasel_fx.draw_unit_under(surface, e, gx, gy, now, ts)   # Notte Fonda
@@ -1112,6 +1120,8 @@ class Renderer:
                         anim.draw(surface, gx, gy, alpha=95)
                     else:
                         anim.draw(surface, gx, gy)
+                    if isinstance(e, Pokemon) and abo_fx.in_winter(e, now):
+                        abo_fx.draw_outline(surface, anim)   # bordo azzurro
                     target_pick.record(e.id, e.pos.y, getattr(anim, "hit_parts", None),
                                        pox, poy)
                 if isinstance(e, Pokemon) and getattr(e, "spirit_awaken", 0) > 0:
