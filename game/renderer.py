@@ -20,7 +20,7 @@ from engine.wards import SWEEP_RADIUS
 from engine.entities import Core, Pillar, Pokemon, Structure, Unit, Ward
 from engine.grid import (TILE_BUSH, TILE_FLOOR, TILE_JUNGLE_WALL, TILE_LANE,
                          TILE_PUDDLE, TILE_RIVER, TILE_WALL)
-from . import char_fx, chime_fx, cinc_fx, deli_fx, flygon_fx, glim_fx, kommo_fx, pika_fx, spirit_fx
+from . import char_fx, chime_fx, cinc_fx, deli_fx, dozo_fx, flygon_fx, glim_fx, kommo_fx, pika_fx, spirit_fx
 from . import (arch_fx, camp_buff_fx, recall_fx, eevee_fx, hatt_fx, mag_fx, mien_fx, noivern_fx,
                flor_fx, incin_fx, moth_fx, octi_fx, scy_fx, swine_fx,
                sneasel_fx, ursa_fx)
@@ -739,6 +739,8 @@ class Renderer:
             return   # linea Minccino
         if glim_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move):
             return   # linea Glimmet
+        if dozo_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move):
+            return   # Dondozo
         if chime_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, self._aim_lane, mega):
             return   # linea Chingling
         lane = self._aim_lane
@@ -993,6 +995,7 @@ class Renderer:
                 return vision is None or vision.is_tile_visible(player_team, int(c.x), int(c.y))
             flygon_fx.draw_ground(surface, camera, psrc(), now, player_team, tile_seen,
                                   (x0 - 5, y0 - 5, x1 + 5, y1 + 5), world.grid)
+            dozo_fx.draw_ground(surface, camera, psrc(), now, player_team, self.map)   # Marea
             # Cristalli della linea Glimmet: a terra, visibili a tutti anche nella nebbia.
             glim_fx.draw_ground(surface, camera, psrc(), now, player_team,
                                 (x0 - 3, y0 - 3, x1 + 3, y1 + 3))
@@ -1098,6 +1101,8 @@ class Renderer:
                         draw_overlay(surface, e, gx, gy, now, ts)
                     recall_fx.draw_over(surface, e, gx, gy, now, ts)
                     camp_buff_fx.draw_unit_overlay(surface, e, gx, gy, now, ts)
+                elif dozo_fx.sprite_dir(e):   # Tatsugiri: bolla di Guscio Lucido, rientro
+                    dozo_fx.draw_unit_overlay(surface, e, gx, gy, now, ts)
                 if in_bush:
                     self._draw_hidden_hint(surface, e, gx, gy, now)
                 self._draw_unit_hp(surface, e, gx, gy, grow)
@@ -1258,6 +1263,8 @@ class Renderer:
             pips.append((110, 76, 160))    # oggetti disattivati (Privazione: viola)
         if getattr(u, "powder_until", -1) > now:
             pips.append((236, 104, 190))   # tipo Psico (Magipolvere: rosa)
+        if getattr(u, "soak_until", -1) > now:
+            pips.append((44, 116, 200))    # tipo Acqua (Inzuppata: blu)
         if not pips:
             return
         r = int(u.radius * self.tile_size)
@@ -1269,7 +1276,8 @@ class Renderer:
     def _draw_unit_hp(self, surface, u, gx, gy, grow=1.0):
         if not config.SHOW_HP_BARS:
             return
-        if u.hp >= u.max_hp and not isinstance(u, Pokemon):
+        if (u.hp >= u.max_hp and not isinstance(u, Pokemon)
+                and not dozo_fx.sprite_dir(u)):   # Tatsugiri: barra sempre visibile
             return
         col = config.TEAM_COLORS.get(u.team, (200, 200, 200))
         r = int(u.radius * self.tile_size * grow)   # Luna Piena: barra più in alto
@@ -1277,10 +1285,12 @@ class Renderer:
         if "regigigas" in (getattr(u, "kind", ""), getattr(u, "minion_type", "")):
             top -= r // 3       # sprite alto: la barra sta sopra la testa
         top -= chime_fx.hp_lift(u)   # Mega Chimecho: sprite alto 46 px
+        top -= dozo_fx.hp_lift(u)    # Dondozo
         w = max(14, r * 2)
         self._hp_bar(surface, gx, top, max(0.0, u.hp / u.max_hp), col, width=w)
         if self.aa_meter is not None and u.id == self._sel:
             self._aa_meter_line(surface, gx, top, w)
+        dozo_fx.draw_status_tag(surface, u, gx, top, w)   # Guscio Lucido (Tatsugiri)
         row = 0
         if isinstance(u, Pokemon) and noivern_fx.has_echo(u):   # cariche del ping
             noivern_fx.draw_echo_pips(surface, u, gx, top, w)

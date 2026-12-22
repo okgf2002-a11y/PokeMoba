@@ -44,6 +44,7 @@ LANES = {
     "Trapinch": ("mid", "support"),   # ruolo di lane da definire nei test
     "Minccino": ("top",),
     "Glimmet": ("mid",),
+    "Dondozo": ("giungla",),
     "Snivy": ("top", "mid"),
     "Charcadet": ("top", "mid", "bottom"),
     "Rookidee": ("top", "support"),

@@ -14,7 +14,7 @@ from engine.entities import Core, Minion, Pokemon, Structure, Ward, Wild
 from engine.high_den import UNOWN_FORMS
 from engine.jungle import WEATHER_CODE
 
-from .protocol import (EF_ALIVE, EF_DISCONNECTED, EF_MOVING, K_CORE, K_MINION,
+from .protocol import (CHOICE_SLOTS, EF_ALIVE, EF_DISCONNECTED, EF_MOVING, K_CORE, K_MINION,
                        K_POKEMON, K_TOWER, K_WARD, K_WILD, ME_ALIVE, ME_CAN_MOVE, ME_HAS_ACK,
                        ME_MOVING, MINION_TYPES, WILD_KINDS, WILD_WEATHERS, CAMP_SPECIES,
                        WARD_CONTROL, WARD_DISABLED, WARD_HIDDEN, WARD_REVEALED,
@@ -108,7 +108,7 @@ def capture_hud(p) -> tuple | None:
         return None
     from engine import skills
     out = [p.level, max(0, round(p.xp * 100)), skills.available_points(p),
-           sum((1 << i) for i, s in enumerate(SLOTS) if s in p.pending_choices)]
+           sum((1 << i) for i, s in enumerate(CHOICE_SLOTS) if s in p.pending_choices)]
     for s in SLOTS:
         ms = p.moveset.get(s)
         out += [_slot_variant(ms), ms.rank if ms else 0,

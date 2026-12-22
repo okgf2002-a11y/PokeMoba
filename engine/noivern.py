@@ -195,7 +195,7 @@ class NoivernMixin:
         if not isinstance(e, (Pokemon, Minion)):
             return False   # niente campi neutrali né strutture
         if isinstance(e, Pokemon):
-            if e.untargetable_until > self.time or self._cc_immune(e):
+            if e.untargetable_until > self.time or self._cc_immune(e) or self._unmovable(e):
                 return False
         return True
 

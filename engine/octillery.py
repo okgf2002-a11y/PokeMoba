@@ -186,7 +186,10 @@ class OctilleryMixin:
         return 1.0 if self._octi_locked(caster, target) else 0.0
 
     def _octi_disp_mult(self, u) -> float:
-        """Ventose: durata/distanza degli spostamenti forzati subiti -50%."""
+        """Ventose: durata/distanza degli spostamenti forzati subiti -50%.
+        Maledizione (Dondozo): nessuno spostamento."""
+        if self._unmovable(u):
+            return 0.0
         return SUCKER_MULT if getattr(u, "passive_id", "") == SUCKER_ID else 1.0
 
     def _octi_as_bonus(self, u) -> float:

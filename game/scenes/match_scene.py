@@ -18,6 +18,7 @@ from engine import skills
 from engine.content import load_map, load_pokemon_def
 from engine.match import Match
 from engine.vec import Vec2
+from engine.evolution import FORM_SLOT
 from engine.eevee import CHOICE_SLOTS, chosen_index, eevee_candidates, eevee_forms
 from engine.world import World
 from sim.commands import (AutoBuyCommand, BuyItemCommand, ChooseUpgradeCommand, MoveCommand,
@@ -31,7 +32,7 @@ from ..fx import FXSystem
 from ..ingame_menu import MatchMenuMixin
 from ..input_controller import InputController
 from ..minimap import Minimap
-from .. import anim_tuning, arch_fx, eevee_fx, hatt_fx, mag_fx, moth_fx, pika_fx, scy_fx, spirit_fx, swine_fx
+from .. import anim_tuning, arch_fx, dozo_fx, eevee_fx, hatt_fx, mag_fx, moth_fx, pika_fx, scy_fx, spirit_fx, swine_fx
 from ..particles import ParticleSystem
 from ..weather_fx import WeatherFx
 from ..renderer import Renderer
@@ -98,7 +99,9 @@ class MatchScene(MatchMenuMixin):
         # Charcadet (test): barra di Armature in vantaggio prima del livello, cosi'
         # al liv.8 evolve nella forma scelta (fausta -> Armarouge).
         if start_armature and self.player is not None:
-            if start_armature.startswith("pika_stone:"):
+            if start_armature.startswith("tatsugiri:"):   # Dondozo (test, --tatsugiri)
+                self.player.dozo_form = int(start_armature.split(":", 1)[1])
+            elif start_armature.startswith("pika_stone:"):
                 # Linea Pichu (test, --pietra): forma della Pietratuono gia' decisa,
                 # cosi' al liv.8 evolve subito in Raichu / Raichu di Alola.
                 self.player.pika_stone = start_armature.split(":", 1)[1]
@@ -360,11 +363,12 @@ class MatchScene(MatchMenuMixin):
                 self.sim.queue_command(RecallCommand(seq=50_000 + self._menu_seq,
                                                      entity_id=self.player.id))
             # Menu evoluzione (nessuna pausa): tasti 1/2 scelgono il potenziamento.
-            elif (ev.type == pygame.KEYDOWN and ev.key in (pygame.K_1, pygame.K_2)
+            elif (ev.type == pygame.KEYDOWN and ev.key in (pygame.K_1, pygame.K_2, pygame.K_3)
                   and self.player.pending_choices
+                  and (ev.key != pygame.K_3 or self.player.pending_choices[0] == FORM_SLOT)
                   and self.player.pos.dist(self.player.spawn_pos) <= config.SHOP_RANGE):
                 slot = self.player.pending_choices[0]
-                idx = 0 if ev.key == pygame.K_1 else 1
+                idx = {pygame.K_1: 0, pygame.K_2: 1, pygame.K_3: 2}[ev.key]
                 self._menu_seq += 1
                 self.sim.queue_command(ChooseUpgradeCommand(
                     seq=10_000 + self._menu_seq, entity_id=self.player.id,
@@ -815,13 +819,15 @@ class MatchScene(MatchMenuMixin):
         # Popup delle evoluzioni: in fila sopra la barra, mai sovrapposti.
         evo = [sl for sl in ("Q", "W", "E", "R")
                if sl in p.pending_choices and p.moveset.get(sl) and p.moveset[sl].upgrades]
+        if FORM_SLOT in p.pending_choices:   # forma di Tatsugiri (Dondozo, liv.4)
+            evo.append(FORM_SLOT)
         if evo:
             sizes = [self._choice_size(sl) for sl in evo]
-            anchors = [lay.slot_rects[sl].centerx for sl in evo]
+            anchors = [lay.slot_rects["R" if sl == FORM_SLOT else sl].centerx for sl in evo]
             bottom = lay.rect.y - (30 if skills.available_points(p) > 0 else 8)
             rects = hud.layout_popups(sizes, anchors, bottom, right or surface.get_width())
             for sl, r in zip(evo, rects):
-                self._draw_slot_choice(surface, sl, p.moveset[sl], r, near_base,
+                self._draw_slot_choice(surface, sl, p.moveset.get(sl), r, near_base,
                                        first=(sl == p.pending_choices[0]))
         # Avvisi al centro
         top = hud.CENTER_Y
@@ -856,6 +862,8 @@ class MatchScene(MatchMenuMixin):
                                      p.team, self.match.time, icon, self._score_portrait)
 
     def _choice_size(self, sl) -> tuple:
+        if sl == FORM_SLOT:
+            return dozo_fx.CHOICE_SIZE
         if self.player.passive_id == "adattabilita" and sl in CHOICE_SLOTS:
             return 340, 64 + 22 * 2
         if sl == "R" and pika_fx.is_pika(self.player):   # stile dell'ultimate (linea Pichu)
@@ -864,6 +872,10 @@ class MatchScene(MatchMenuMixin):
 
     def _draw_slot_choice(self, surface, sl, ms, panel, near_base, first=False) -> None:
         """Scelta del potenziamento di una mossa, nel rettangolo dato da layout_popups."""
+        if sl == FORM_SLOT:
+            rows = dozo_fx.draw_form_choice(surface, panel, near_base, first, hud)
+            self._choice_rects += [(r, sl, i) for i, r in enumerate(rows)]
+            return
         if self.player.passive_id == "adattabilita" and sl in CHOICE_SLOTS:
             self._draw_eevee_choice(surface, sl, ms, panel, near_base)
             return

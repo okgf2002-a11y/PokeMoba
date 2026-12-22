@@ -767,8 +767,8 @@ class HostSession:
         cmd = None
         if k == P.ACT_RANK and V.valid_move_slot(a["slot"]):
             cmd = RankMoveCommand(seq=seq, entity_id=eid, slot=P.SLOTS_QWER[a["slot"]])
-        elif k == P.ACT_CHOOSE and V.valid_move_slot(a["slot"]) and V.valid_choice(a["index"]):
-            cmd = ChooseUpgradeCommand(seq=seq, entity_id=eid, slot=P.SLOTS_QWER[a["slot"]],
+        elif k == P.ACT_CHOOSE and V.valid_choice(a["slot"], a["index"]):
+            cmd = ChooseUpgradeCommand(seq=seq, entity_id=eid, slot=P.CHOICE_SLOTS[a["slot"]],
                                        index=a["index"])
         elif k == P.ACT_BUY and a["item_id"] in self._item_ids:
             cmd = BuyItemCommand(seq=seq, entity_id=eid, item_id=a["item_id"])

@@ -462,6 +462,8 @@ class GlimmoraMixin:
                 from .item_effects import IRONBALL_MULT
                 dist *= IRONBALL_MULT
             dist *= self._octi_disp_mult(e)   # Ventose
+        if dist <= 0.0:   # Maledizione (Dondozo): non si sposta
+            return
         d = e.pos - src
         dirv = d.normalized() if d.length() > 1e-6 else Vec2(1.0, 0.0)
         self.swine_shoves = [s for s in self.swine_shoves if s["id"] != e.id]

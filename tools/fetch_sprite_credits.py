@@ -32,7 +32,10 @@ MINIONS = {"0010": "minion blu mischia", "0016": "minion blu a distanza",
 # (sprite/<dex>/<forma>) e nome mostrato.
 FORMS = {"10100": ("0026/0001", "Raichu di Alola"),
          # Forme in una SOTTOCARTELLA dello sprite del Pokémon (forme temporanee).
-         "0358/Mega": ("0358/0001", "Mega Chimecho")}
+         "0358/Mega": ("0358/0001", "Mega Chimecho"),
+         "0978": ("0978", "Tatsugiri Arricciato"),
+         "0978/Afflosciato": ("0978/0001", "Tatsugiri Afflosciato"),
+         "0978/Teso": ("0978/0002", "Tatsugiri Teso")}
 BEGIN, END = "<!-- SPRITE-CREDITS:BEGIN -->", "<!-- SPRITE-CREDITS:END -->"
 
 

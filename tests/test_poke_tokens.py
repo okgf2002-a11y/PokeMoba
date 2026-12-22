@@ -26,7 +26,7 @@ LINE_SNAPSHOT = {
     "Duraludon": 17, "Hatenna": 18, "Magnemite": 19, "Swinub": 20, "Venonat": 21,
     "Remoraid": 22, "Flabébé": 23, "Scyther": 24, "Litten": 25, "Delibird": 26,
     "Pichu": 27, "Chingling": 28, "Jangmo-o": 29, "Trapinch": 30, "Minccino": 31,
-    "Glimmet": 32,
+    "Glimmet": 32, "Dondozo": 33,
 }
 FORM_SNAPSHOT = [
     "Charmander", "Charmeleon", "Charizard", "Gastly", "Haunter", "Gengar", "Totodile",
@@ -43,6 +43,7 @@ FORM_SNAPSHOT = [
     "Delibird", "Ferrosacco", "Pichu", "Pikachu", "Raichu", "Raichu di Alola",
     "Chingling", "Chimecho", "Mega Chimecho", "Jangmo-o", "Hakamo-o", "Kommo-o",
     "Trapinch", "Vibrava", "Flygon", "Minccino", "Cinccino", "Glimmet", "Glimmora",
+    "Dondozo",
 ]   # indice = posizione + 1
 
 
@@ -111,7 +112,7 @@ class TestUniqueness(unittest.TestCase):
 
     def test_room_for_new_pokemon(self):
         self.assertGreaterEqual(T.LINE_VOCAB - 1 - len(T.LINES), 30)
-        # Con la linea Glimmet restano 33 posti: sotto i 30 va raddoppiato FORM_DIM.
+        # Con Dondozo restano 32 posti: sotto i 30 va raddoppiato FORM_DIM.
         self.assertGreaterEqual(T.FORM_VOCAB - 1 - len(T.FORMS), 30)
 
 

@@ -247,18 +247,25 @@ class HattereneMixin:
     def _hatt_powder(self, e, dur) -> None:
         """Magipolvere: i tipi del bersaglio diventano solo Psico (debolezze,
         resistenze e STAB) fino alla fine; poi tornano quelli di prima."""
-        if e.powder_until <= self.time:
+        self._retype(e, "Psychic", dur)
+
+    def _retype(self, e, mtype, dur) -> None:
+        """Tipo imposto da una mossa (Magipolvere: Psico; Inzuppata di Dondozo:
+        Acqua). Vince l'ultima arrivata; alla fine tornano i tipi veri."""
+        if e.powder_types is None or e.dex != e.powder_dex:
             e.powder_types = list(e.types)
             e.powder_dex = e.dex
-        e.types = ["Psychic"]
-        e.powder_until = self.time + dur
+        e.types = [mtype]
+        e.retype_to = mtype
+        end = self.time + dur
+        e.powder_until, e.soak_until = (-1.0, end) if mtype == "Water" else (end, -1.0)
 
     def _update_powder(self) -> None:
         now = self.time
         for e in self.world.pokemons():
-            if e.powder_types is not None and e.powder_until <= now:
+            if e.powder_types is not None and max(e.powder_until, e.soak_until) <= now:
                 # Se nel frattempo si è evoluto il tipo l'ha già scritto l'evoluzione.
-                if e.dex == e.powder_dex and e.types == ["Psychic"]:
+                if e.dex == e.powder_dex and e.types == [e.retype_to]:
                     e.types = list(e.powder_types)
                 e.powder_types = None
 

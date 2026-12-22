@@ -434,8 +434,10 @@ class Pokemon(Unit):
     magma_burn_src: int | None = None
     agitated: bool = False             # aggiornato dal Match (per la visione)
     powder_until: float = -1.0         # Magipolvere: tipo Psico fino a qui
-    powder_types: list | None = None   # tipi da rimettere a fine Magipolvere
+    soak_until: float = -1.0           # Inzuppata (Dondozo): tipo Acqua fino a qui
+    powder_types: list | None = None   # tipi da rimettere a fine Magipolvere / Inzuppata
     powder_dex: int = 0
+    retype_to: str = ""                # tipo imposto adesso (vince l'ultimo arrivato)
     mag_sign: int = 0                  # carica magnetica (Magnetismo): +1, -1, 0 = nessuna
     mag_until: float = -1.0            # la carica scade qui
     mag_src: int = 0                   # id del Magnemite che l'ha applicata
@@ -600,6 +602,27 @@ class Pokemon(Unit):
     glim_beam_until: float = -1.0      # Raggiometeora in carica
     glim_spa_until: float = -1.0       #   +20% Att. Sp. fino a qui
     glim_spa_mult: float = 1.2
+    # Dondozo con Tatsugiri (engine/dondozo.py).
+    dozo_form: int = 0                 # forma di Tatsugiri: 0 da scegliere, 1 Arricciato, 2 Afflosciato, 3 Teso
+    dozo_tatsu: int = 0                # Tatsugiri: 0 in bocca, 1 fuori, 2 sconfitto
+    dozo_tatsu_id: int = -1            #   id dell'unità quando è fuori
+    dozo_tatsu_ready_at: float = -1.0  #   sconfitto: torna in bocca qui
+    dozo_recall_until: float = -1.0    #   sta rientrando: arriva qui
+    dozo_e_ready: float = -1.0         #   (quando torna la ricarica vera della E)
+    dozo_bites: int = 0                # Gran Boccone: mostri epici mangiati (0-5)
+    dozo_order_until: float = -1.0     # Order Up: bonus alla statistica fino a qui
+    dozo_order_stat: str = ""          #   "atk" | "def" | "spd"
+    dozo_order_bonus: float = 0.15
+    dozo_curse_until: float = -1.0     # Maledizione: non può essere spostato
+    dozo_curse_speed: float = 0.6
+    dozo_curse_boost: float = 1.4
+    dozo_curse_stun: float = 0.5
+    dozo_atk_mult: float = 1.0         # moltiplicatori ricalcolati a ogni tick
+    dozo_def_mult: float = 1.0
+    dozo_spdef_mult: float = 1.0
+    dozo_speed_mult: float = 1.0
+    dozo_drop: bool = False            # giocatore disconnesso: Tatsugiri scompare al prossimo tick
+    dozo_shell_pct: int = 0            # (campo di Tatsugiri, qui solo per lo stato comune di rete)
     # Oggetti dell'aggiornamento 3.1 (engine/item_effects.py).
     evio_mult: float = 1.0             # Evolcondensa: x1,25 Dif./Dif. Sp. se non completamente evoluto
     prism_until: float = -1.0          # Squama Bella ricevuta: +vel. d'attacco e +danno agli attacchi base
@@ -615,7 +638,7 @@ class Pokemon(Unit):
         base = self.stats.attack + self._bonus("attack")
         if self.atk_debuff_active:
             base -= self.atk_debuff_amt
-        atk = max(0.0, base) * self.atk_mult
+        atk = max(0.0, base) * self.atk_mult * self.dozo_atk_mult   # Dondozo: Comandante, Order Up...
         if self.rust_n:
             atk *= 1.0 + 0.03 * self.rust_n   # Spada Arrugginita
         if self.burn_active and self.passive_id != "dentistretti":
@@ -697,7 +720,8 @@ class Pokemon(Unit):
         return max(0.0, d * self.scy_def_mult   # Troppoforte, Spaccaroccia, campo di schegge
                    * self.kommo_def_mult    # Codice del Guerriero, Scaglie Risonanti, Anima
                    * self.tickle_mult       # Solletico subito
-                   * (1.0 + 0.05 * self.glim_bloom))   # Fioritura Minerale (Glimmora)
+                   * (1.0 + 0.05 * self.glim_bloom)    # Fioritura Minerale (Glimmora)
+                   * self.dozo_def_mult)    # Comandante, Order Up, Maledizione (Dondozo)
 
     def eff_sp_defense(self) -> float:
         d = (self.stats.sp_defense + self._bonus("sp_defense") + self._soul()
@@ -719,7 +743,8 @@ class Pokemon(Unit):
         d *= self.evio_mult             # Evolcondensa
         return max(0.0, d * self.scy_spdef_mult   # campo di schegge (Kleavor)
                    * self.kommo_spdef_mult   # Codice del Guerriero (Duello), Anima Rimbombante
-                   * (1.0 + 0.05 * self.glim_bloom))   # Fioritura Minerale (Glimmora)
+                   * (1.0 + 0.05 * self.glim_bloom)    # Fioritura Minerale (Glimmora)
+                   * self.dozo_spdef_mult)  # Comandante, Order Up (Dondozo)
     # Ordine corrente impartito dal giocatore (o dal controllo): guida l'IA.
     #   "idle" | "move" | "attack" | "attackmove" | "stop" (stop = tieni la posizione)
     order: str = "idle"
@@ -742,6 +767,14 @@ class Minion(Unit):
     champ_dmg_mult: float = 1.0      # danno contro i campioni (cresce meno, vedi config)
     chasing: bool = False            # True quando sta inseguendo (usa A*)
     bush_blocks: bool = True         # i minion non attraversano i cespugli
+    # Solo Tatsugiri fuori dalla bocca di Dondozo (engine/dondozo.py).
+    owner_id: int = -1               # il suo Dondozo
+    agitated: bool = False           # ha appena attaccato: si vede anche nel cespuglio
+    dozo_shell: float = 0.0          # Guscio Lucido: scudo rimasto
+    dozo_shell_pct: int = 0          #   in % dei suoi HP massimi (interfaccia)
+    dozo_def: float = 0.0            # difese (i minion veri non ne hanno)
+    dozo_spdef: float = 0.0
+    dozo_recall_until: float = -1.0  # sta rientrando in bocca fino a qui
 
 
 @dataclass

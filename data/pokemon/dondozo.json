@@ -1,0 +1,126 @@
+{
+  "_comment": "Dondozo con il compagno Tatsugiri: jungler TANK che controlla il fiume e gli obiettivi epici (engine/dondozo.py). Non si evolve: al liv.4 sceglie per sempre la FORMA DI TATSUGIRI, al liv.8 l'ultimate; Q/W/E ai livelli standard 5/6/7. Danno fisico. I valori da ritoccare stanno tutti in 'bilanciamento' (percentuali come frazioni, tempi in secondi, distanze in tile); quelli propri di Tatsugiri in 'tatsugiri'. Statistiche = valori base reali (la derivazione le scala).",
+
+  "bilanciamento": {
+    "bonus_comandante": 0.15,
+    "ritorno_tatsugiri": 30,
+    "ritorno_tatsugiri_teso": 20,
+    "velocita_fiume": 0.30,
+    "hp_per_boccone": 0.03,
+    "bocconi_massimi": 5,
+    "danno_epici_order_up": 0.40,
+    "soglia_epici_order_up": 0.15,
+    "danno_tatsugiri_campi": 0.50,
+    "bonus_forma": 0.10,
+    "arricciato_campi": 0.30,
+    "afflosciato_hp": 0.50
+  },
+
+  "tatsugiri": {
+    "types": ["Dragon", "Water"],
+    "base_stats": {"hp": 68, "attack": 50, "defense": 60, "sp_attack": 120, "sp_defense": 95, "speed": 82},
+    "raggio_azione": 4.0,
+    "gittata": 4.0,
+    "visione": 6.0,
+    "oro": 50,
+    "rientro": 1.5,
+    "rientro_sotto_attacco": 3.0
+  },
+
+  "dex": 977,
+  "name": "Dondozo",
+  "types": ["Water"],
+  "role": "tank",
+  "recommended_items": ["honey", "leftovers", "never_melt_ice", "iron_ball", "rusted_shield"],
+  "color": [92, 132, 196],
+  "radius": 0.64,
+  "base_speed": 3.4,
+  "attack_range": 1.8,
+  "attack_cooldown": 1.1,
+  "ranged": false,
+  "sprite_dir": "assets/pokemon/0977",
+  "passive": "comandante",
+  "attack_fx": "slash",
+
+  "base_stats": {"hp": 150, "attack": 100, "defense": 115, "sp_attack": 65, "sp_defense": 65, "speed": 35},
+
+  "evolutions": [
+    {"stage": 0, "level": 1, "name": "Dondozo", "dex": 977, "sprite_dir": "assets/pokemon/0977",
+     "types": ["Water"], "passive": "comandante", "role": "tank", "color": [92, 132, 196],
+     "attack_fx": "slash", "attack_range": 1.8, "ranged": false, "radius": 0.64,
+     "base_stats": {"hp": 150, "attack": 100, "defense": 115, "sp_attack": 65, "sp_defense": 65, "speed": 35}}
+  ],
+
+  "moves": {
+    "Q": {
+      "base": {"id": "dondozo_surf", "name": "Surf", "type": "Water", "category": "physical",
+               "shape": "dozosurf", "fx": "dozosurf", "target": "direction",
+               "power": [50, 75, 100, 125], "ratio": 0.6,
+               "cooldown": [10, 9.5, 9, 8.5], "range": 6.0, "radius": 2.0, "speed": 9,
+               "effects": {"push": 3.0, "ally_speed": {"mult": 1.2, "duration": 2.0}}},
+      "upgrades": [
+        {"id": "dondozo_inzuppata", "name": "Inzuppata", "type": "Water", "category": "physical",
+         "shape": "dozosurf", "fx": "dozosurf", "target": "direction",
+         "power": [50, 75, 100, 125], "ratio": 0.6,
+         "cooldown": [10, 9.5, 9, 8.5], "range": 6.0, "radius": 2.0, "speed": 9,
+         "effects": {"push": 3.0, "ally_speed": {"mult": 1.2, "duration": 2.0}, "soak": 4.0}},
+        {"id": "dondozo_risacca", "name": "Risacca", "type": "Water", "category": "physical",
+         "shape": "dozosurf", "fx": "dozosurf", "target": "direction",
+         "power": [50, 75, 100, 125], "ratio": 0.6,
+         "cooldown": [10, 9.5, 9, 8.5], "range": 6.0, "radius": 2.0, "speed": 9,
+         "effects": {"push": 3.0, "ally_speed": {"mult": 1.2, "duration": 2.0},
+                     "undertow": {"delay": 1.0, "pull": 3.0}}}
+      ]
+    },
+    "W": {
+      "base": {"id": "dondozo_orderup", "name": "Order Up", "type": "Dragon", "category": "physical",
+               "shape": "dozoorder", "fx": "dozoorder", "target": "direction",
+               "power": [55, 85, 115, 145], "ratio": 0.7,
+               "cooldown": [7, 6.5, 6, 5.5], "range": 2.2, "angle": 50,
+               "effects": {"order": {"bonus": 0.15, "duration": 4.0}}},
+      "upgrades": [
+        {"id": "dondozo_porzionedoppia", "name": "Porzione Doppia", "type": "Dragon", "category": "physical",
+         "shape": "dozoarc", "fx": "dozoorder", "target": "direction",
+         "power": [69, 106, 144, 181], "ratio": 0.875,
+         "cooldown": [7, 6.5, 6, 5.5], "range": 2.6, "angle": 75,
+         "effects": {"order": {"bonus": 0.15, "duration": 4.0}}},
+        {"id": "dondozo_serviziolento", "name": "Servizio Lento", "type": "Dragon", "category": "physical",
+         "shape": "dozoorder", "fx": "dozoorder", "target": "direction",
+         "power": [55, 85, 115, 145], "ratio": 0.7,
+         "cooldown": [7, 6.5, 6, 5.5], "range": 2.2, "angle": 50,
+         "effects": {"order": {"bonus": 0.15, "duration": 7.0, "heal": 0.06}}}
+      ]
+    },
+    "E": {
+      "base": {"id": "dondozo_comanda", "name": "Comanda", "type": "Dragon", "category": "physical",
+               "shape": "dozospit", "fx": "dozospit", "target": "point",
+               "power": [45, 70, 95, 120], "ratio": 0.5,
+               "cooldown": [14, 13, 12, 11], "range": 7.0, "radius": 1.5, "speed": 18,
+               "effects": {"slow": {"mult": 0.75, "duration": 2.0}}},
+      "upgrades": [
+        {"id": "dondozo_gusciolucido", "name": "Guscio Lucido", "type": "Dragon", "category": "physical",
+         "shape": "dozospit", "fx": "dozospit", "target": "point",
+         "power": [45, 70, 95, 120], "ratio": 0.5,
+         "cooldown": [14, 13, 12, 11], "range": 7.0, "radius": 1.5, "speed": 18,
+         "effects": {"slow": {"mult": 0.75, "duration": 2.0}, "shell": 0.4}},
+        {"id": "dondozo_rientrogustoso", "name": "Rientro Gustoso", "type": "Dragon", "category": "physical",
+         "shape": "dozospit", "fx": "dozospit", "target": "point",
+         "power": [45, 70, 95, 120], "ratio": 0.5,
+         "cooldown": [14, 13, 12, 11], "range": 7.0, "radius": 1.5, "speed": 18,
+         "effects": {"slow": {"mult": 0.75, "duration": 2.0}, "back_heal": 0.08}}
+      ]
+    },
+    "R": {
+      "upgrades": [
+        {"id": "dondozo_marea", "name": "Marea", "type": "Water", "category": "none",
+         "shape": "dozotide", "fx": "dozotide", "target": "self",
+         "power": [0, 0, 0], "cooldown": [100, 90, 80], "range": 0, "radius": 7.0,
+         "effects": {"tide": {"duration": 6.0, "slow": 0.75}}},
+        {"id": "dondozo_maledizione", "name": "Maledizione", "type": "Ghost", "category": "none",
+         "shape": "dozocurse", "fx": "dozocurse", "target": "self",
+         "power": [0, 0, 0], "cooldown": [90, 80, 70], "range": 0,
+         "effects": {"curse": {"duration": 8.0, "speed": 0.6, "boost": 1.4, "stun": 0.5}}}
+      ]
+    }
+  }
+}

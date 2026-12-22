@@ -626,7 +626,7 @@ class MagnezoneMixin:
 
     # --- movimenti forzati (trascinamenti e spinte) -----------------------------------------
     def _mag_can_move(self, e) -> bool:
-        return e.alive and not self._cc_immune(e)
+        return e.alive and not self._cc_immune(e) and not self._unmovable(e)
 
     def _drag_end(self, units, dist, speed) -> float:
         """Fine di un trascinamento: con Ventose (Octillery) dura la metà

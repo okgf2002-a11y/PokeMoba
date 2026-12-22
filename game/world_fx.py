@@ -19,7 +19,7 @@ import pygame
 
 import config
 
-from . import (arch_fx, char_fx, charcadet_fx, cinc_fx, corvi_fx, deli_fx, den_fx, eevee_fx, gastly_fx, glim_fx, hatt_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, noivern_fx,
+from . import (arch_fx, char_fx, charcadet_fx, cinc_fx, corvi_fx, deli_fx, den_fx, dozo_fx, eevee_fx, gastly_fx, glim_fx, hatt_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, noivern_fx,
                chime_fx, flor_fx, moth_fx, octi_fx, pika_fx, poli_fx, scy_fx, sneasel_fx, spirit_fx, swine_fx, totodile_fx, ursa_fx)
 from .fx import SHOT_LIFT, type_color
 from .roggen_fx import draw_avalanche, draw_sandstorm
@@ -224,6 +224,13 @@ def draw_world_effects(surface, camera, world, m, team, vision, now, player_id,
             glim_fx.draw_shot(surface, camera, s, now)
     for b in getattr(m, "glim_beams", ()):
         glim_fx.draw_beam_charge(surface, camera, b, now)
+    # Dondozo: onda di Surf e Tatsugiri sputato con Comanda.
+    for w in getattr(m, "dozo_waves", ()):
+        if seen(w["pos"], w["team"]):
+            dozo_fx.draw_wave(surface, camera, w, now)
+    for s in getattr(m, "dozo_spits", ()):
+        if seen(s["b"], s["team"]):
+            dozo_fx.draw_spit(surface, camera, s, now)
     # Linea Delibird: Punte, pacchi in volo, Pacco a Sorpresa, Consegna Speciale.
     for sp in getattr(m, "deli_spikes", ()):
         if seen(sp["c"], sp["team"]):

@@ -17,9 +17,11 @@ from engine.items import ItemCatalog
 from engine.jungle import CODE_WEATHER, WEATHER_NAMES, apply_weather
 from engine.vec import Vec2
 from engine.vision import VisionSystem
+from engine.evolution import FORM_SLOT
+from net.protocol import CHOICE_SLOTS
 from net.validation import allowed_map, valid_roster_index
 
-from .. import hud, mag_fx, pika_fx, scy_fx
+from .. import dozo_fx, hud, mag_fx, pika_fx, scy_fx
 from ..camera import Camera
 from ..fx import type_color
 from .. import keybinds, match_ui, target_pick
@@ -152,10 +154,11 @@ class NetMatchScene(MatchMenuMixin):
             elif ev.type == pygame.KEYDOWN and ev.key == keybinds.key("vision"):
                 if hasattr(self.client, "send_vision"):    # la vecchia LAN non ce l'ha
                     self.client.send_vision(*self._tile(pygame.mouse.get_pos()))
-            elif ev.type == pygame.KEYDOWN and ev.key in (pygame.K_1, pygame.K_2) \
-                    and self._pending() and self._near_base():
+            elif ev.type == pygame.KEYDOWN and ev.key in (pygame.K_1, pygame.K_2, pygame.K_3) \
+                    and self._pending() and self._near_base() \
+                    and (ev.key != pygame.K_3 or CHOICE_SLOTS[self._pending()[0]] == FORM_SLOT):
                 slot = self._pending()[0]
-                self.client.send_choose(slot, 0 if ev.key == pygame.K_1 else 1)
+                self.client.send_choose(slot, {pygame.K_1: 0, pygame.K_2: 1, pygame.K_3: 2}[ev.key])
             elif ev.type == pygame.KEYDOWN and ev.key in ITEM_KEYS:
                 if hasattr(self.client, "send_use_item"):  # oggetto attivabile dello slot
                     self.client.send_use_item(ITEM_KEYS[ev.key],
@@ -341,7 +344,7 @@ class NetMatchScene(MatchMenuMixin):
         if not h:
             return []
         bits = h["pending"]
-        return [i for i in range(4) if bits & (1 << i)]
+        return [i for i in range(len(CHOICE_SLOTS)) if bits & (1 << i)]
 
     def _slot_castable(self, slot):
         h = self.world.hud
@@ -564,7 +567,7 @@ class NetMatchScene(MatchMenuMixin):
 
     def _slot_views(self, h) -> list:
         self._sync_moveset()
-        pend = {["Q", "W", "E", "R"][i] for i in self._pending()}
+        pend = {CHOICE_SLOTS[i] for i in self._pending()}
         charges = self._me_vis().get("charges", {})
         out = []
         for sl in ("Q", "W", "E", "R"):
@@ -626,14 +629,15 @@ class NetMatchScene(MatchMenuMixin):
                                  type_color, icon, right_limit=right)
         # Popup delle evoluzioni: clic su una riga, o 1/2 per la prima in coda.
         self._choice_rects = []
-        pend = [["Q", "W", "E", "R"][i] for i in self._pending()]
-        pend = [sl for sl in pend if self.disp_moveset.get(sl) and self.disp_moveset[sl].upgrades]
+        pend = [CHOICE_SLOTS[i] for i in self._pending()]
+        pend = [sl for sl in pend if sl == FORM_SLOT
+                or (self.disp_moveset.get(sl) and self.disp_moveset[sl].upgrades)]
         if pend:
             near = self._near_base()
             pika = self._pika_view()   # linea Pichu: stile dell'ultimate con le 3 forme
-            sizes = [pika_fx.choice_size(pika) if (pika is not None and sl == "R")
+            sizes = [dozo_fx.CHOICE_SIZE if sl == FORM_SLOT else pika_fx.choice_size(pika) if (pika is not None and sl == "R")
                      else hud.choice_size(sl, self.disp_moveset[sl].upgrades[:2]) for sl in pend]
-            anchors = [self._bar.slot_rects[sl].centerx for sl in pend]
+            anchors = [self._bar.slot_rects["R" if sl == FORM_SLOT else sl].centerx for sl in pend]
             bottom = self._bar.rect.y - (30 if h["points"] > 0 else 8)
             for k, (sl, r) in enumerate(zip(pend, hud.layout_popups(sizes, anchors, bottom,
                                                                       right))):
@@ -643,12 +647,14 @@ class NetMatchScene(MatchMenuMixin):
                     title, col = f"Evolvi {sl} - clic o 1/2", hud.GOLD
                 else:
                     title, col = f"Evolvi {sl} - clic", hud.GOLD
-                if pika is not None and sl == "R":
+                if sl == FORM_SLOT:   # forma di Tatsugiri (Dondozo, liv.4)
+                    rows = dozo_fx.draw_form_choice(surface, r, near, k == 0, hud)
+                elif pika is not None and sl == "R":
                     rows = pika_fx.draw_style_choice(surface, r, pika, near, type_color, hud)
                 else:
                     rows = hud.draw_choice(surface, r, title, self.disp_moveset[sl].upgrades[:2],
                                            type_color, near, col)
-                slot = "QWER".index(sl)
+                slot = CHOICE_SLOTS.index(sl)
                 self._choice_rects += [(rr, slot, i) for i, rr in enumerate(rows)]
         top = hud.CENTER_Y
         if self.world.winner is not None:

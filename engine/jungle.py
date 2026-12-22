@@ -417,7 +417,7 @@ class JungleSystem:
         w.skill_ready_at = m.time + config.CARNIVINE_PULL_CD
         m.fx_events.append({"kind": "projectile", "a": (w.pos.x, w.pos.y),
                             "b": (att.pos.x, att.pos.y), "mtype": "Grass"})
-        if m._cc_immune(att):
+        if m._cc_immune(att) or m._unmovable(att):
             return True                   # liana lanciata ma senza effetto
         stop = w.radius + att.radius + 0.3
         dur = max(0.0, att.pos.dist(w.pos) - stop) / config.CARNIVINE_PULL_SPEED
@@ -550,7 +550,8 @@ class JungleSystem:
                 self.m._track_gold(p, gold, "wild")
 
     # --- morte dei neutrali --------------------------------------------------
-    def on_wild_death(self, victim, killer):
+    def on_wild_death(self, victim, killer, remote=None):
+        """`remote`: Dondozo, se ha pulito Tatsugiri: prende l'esperienza anche da lontano."""
         # Ricompensa: oro all'ultimo colpo, XP alla squadra del killer vicina.
         if isinstance(killer, Pokemon):
             # Oro al last-hit SOLO per i campi (e gli Unown): +2% per livello
@@ -572,7 +573,8 @@ class JungleSystem:
             lvl_mult = (1.0 + 0.03 * self.m._avg_player_level()
                         if victim.kind == "camp" else 1.0)
             for p in self.world.pokemons():
-                if p.alive and p.team == killer.team and p.pos.dist(victim.pos) <= 10.0:
+                if (p.alive and p.team == killer.team
+                        and (p is remote or p.pos.dist(victim.pos) <= 10.0)):
                     amt = victim.reward_xp * lvl_mult
                     if victim.kind == "camp":
                         amt *= self.m._recovery_mult(p)

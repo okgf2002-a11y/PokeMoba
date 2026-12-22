@@ -45,6 +45,7 @@ from .eevee import EeveeMixin
 from .florges import FlorgesMixin
 from .flygon import FlygonMixin
 from .glimmora import GlimmoraMixin
+from .dondozo import DondozoMixin
 from .hatterene import HattereneMixin
 from .incineroar import IncineroarMixin
 from .kommoo import KommooMixin
@@ -67,6 +68,7 @@ LINE_MIXINS: tuple = (
     MagnezoneMixin, MamoswineMixin, VenomothMixin, OctilleryMixin, FlorgesMixin,
     ScizorMixin, IncineroarMixin, DelibirdMixin, PikachuMixin, ChimechoMixin,
     KommooMixin, FlygonMixin, CinccinoMixin, GlimmoraMixin,
+    DondozoMixin,
 )
 
 HOOK_KINDS = ("init", "update", "precheck", "cast", "bot_cast", "speed_mult")

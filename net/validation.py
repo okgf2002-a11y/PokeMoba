@@ -81,8 +81,12 @@ def valid_move_slot(slot) -> bool:
     return isinstance(slot, int) and 0 <= slot <= 3
 
 
-def valid_choice(index) -> bool:
-    return isinstance(index, int) and 0 <= index <= 1
+def valid_choice(slot, index) -> bool:
+    """Scelta di un potenziamento: due opzioni per le mosse, tre per la forma di
+    Tatsugiri (ultimo slot di protocol.CHOICE_SLOTS)."""
+    if not isinstance(slot, int) or not isinstance(index, int):
+        return False
+    return (0 <= slot <= 3 and 0 <= index <= 1) or (slot == 4 and 0 <= index <= 2)
 
 
 def valid_item_slot(slot) -> bool:

@@ -434,7 +434,7 @@ class IncineroarMixin:
                     if (not isinstance(e, Pokemon) or not self._incin_foe_ok(p, e, True)
                             or e.pos.dist(p.pos) > p.radius + e.radius + mv.radius * 0.5):
                         continue
-                    if self._cc_immune(e):
+                    if self._cc_immune(e) or self._unmovable(e):
                         continue
                     run["drag"] = e.id
                     drag = e
@@ -632,7 +632,8 @@ class IncineroarMixin:
         self._hit(p, mv, rank, e)
         self.fx_events.append({"kind": "attack", "a": (origin.x, origin.y), "b": (e.pos.x, e.pos.y),
                                "mtype": mv.type, "melee": True, "fx": "incingrabhold"})
-        if not e.alive or self._cc_immune(e) or e.untargetable_until > self.time:
+        if (not e.alive or self._cc_immune(e) or self._unmovable(e)
+                or e.untargetable_until > self.time):
             return
         p.stop()
         start = Vec2(e.pos.x, e.pos.y)

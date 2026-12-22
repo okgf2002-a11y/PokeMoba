@@ -251,6 +251,23 @@
         "abillegame": {"name": "Pulizia Maniacale + Abillegame (Cinccino)", "text": "Pulizia Maniacale come Minccino. Abillegame: la Q colpisce 5 volte invece di 3."}
       }
     },
+    "dondozo": {
+      "summary": "Jungler tank di tipo Acqua, danno fisico, che controlla il fiume e i mostri epici. Porta in bocca Tatsugiri (Drago/Acqua): finche' lo tiene e' piu' forte, ma puo' sputarlo per pulire un campo da solo, dare visione e colpire da lontano. Non si evolve: al livello 4 sceglie per sempre la forma di Tatsugiri, al livello 8 l'ultimate.",
+      "tips": [
+        "Lascia Tatsugiri su un campo e vai altrove: fa la meta' del tuo danno e l'oro e l'esperienza arrivano comunque a te.",
+        "Tatsugiri non attacca mai i mostri epici: li' ti conviene tenerlo in bocca per il +15% ad Attacco e difese.",
+        "Order Up fa +40% agli epici solo finche' hanno piu' del 15% della vita: per il colpo finale usa la Punizione.",
+        "Partecipa a ogni mostro epico: ogni boccone vale +3% di vita massima per sempre, fino a 5. I 4 Unown di un'ondata contano come uno.",
+        "Combatti nel fiume o sotto la pioggia: +30% di velocita'. Marea porta il fiume con te.",
+        "Richiama Tatsugiri prima che lo abbattano: da sconfitto da' 50 oro e torna solo dopo 30 secondi (20 con la forma Teso)."
+      ],
+      "passives": {
+        "comandante": {
+          "name": "Comandante, Signore del Fiume, Gran Boccone",
+          "text": "Con Tatsugiri in bocca +15% ad Attacco, Difesa e Dif. Sp. Nel fiume e sotto la pioggia +30% di velocita'. Ogni mostro epico sconfitto con la sua partecipazione da' +3% di vita massima permanente, fino a 5 volte. Dal livello 4 la forma di Tatsugiri: Arricciato +10% Attacco e campi puliti il 30% piu' in fretta; Afflosciato +10% Difesa e Dif. Sp. e Tatsugiri con +50% di vita; Teso +10% velocita' e Tatsugiri torna dopo 20 secondi invece di 30."
+        }
+      }
+    },
     "glimmet": {
       "summary": "Maga di controllo della zona da mid, tipo Roccia/Veleno, danno speciale. Glimmet diventa Glimmora al livello 8. Semina cristalli a terra (raggio 1 tile, 20 secondi, massimo 4 con Glimmet e 6 con Glimmora) che avvelenano e rallentano chi ci passa, poi li fa detonare a catena.",
       "tips": ["Un cristallo si arma dopo mezzo secondo: seminalo dove il nemico deve passare, non sotto i suoi piedi.", "Una detonazione accende i tuoi cristalli entro 3 tile dopo 0,2 secondi: basta colpire il primo con la Q.", "Nella stessa catena ogni esplosione dopo la prima sullo stesso bersaglio fa il 30% del danno: 6 cristalli valgono 2,5 esplosioni, non 6.", "I gradi di W aumentano il danno delle detonazioni.", "Acciaio e Levitazione ignorano il contatto, ma non le detonazioni.", "Scacciabruma e Colpo di Scopa tolgono i cristalli senza farli detonare: non seminarli tutti insieme."],
@@ -369,6 +386,17 @@
     "minccino:cinccino_scivolata": "Pelo Oleoso che attraversa i nemici e applica a ognuno, una volta, gli effetti on-hit degli oggetti (efficacia 50%).",
     "minccino:cinccino_codafrenetica": "Per 6 secondi +25% di velocita' d'attacco e ogni attacco base colpisce una seconda volta, con il 40% del danno ed efficacia on-hit del 50%.",
     "minccino:cinccino_grandipulizie": "Rotea la coda per 2 secondi muovendosi al 70% della velocita': 5 colpi a ogni nemico entro 3 tile, con efficacia on-hit del 25%. Nel frattempo non attacca e non usa altre mosse; se viene immobilizzato si interrompe.",
+    "dondozo:dondozo_surf": "Onda larga 4 tile che avanza di 6 e attraversa i muri: danneggia i nemici e li spinge di 3 tile verso il lato piu' vicino. Dondozo resta fermo. Gli alleati toccati hanno +20% di velocita' per 2 secondi. I mostri epici non si spostano.",
+    "dondozo:dondozo_inzuppata": "Come Surf, e i Pokemon nemici colpiti diventano di tipo Acqua per 4 secondi.",
+    "dondozo:dondozo_risacca": "Come Surf, ma dopo 1 secondo l'onda torna indietro e trascina i nemici di 3 tile verso Dondozo. Il ritorno non fa danno.",
+    "dondozo:dondozo_orderup": "Colpo ravvicinato: +40% di danno ai mostri epici, ma il bonus non li porta mai sotto il 15% della vita. Con Tatsugiri in bocca da' +15% per 4 secondi alla statistica della sua forma: Attacco (Arricciato o prima del livello 4), Difesa e Dif. Sp. (Afflosciato), velocita' (Teso).",
+    "dondozo:dondozo_porzionedoppia": "Come Order Up, ma colpisce tutti i nemici in un arco davanti a se' e fa +25% di danno.",
+    "dondozo:dondozo_serviziolento": "Come Order Up, ma il bonus dura 7 secondi e cura il 6% della vita massima. Serve Tatsugiri in bocca.",
+    "dondozo:dondozo_comanda": "Sputa Tatsugiri entro 7 tile: danno e rallentamento del 25% dove atterra. Resta entro 4 tile da quel punto e attacca a distanza il campo, il minion o il Pokemon nemico piu' vicino, mai i mostri epici. Riattivandola torna in bocca da qualsiasi distanza dopo 1,5 secondi, 3 se sta subendo danni.",
+    "dondozo:dondozo_gusciolucido": "Come Comanda, e Tatsugiri esce con uno scudo pari al 40% della sua vita.",
+    "dondozo:dondozo_rientrogustoso": "Come Comanda, e quando Tatsugiri rientra Dondozo si cura dell'8% della vita massima.",
+    "dondozo:dondozo_marea": "Per 6 secondi allaga un'area di 7 tile che segue Dondozo. Conta come fiume; i nemici sono rallentati del 25% e le mosse Acqua degli alleati fanno +20% di danno.",
+    "dondozo:dondozo_maledizione": "Per 8 secondi -40% di velocita', +40% ad Attacco e Difesa, non puo' essere spostato e gli stordimenti durano la meta'.",
     "glimmet:glimmora_scheggia": "Scheggia di cristallo che vola per 8 tile e colpisce il primo nemico. Il primo dei tuoi cristalli che tocca detona: danno Roccia entro 2 tile, e dopo 0,2 secondi detonano anche i tuoi cristalli entro 3 tile.",
     "glimmet:glimmora_gemmoforza": "Come Scheggia, ma attraversa i nemici e fa detonare tutti i tuoi cristalli sul percorso (contano come una sola catena). Danno +20%.",
     "glimmet:glimmora_acidobomba": "Come Scheggia, ma di tipo Veleno: chi viene colpito perde il 20% della Dif. Sp. per 4 secondi. La riduzione vale anche sui Pokemon Acciaio, che pero' non subiscono il danno.",

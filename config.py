@@ -70,6 +70,7 @@ ROSTER = [
     "data/pokemon/trapinch.json",
     "data/pokemon/minccino.json",
     "data/pokemon/glimmet.json",
+    "data/pokemon/dondozo.json",
 ]
 DEFAULT_MAP = "data/maps/map_3v3.json"
 # Mappe selezionabili dalla lobby (nome, percorso).

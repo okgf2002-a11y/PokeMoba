@@ -29,7 +29,7 @@ from __future__ import annotations
 import math
 import struct
 
-PROTO_VERSION = 15      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
+PROTO_VERSION = 16      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
                         # 6: ping e chat rapida di squadra (R_TEAM), resa (ACT_SURRENDER)
                         # 7: custodi della tana alta (neutrali e minion nuovi, Chiave Regi),
                         #    via dallo snapshot lo stato della tana di Arceus
@@ -41,6 +41,8 @@ PROTO_VERSION = 15      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo 
                         # 12: roster 3.4.1 (Chimecho, Kommo-o, Flygon): una 3.4.0 non li conosce
                         # 13: auto-acquisto (ACT_AUTOBUY), acquisti da KO
                         # 14: campi a piu' unita' con la specie nella variante (CAMP_SPECIES)
+                        # 15: verifica della simulazione a fine partita (net/replay.py)
+                        # 16: Dondozo: Tatsugiri tra i minion, scelta della forma (CHOICE_SLOTS)
 
 # --- data channel -------------------------------------------------------------
 CH_STATE = 0
@@ -98,6 +100,9 @@ STATE_CMDS = (CMD_MOVE, CMD_ATTACK, CMD_ATTACKMOVE, CMD_CAST, CMD_STOP, CMD_RECA
               CMD_ATTACKMOVE_CHAMP, CMD_SMITE)
 MAX_CMDS_PER_INPUT = 16      # comandi ridondanti al massimo per pacchetto
 SLOTS_QWER = ["Q", "W", "E", "R"]   # indice di slot mossa 0..3 nei comandi
+# Slot delle SCELTE (ACT_CHOOSE, bitmask delle scelte in sospeso): dopo le mosse, la
+# forma di Tatsugiri (Dondozo, engine/evolution.FORM_SLOT, tre opzioni).
+CHOICE_SLOTS = SLOTS_QWER + ["T"]
 # Nel byte dello slot di CMD_CAST i 6 bit alti portano la pressione del tasto
 # (mosse a carica, Tiro Lungo) a passi di CAST_HOLD_STEP s: il formato non cambia.
 CAST_HOLD_STEP = 0.05
@@ -135,7 +140,8 @@ WARD_CONTROL, WARD_REVEALED, WARD_DISABLED, WARD_HIDDEN = 1, 2, 4, 8
 #   Pokémon: numero di dex (forma attuale)   Torre: tier
 #   Minion: indice in MINION_TYPES           Neutrale: kind | (variante << 4)
 #   (variante = indice del meteo, della forma per gli Unown, della specie per i campi)
-MINION_TYPES = ["melee", "caster", "cannon", "regigigas"]
+MINION_TYPES = ["melee", "caster", "cannon", "regigigas",
+                "tatsugiri_arricciato", "tatsugiri_afflosciato", "tatsugiri_teso"]   # con Dondozo
 WILD_KINDS = ["camp", "meteo", "arceus", "unown", "regigigas"]
 WILD_WEATHERS = ["", "sun", "rain", "wind"]
 CAMP_SPECIES = ["", "slowbro", "magmortar", "carnivine", "tangela", "ariados", "spinarak",

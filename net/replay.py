@@ -127,6 +127,7 @@ def halt(p) -> None:
     p.order_point = None
     p.target_id = None
     p.pending_cast = None
+    p.dozo_drop = True      # Dondozo: Tatsugiri scompare (engine/dondozo.py)
     p.stop()
 
 
@@ -334,7 +335,7 @@ def _own_command_sent(ev: Evidence, cmd, grid) -> bool:
         if isinstance(cmd, C.BuyItemCommand) and f["item_id"] != cmd.item_id:
             continue
         if isinstance(cmd, (C.RankMoveCommand, C.ChooseUpgradeCommand)):
-            if P.SLOTS_QWER[f["slot"]] != cmd.slot:
+            if P.CHOICE_SLOTS[f["slot"]] != cmd.slot:
                 continue
         if isinstance(cmd, C.ChooseUpgradeCommand) and f["index"] != cmd.index:
             continue
