@@ -296,9 +296,37 @@
         "mantossina": {"name": "Mantossina (tutta la linea)", "text": "Quando subisce danno fisico da un Pokemon nemico lascia un cristallo ai piedi di chi l'ha colpita. Ricarica 5 secondi, 3 con Glimmora."},
         "fiorituraminerale": {"name": "Mantossina + Fioritura Minerale (Glimmora)", "text": "Mantossina con ricarica di 3 secondi. Fioritura Minerale: +5% di Difesa e Dif. Sp. per ogni proprio cristallo entro 5 tile, fino a +20%."}
       }
+    },
+    "larvesta": {
+      "summary": "Jungler mago di tipo Coleottero/Fuoco che cresce tenendo il ritmo. Larvesta diventa Volcarona al livello 8. Attacca a distanza e tutto il suo danno e' speciale. Con l'ultimate si trasforma in Slither Wing o Iron Moth per 8 secondi.",
+      "tips": [
+        "Non fermarti: ogni campo ripulito, uccisione o assist aggiunge una Brace e fa ripartire i 40 secondi.",
+        "Prima Scaglie Ardenti, poi Ronzio: il suono fa danno doppio a chi e' dentro la zona che brucia o e' gia' scottato.",
+        "Carbonella e Corpodifuoco scottano: anche senza la zona a terra il Ronzio raddoppia.",
+        "Volo Rovente supera i muri fino a 2 tile: usalo per entrare in lane da dove non ti aspettano.",
+        "Rocciacalda accende subito Slither Wing, Elettroseme accende subito Iron Moth: 12 secondi e +30% alla statistica piu' alta. Vanno bene anche il Sole globale e il Campo Elettrico di Magnezone.",
+        "Morire costa 2 Braci: con 5 Braci non inseguire oltre il necessario."
+      ],
+      "passives": {
+        "braci": {"name": "Braci (tutta la linea)", "text": "+1 Brace per ogni campo neutrale ripulito, uccisione o assist, fino a 5. Ognuna da' +4% di Att. Sp. e +2% di velocita'. Ne perde 1 ogni 40 secondi senza guadagnarne e 2 morendo. Inoltre +25% di danno ai Pokemon neutrali."},
+        "corpodifuoco": {"name": "Braci + Corpodifuoco (Volcarona)", "text": "Chi colpisce Volcarona in corpo a corpo ha il 30% di probabilita' di scottarsi, una volta ogni 6 secondi per nemico. Restano Braci e +25% di danno ai neutrali."},
+        "volcslither": {"name": "Slither Wing (Risveglio Ancestrale)", "text": "Coleottero/Lotta, danno fisico in corpo a corpo: l'Att. Sp. degli oggetti diventa Attacco. Con il Sole, globale o locale, dura 12 secondi e ha +30% di Attacco."},
+        "volcmoth": {"name": "Iron Moth (Protocollo Futuro)", "text": "Fuoco/Veleno, danno speciale, attacchi base a 6 tile. Muovendosi lascia una scia che avvelena. In un campo elettrico dura 12 secondi e ha +30% di Att. Sp."}
+      }
     }
   },
   "moves": {
+    "larvesta:volcarona_scaglieardenti": "Ventaglio di scaglie infuocate di 5 tile: danno subito, e il terreno brucia per 3 secondi facendo danno ogni mezzo secondo. La zona non scotta, ma raddoppia il Ronzio.",
+    "larvesta:volcarona_ondatadibrace": "Come Scaglie Ardenti, ma il ventaglio arriva a 7 tile e la zona dura 2 secondi.",
+    "larvesta:volcarona_nidodifuoco": "Come Scaglie Ardenti, ma la zona dura 5 secondi e tutta la mossa fa +50% di danno ai Pokemon neutrali.",
+    "larvesta:volcarona_ronzio": "Onda sonora di 6 tile. Danno doppio ai nemici scottati o dentro una zona che brucia. Il suono passa le cupole.",
+    "larvesta:volcarona_ecovibrante": "Come Ronzio, e riduce del 20% la Dif. Sp. dei colpiti per 4 secondi.",
+    "larvesta:volcarona_assorbilinfa": "Come Ronzio, e cura del 30% del danno inflitto.",
+    "larvesta:volcarona_volorovente": "Scatto di 4 tile che puo' superare muri spessi fino a 2 tile.",
+    "larvesta:volcarona_eledanza": "Come Volo Rovente, e dopo lo scatto +20% di Att. Sp., Dif. Sp. e velocita' per 4 secondi.",
+    "larvesta:volcarona_sciadicenere": "Come Volo Rovente, ma lascia cenere sul percorso per 3 secondi: chi la attraversa e' rallentato del 30%.",
+    "larvesta:volcarona_risveglioancestrale": "Per 8 secondi diventa Slither Wing (Coleottero/Lotta), fisico e in corpo a corpo. Gli HP restano in percentuale, gradi e Braci restano. Q Tripla Ala: tre colpi, il terzo lancia in aria per 0,5 secondi. W Sanguisuga: cura del 40% del danno. E Balzo Ancestrale: salta su un nemico entro 5 tile. Con il Sole dura 12 secondi e ha +30% di Attacco.",
+    "larvesta:volcarona_protocollofuturo": "Per 8 secondi diventa Iron Moth (Fuoco/Veleno), con attacchi a 6 tile e una scia che avvelena. Gli HP restano in percentuale, gradi e Braci restano. Q Raggio Termico: 9 tile, attraversa i nemici. W Fangonda: esplosione di 2 tile, -30% di Dif. Sp. per 3 secondi. E Propulsori: 2 scatti di 3 tile. In un campo elettrico dura 12 secondi e ha +30% di Att. Sp.",
     "charcadet:armorcannon": "Armarouge si ferma per mezzo secondo a caricare, poi spara una grossa palla di fuoco a lunghissima gittata che esplode sul primo nemico colpito. Il prezzo è l'esposizione: dopo il tiro Difesa e Dif. Sp. di Armarouge calano del 20% per 4 secondi.",
     "charcadet:bitterblade": "Fendente spettrale a ventaglio davanti a Ceruledge. Colpisce tutti i nemici nel cono e lo cura della metà del danno inflitto: più nemici prende, più si cura.",
     "charcadet:calmmind": "Charcadet si concentra: per 5 secondi Att. Sp. e Dif. Sp. aumentano del 15%.",

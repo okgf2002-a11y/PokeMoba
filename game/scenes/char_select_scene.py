@@ -46,6 +46,7 @@ LANES = {
     "Glimmet": ("mid",),
     "Dondozo": ("giungla",),
     "Mareanie": ("support",),
+    "Larvesta": ("giungla",),
     "Snivy": ("top", "mid"),
     "Charcadet": ("top", "mid", "bottom"),
     "Rookidee": ("top", "support"),

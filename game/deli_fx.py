@@ -621,9 +621,9 @@ def draw_drop(surface, camera, d, now):
 # --- sulle unità ---------------------------------------------------------------------------
 
 def draw_unit_overlay(surface, u, gx, gy, now, ts):
-    """Ferrosacco con Propulsione Quark: scintille gialle che salgono."""
-    if not getattr(u, "quark_active", False):
-        return
+    """Ferrosacco e Iron Moth accesi da un campo elettrico: scintille gialle che salgono."""
+    if not getattr(u, "quark_active", False) or getattr(u, "dex", 0) == 988:
+        return   # Slither Wing si accende col Sole: volc_fx
     r = int(getattr(u, "radius", 0.5) * ts)
     for k in range(4):
         ph = (now * 1.6 + k / 4) % 1.0

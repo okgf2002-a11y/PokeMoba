@@ -25,7 +25,7 @@ class TestItems(unittest.TestCase):
         # 3 consumabili; intermedi + Bici Corsa/Cross; completi + 11.
         self.assertEqual(len(self.cat.base_ids), 17)   # + Lume Rivelatore, Pietratuono, Chimechite
         self.assertEqual(len(self.cat.intermediate_ids), 16)   # + Metalcoperta, Augite Nera
-        self.assertEqual(len(self.cat.completed_ids), 47)
+        self.assertEqual(len(self.cat.completed_ids), 48)
         for it in self.cat.items.values():
             self.assertTrue(it.icon, it.id)
             for c in it.build_from:

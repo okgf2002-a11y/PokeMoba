@@ -26,7 +26,7 @@ LINE_SNAPSHOT = {
     "Duraludon": 17, "Hatenna": 18, "Magnemite": 19, "Swinub": 20, "Venonat": 21,
     "Remoraid": 22, "Flabébé": 23, "Scyther": 24, "Litten": 25, "Delibird": 26,
     "Pichu": 27, "Chingling": 28, "Jangmo-o": 29, "Trapinch": 30, "Minccino": 31,
-    "Glimmet": 32, "Dondozo": 33, "Mareanie": 34,
+    "Glimmet": 32, "Dondozo": 33, "Mareanie": 34, "Larvesta": 35,
 }
 FORM_SNAPSHOT = [
     "Charmander", "Charmeleon", "Charizard", "Gastly", "Haunter", "Gengar", "Totodile",
@@ -43,7 +43,7 @@ FORM_SNAPSHOT = [
     "Delibird", "Ferrosacco", "Pichu", "Pikachu", "Raichu", "Raichu di Alola",
     "Chingling", "Chimecho", "Mega Chimecho", "Jangmo-o", "Hakamo-o", "Kommo-o",
     "Trapinch", "Vibrava", "Flygon", "Minccino", "Cinccino", "Glimmet", "Glimmora",
-    "Dondozo", "Mareanie", "Toxapex",
+    "Dondozo", "Mareanie", "Toxapex", "Larvesta", "Volcarona", "Slither Wing", "Iron Moth",
 ]   # indice = posizione + 1
 
 
@@ -58,6 +58,7 @@ def _forms(data):
     out = [(int(st["dex"]), st["name"]) for st in data["evolutions"]]
     if "ferro" in data:
         out.append((int(data["ferro"].get("dex", 991)), data["ferro"].get("name", "Ferrosacco")))
+    out += [(int(f["dex"]), f["name"]) for f in data.get("forms", {}).values()]
     if data["name"] == "Nincada":
         out.append((T.SHEDINJA_DEX, "Shedinja"))
     return out
@@ -112,7 +113,6 @@ class TestUniqueness(unittest.TestCase):
 
     def test_room_for_new_pokemon(self):
         self.assertGreaterEqual(T.LINE_VOCAB - 1 - len(T.LINES), 30)
-        # Con Toxapex restano 30 posti: alla prossima forma va raddoppiato FORM_DIM.
         self.assertGreaterEqual(T.FORM_VOCAB - 1 - len(T.FORMS), 30)
 
 

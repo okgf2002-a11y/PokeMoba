@@ -40,6 +40,7 @@ import math
 from .entities import Minion, Pokemon, Structure, Wild
 from .grid import TILE_JUNGLE_WALL, TILE_PILLAR, TILE_WALL
 from .moves import Move
+from .paradox import ELECTRIC_TAG
 from .vec import Vec2
 
 MAG_ID = "magnetismo"
@@ -502,6 +503,7 @@ class MagnezoneMixin:
         dur = float(eff.get("duration", 6.0))
         self.mag_fields.append({"c": Vec2(c.x, c.y), "radius": mv.radius,
                                 "sign": sign_of(p.cast_hold), "team": p.team,
+                                "tag": ELECTRIC_TAG,   # accende i paradossi del futuro
                                 "caster_id": p.id, "start": self.time,
                                 "end": self.time + dur, "next": self.time,
                                 "range_bonus": float(eff.get("range_bonus", 1.5))})

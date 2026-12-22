@@ -17,7 +17,7 @@ import pygame
 from engine.eevee import eevee_candidates, eevee_forms
 
 from . import (arch_fx, chime_fx, cinc_fx, deli_fx, dozo_fx, eevee_fx, flor_fx, glim_fx, hatt_fx, incin_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, moth_fx, octi_fx, pika_fx, scy_fx, sneasel_fx,
-               swine_fx, tox_fx, ursa_fx)
+               swine_fx, tox_fx, ursa_fx, volc_fx)
 
 
 @dataclass
@@ -210,6 +210,10 @@ def draw_passive(surface, font, p, bx, y0, bh, ctx) -> None:
     # Linea Mareanie: Spine Tossiche e Spietatezza.
     if p.passive_id in tox_fx.PASSIVE_NAMES:
         tox_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
+
+    # Linea Larvesta: Braci (5 tacche) e secondi delle forme paradosso.
+    if p.passive_id in volc_fx.PASSIVE_NAMES:
+        volc_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
 
     # Linea Teddiursa: Miele (vasetti) e, da Ursaring, Dentistretti.
     if p.passive_id in ("miele", "dentistretti"):

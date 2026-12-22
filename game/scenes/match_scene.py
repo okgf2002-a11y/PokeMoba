@@ -14,7 +14,7 @@ from pathlib import Path
 import pygame
 
 import config
-from engine import skills
+from engine import paradox, skills
 from engine.content import load_map, load_pokemon_def
 from engine.match import Match
 from engine.vec import Vec2
@@ -32,7 +32,7 @@ from ..fx import FXSystem
 from ..ingame_menu import MatchMenuMixin
 from ..input_controller import InputController
 from ..minimap import Minimap
-from .. import anim_tuning, arch_fx, dozo_fx, eevee_fx, hatt_fx, mag_fx, moth_fx, pika_fx, scy_fx, spirit_fx, swine_fx
+from .. import anim_tuning, arch_fx, dozo_fx, eevee_fx, hatt_fx, mag_fx, moth_fx, pika_fx, scy_fx, spirit_fx, swine_fx, volc_fx
 from ..particles import ParticleSystem
 from ..weather_fx import WeatherFx
 from ..renderer import Renderer
@@ -170,11 +170,9 @@ class MatchScene(MatchMenuMixin):
         for e in pdef.evolutions:
             if e.get("dex") is not None and e.get("sprite_dir"):
                 self._dex_sprite.setdefault(int(e["dex"]), e["sprite_dir"])
-        if pdef.passive == "paccoinarrivo":   # Delibird: forma Ferrosacco della R
-            from engine.delibird import ferro_data
-            fd = ferro_data()
-            self._dex_sprite.setdefault(int(fd.get("dex", 991)),
-                                        fd.get("sprite_dir", "assets/pokemon/0991"))
+        for dex, (line, *_) in paradox.FORMS.items():   # forme paradosso della R
+            if pdef.dex == paradox.LINE_DEX[line]:
+                self._dex_sprite.setdefault(dex, paradox.form_data(dex).get("sprite_dir"))
         if pdef.passive == "levitazione":   # Chingling: forma Mega Chimecho della R
             from engine.chimecho import mega_data
             md = mega_data()
@@ -855,6 +853,7 @@ class MatchScene(MatchMenuMixin):
             self.shop.draw(surface, font, self.match.item_catalog, p.gold, p.items,
                            p.rec_items or self.pdef.role, near_base, p.item_cd, self.match.time,
                            evo=scy_fx.evo_hint(p),   # Scyther: oggetti evolutivi in evidenza
+                           hints=volc_fx.shop_hints(p),   # Volcarona: Passato / Futuro
                            trinket=p.trinket, dead=not p.alive, auto_buy=p.auto_buy)
         # Tabellone: TAB tenuto premuto (se non si sta mirando: li' TAB cambia polarita').
         if pygame.key.get_pressed()[keybinds.key("score")] and not self.input.aiming_slot:

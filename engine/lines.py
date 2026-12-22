@@ -61,6 +61,7 @@ from .spiritomb import SpiritombMixin
 from .toxapex import ToxapexMixin
 from .ursaring import UrsaringMixin
 from .venomoth import VenomothMixin
+from .volcarona import VolcaronaMixin
 
 # L'ORDINE conta: è quello in cui si chiamano init/update/precheck/cast/bot_cast.
 LINE_MIXINS: tuple = (
@@ -69,7 +70,7 @@ LINE_MIXINS: tuple = (
     MagnezoneMixin, MamoswineMixin, VenomothMixin, OctilleryMixin, FlorgesMixin,
     ScizorMixin, IncineroarMixin, DelibirdMixin, PikachuMixin, ChimechoMixin,
     KommooMixin, FlygonMixin, CinccinoMixin, GlimmoraMixin,
-    DondozoMixin, ToxapexMixin,
+    DondozoMixin, ToxapexMixin, VolcaronaMixin,
 )
 
 HOOK_KINDS = ("init", "update", "precheck", "cast", "bot_cast", "speed_mult")

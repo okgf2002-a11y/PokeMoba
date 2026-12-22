@@ -18,7 +18,7 @@ Hook chiamati dal Match:
   _item_buy_ok           regole d'acquisto (gruppi, copie, Pietrastante)
   _item_dmg_mult         ogni danno (Mielino, Occhialineri, Elettropalla)
   _item_on_takedown      uccisioni e assist (Occhialineri, Monetamuleto)
-  _item_on_ult           lancio dell'ultimate (Rocciaumida, Rocciacalda)
+  _item_on_ult           lancio dell'ultimate (Rocciaumida, Rocciacalda, Elettroseme)
   _item_on_wild_kill     neutrale sconfitto (Mielino)
 """
 from __future__ import annotations
@@ -28,6 +28,7 @@ from engine import rng as random
 from .basic_attack import is_melee
 from .entities import Minion, Pokemon, Structure, Wild
 from .moves import Move
+from .paradox import ELECTRIC_TAG
 from .vec import Vec2
 
 CHOICE_IDS = ("choice_band", "choice_specs", "choice_scarf")
@@ -154,10 +155,13 @@ DAMP_RAIN_DUR = 1.5        # Rocciaumida: le aree di pioggia del possessore +50%
 SUN_FIRE = 1.30            # sole locale: mosse Fuoco +30%...
 SUN_WATER = 0.70           # ...mosse Acqua -30%
 HEAT_FIRE = 1.10           # Rocciacalda: mosse Fuoco del possessore +10%
+FIELD_ELEC = 1.30          # campo elettrico locale: mosse Elettro lanciate da dentro +30%
+SEED_ELEC = 1.10           # Elettroseme: mosse Elettro del possessore +10%
 # Forme di mossa che colpiscono un solo bersaglio (Sabbia Soffice: -20%; le altre -10%).
 SINGLE_TARGET_SHAPES = {"projectile", "dash", "blink", "chain", "curse", "dashback",
                         "deligift", "bolt", "leap", "throwback", "pikabolt", "pikazap",
-                        "kommouppercut", "kommodrain", "kommorush", "flygonbite", "cincslap", "cincseed", "glimshard", "toxspike", "dozoorder"}
+                        "kommouppercut", "kommodrain", "kommorush", "flygonbite", "cincslap", "cincseed", "glimshard", "toxspike", "dozoorder",
+                        "volcleech", "volcleap"}
 
 ITEM_COOLDOWNS = {"weakness_policy": WP_CD, "red_card": REDCARD_CD, "focus_sash": SASH_CD,
                   "mental_herb": MENTAL_CD, "smoke_ball": SMOKE_CD, "eject_button": EJECT_CD,
@@ -290,7 +294,8 @@ class ItemEffectsMixin:
 
     def _item_on_ult(self, p) -> None:
         """Lancio dell'ultimate: area di pioggia (Rocciaumida) o di sole
-        (Rocciacalda) di 4 tile attorno al possessore per 6 s."""
+        (Rocciacalda) o campo elettrico (Elettroseme) di 4 tile attorno al possessore
+        per 6 s. Parte PRIMA della mossa: un paradosso trova già il suo campo."""
         if not p.items:
             return
         items = self._fx_items(p)
@@ -304,6 +309,10 @@ class ItemEffectsMixin:
         if "heat_rock" in items:
             self.sun_zones.append({"c": c, "radius": WEATHER_ROCK_RADIUS, "team": p.team,
                                    "start": self.time, "end": self.time + WEATHER_ROCK_DUR})
+        if "electric_seed" in items:
+            self.elec_zones.append({"c": c, "radius": WEATHER_ROCK_RADIUS, "team": p.team,
+                                    "tag": ELECTRIC_TAG, "start": self.time,
+                                    "end": self.time + WEATHER_ROCK_DUR})
 
     def _rain_dur_mult(self, p) -> float:
         """Rocciaumida: le aree di pioggia create dal possessore durano +50%."""
@@ -320,6 +329,19 @@ class ItemEffectsMixin:
                 m *= SUN_FIRE if mv.type == "Fire" else SUN_WATER
                 break
         return m
+
+    # Campo elettrico LOCALE (Elettroseme). Quello di Magnezone (mag_fields) ha la
+    # stessa etichetta, che accende i paradossi, ma non questi due effetti.
+    def _elec_mult(self, caster, mv) -> float:
+        if mv.type != "Electric" or not self.elec_zones:
+            return 1.0
+        return FIELD_ELEC if any(z["c"].dist(caster.pos) <= z["radius"]
+                                 for z in self.elec_zones) else 1.0
+
+    def _elec_awake(self, p) -> bool:
+        """Dentro un campo elettrico locale della propria squadra: immune al sonno."""
+        return any(z["team"] == p.team and z["c"].dist(p.pos) <= z["radius"]
+                   for z in self.elec_zones)
 
     def _item_aa_cd_mult(self, u) -> float:
         """Gelomai: chi è stato rallentato attacca più piano (cooldown × 1/0.8)."""
@@ -387,12 +409,16 @@ class ItemEffectsMixin:
             m *= EXPERT_MULT
         if mv.type == "Fire" and "heat_rock" in items:
             m *= HEAT_FIRE   # Rocciacalda
+        if mv.type == "Electric" and "electric_seed" in items:
+            m *= SEED_ELEC   # Elettroseme
         if "metronome" in items:
             prev = caster.metro.get(target.id)
             n = 0
+            tick = bool(mv.d.get("tick"))   # danno a ripetizione di una zona: non fa crescere
             if prev and prev[0] == mv.id and self.time - prev[2] <= METRO_WINDOW:
-                n = prev[1] + 1
-            caster.metro[target.id] = (mv.id, n, self.time)
+                n = prev[1] + (0 if tick else 1)
+            if not tick:
+                caster.metro[target.id] = (mv.id, n, self.time)
             if len(caster.metro) > 24:   # dimentica i bersagli vecchi
                 caster.metro = {k: v for k, v in caster.metro.items()
                                 if self.time - v[2] <= METRO_WINDOW}
@@ -767,6 +793,8 @@ class ItemEffectsMixin:
                     q.aura_spdef = AURA_SPDEF
         if self.sun_zones:
             self.sun_zones = [z for z in self.sun_zones if now < z["end"]]
+        if self.elec_zones:
+            self.elec_zones = [z for z in self.elec_zones if now < z["end"]]
         if self.item_clouds:
             keep = []
             for c in self.item_clouds:

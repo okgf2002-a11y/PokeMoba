@@ -610,6 +610,17 @@ class Pokemon(Unit):
     tox_share_until: float = -1.0
     tox_bunker_until: float = -1.0     # Fortino alzato: fermo (o al 50%) fino a qui
     tox_bunker_speed: float = 0.0
+    # Linea Larvesta (engine/volcarona.py).
+    volc_braci: int = 0                # Braci: 0-5
+    volc_braci_until: float = -1.0     #   quando si spegne la prossima
+    volc_burn_cd: dict = field(default_factory=dict)   # Corpodifuoco: id nemico -> pronto da
+    volc_dance_until: float = -1.0     # Eledanza attiva fino a qui
+    volc_dance: tuple = (1.2, 1.2, 1.2)   # Att. Sp., Dif. Sp., velocità
+    volc_spdef_mult: float = 1.0       # ricalcolato a ogni tick
+    volc_form_until: float = -1.0      # Slither Wing / Iron Moth fino a qui
+    volc_saved: object = None          # forma Volcarona salvata intanto
+    volc_trail_at: float = -1.0        # Iron Moth: prossima nube della scia
+    volc_last: object = None           #   posizione al tick prima
     # Dondozo con Tatsugiri (engine/dondozo.py).
     dozo_form: int = 0                 # forma di Tatsugiri: 0 da scegliere, 1 Arricciato, 2 Afflosciato, 3 Teso
     dozo_tatsu: int = 0                # Tatsugiri: 0 in bocca, 1 fuori, 2 sconfitto
@@ -700,8 +711,6 @@ class Pokemon(Unit):
             ap *= self.silver_mult     # Ventargenteo
         if self.quiver_active:
             ap *= self.quiver_spa      # Eledanza: +30% Att. Sp.
-        if self.quark_active and self.quark_stat == "sp_attack":
-            ap *= 1.3                  # Propulsione Quark (Ferrosacco)
         return ap * self.kommo_spa_mult   # Anima Rimbombante
 
     def snatch_mult(self) -> float:
@@ -749,6 +758,7 @@ class Pokemon(Unit):
         if self.quark_active and self.quark_stat == "sp_defense":
             d *= 1.3                    # Propulsione Quark (Ferrosacco)
         d *= self.evio_mult             # Evolcondensa
+        d *= self.volc_spdef_mult       # Eledanza di Volcarona: +20% Dif. Sp.
         return max(0.0, d * self.scy_spdef_mult   # campo di schegge (Kleavor)
                    * self.kommo_spdef_mult   # Codice del Guerriero (Duello), Anima Rimbombante
                    * (1.0 + 0.05 * self.glim_bloom)    # Fioritura Minerale (Glimmora)

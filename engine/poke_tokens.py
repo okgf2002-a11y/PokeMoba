@@ -7,16 +7,16 @@ Due livelli di identita'
 - LINEA (`line_*`): la linea evolutiva scelta in selezione (Charmander, Eevee, ...).
   Chiave = numero del Pokédex nazionale della forma BASE (stadio 0 del JSON).
 - FORMA (`form_*`): la forma attuale in partita (Charmeleon, Jolteon, Politoad...,
-  piu' le forme temporanee Shedinja della passiva Muta e Ferrosacco della R di
-  Delibird). Chiave = numero del Pokédex della forma.
+  piu' le forme temporanee: Shedinja della passiva Muta, Ferrosacco della R di
+  Delibird, Slither Wing e Iron Moth della R di Volcarona). Chiave = numero del Pokédex della forma.
 
 Per ognuno ci sono:
 - un INDICE INTERO fisso (`line_id`, `form_id`): per gli embedding appresi
   (nn.Embedding(LINE_VOCAB, d) / nn.Embedding(FORM_VOCAB, d)). 0 = UNKNOWN,
   riservato a "nessuno / sconosciuto" (slot vuoto, Pokémon non registrato).
 - un VETTORE fisso (`line_vec`, `form_vec`): riga di una matrice di Hadamard
-  (Sylvester) di ordine LINE_DIM=128 / FORM_DIM=128, scalata a norma 1
-  (componenti ±1/sqrt(128)). Righe diverse di una
+  (Sylvester) di ordine LINE_DIM=128 / FORM_DIM=256, scalata a norma 1
+  (componenti ±1/sqrt(dimensione)). Righe diverse di una
   Hadamard sono ESATTAMENTE ortogonali: similarita' coseno 0 tra ogni coppia,
   distanza euclidea sqrt(2) ~ 1,414 tra ogni coppia (il massimo possibile per
   vettori unitari non opposti). Il vettore dipende solo dall'indice fisso.
@@ -27,9 +27,10 @@ Gli indici sono scritti A MANO nelle tabelle LINES e FORMS qui sotto, non deriva
 dall'ordine di config.ROSTER ne' dal caricamento dei JSON. Regole:
   * mai cambiare o riusare un indice gia' assegnato (un modello addestrato lo
     interpreterebbe come un altro Pokémon);
-  * un Pokémon nuovo prende il PRIMO INDICE LIBERO IN CODA (linee e forme
-    fino a 127; LINE_DIM e' passato da 64 a 128 con la linea Mareanie: gli indici
-    non cambiano, i vettori si allungano);
+  * un Pokémon nuovo prende il PRIMO INDICE LIBERO IN CODA (linee fino a
+    127, forme fino a 255; LINE_DIM e' passato da 64 a 128 con la linea Mareanie,
+    FORM_DIM da 128 a 256 con la linea Larvesta: gli indici non cambiano, i vettori
+    si allungano);
   * una linea/forma tolta dal roster resta in tabella (il suo indice non torna
     libero).
 tests/test_poke_tokens.py fotografa gli indici attuali e controlla che ogni linea
@@ -115,6 +116,7 @@ LINES: dict[int, tuple[int, str]] = {
     969: (32, "Glimmet"),
     977: (33, "Dondozo"),
     747: (34, "Mareanie"),
+    636: (35, "Larvesta"),
 }
 
 # --- Forme: dex della forma -> (indice fisso, nome, dex della linea) ----------
@@ -217,14 +219,18 @@ FORMS: dict[int, tuple[int, str, int]] = {
     977:  (95, "Dondozo", 977),
     747:  (96, "Mareanie", 747),
     748:  (97, "Toxapex", 747),
+    636:  (98, "Larvesta", 636),
+    637:  (99, "Volcarona", 636),
+    988:  (100, "Slither Wing", 636),  # forme temporanee (R di Volcarona)
+    994:  (101, "Iron Moth", 636),
 }
 
 SHEDINJA_DEX = 292                    # p.form == "shedinja" non cambia p.dex
 
 LINE_DIM = 128                        # ordine Hadamard: 127 linee + UNKNOWN
-FORM_DIM = 128                        # ordine Hadamard: 127 forme + UNKNOWN
+FORM_DIM = 256                        # ordine Hadamard: 255 forme + UNKNOWN
 LINE_VOCAB = LINE_DIM                 # taglia dell'embedding (indici 0..127)
-FORM_VOCAB = FORM_DIM                 # indici 0..127
+FORM_VOCAB = FORM_DIM                 # indici 0..255
 
 LINE_NAME = {UNKNOWN: "?", **{i: n for i, n in LINES.values()}}
 FORM_NAME = {UNKNOWN: "?", **{i: n for i, n, _ in FORMS.values()}}

@@ -176,12 +176,17 @@ class ToxapexMixin:
 
     def _tox_on_move(self, caster, target, mv) -> None:
         """Spine Tossiche contro le mosse: fisiche, da vicino, non proiettili."""
-        from .mienshao import PROJ_SHAPES
-        if not is_tox_line(target) or mv.category != "physical" or mv.shape in PROJ_SHAPES:
-            return
-        gap = caster.pos.dist(target.pos) - target.radius - getattr(caster, "radius", 0.0)
-        if gap <= MELEE_REACH:
+        if is_tox_line(target) and self._is_contact_move(caster, target, mv):
             self._tox_on_contact(caster, target)
+
+    @staticmethod
+    def _is_contact_move(caster, target, mv) -> bool:
+        """Mossa fisica "in corpo a corpo": da vicino e non un proiettile."""
+        from .mienshao import PROJ_SHAPES
+        if mv.category != "physical" or mv.shape in PROJ_SHAPES:
+            return False
+        gap = caster.pos.dist(target.pos) - target.radius - getattr(caster, "radius", 0.0)
+        return gap <= MELEE_REACH
 
     def _tox_crit_bonus(self, u, tgt) -> float:
         """Spietatezza: +15% agli attacchi base degli alleati di Toxapex vicini."""

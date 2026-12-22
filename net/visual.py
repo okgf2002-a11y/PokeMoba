@@ -36,6 +36,7 @@ SLOTS = ["Q", "W", "E", "R"]
 LISTS = {
     "projectiles": ("pos", "team"), "avalanches": ("pos", "team"),
     "item_clouds": ("center", "team"), "sun_zones": ("c", "team"),
+    "elec_zones": ("c", "team"),
     "unown_allies": ("pos", "team"), "regi_keys": ("pos", "team"),   # tana alta
     **{name: (pk, "team") for name, pk in net_table("lists").items()},
 }

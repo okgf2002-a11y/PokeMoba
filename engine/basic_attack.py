@@ -283,6 +283,7 @@ class BasicAttackMixin:
             self._glim_on_physical(u, tgt)   # Mantossina (linea Glimmet)
         if snap["melee"]:
             self._tox_on_contact(u, tgt)     # Spine Tossiche (linea Mareanie)
+            self._volc_on_contact(u, tgt)    # Corpodifuoco (Volcarona)
         if not u.alive:
             return   # il proiettile colpisce lo stesso, ma niente effetti su chi è caduto
         self._vamp(u, dmg, physical=True)

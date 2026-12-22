@@ -107,6 +107,8 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 573 | Cinccino | baronessfaron, Emmuffin |
 | 619 | Mienfoo | JFain |
 | 620 | Mienshao | baronessfaron |
+| 636 | Larvesta | baronessfaron |
+| 637 | Volcarona | powercristal, Emmuffin, pi3.14, Soulja |
 | 669 | Flabebe | baronessfaron |
 | 670 | Floette | baronessfaron |
 | 671 | Florges | baronessfaron |
@@ -143,7 +145,9 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 978 | Tatsugiri Arricciato | Emmuffin |
 | 978 | Tatsugiri Afflosciato | Noo, baronessfaron |
 | 978 | Tatsugiri Teso | Noo, Emmuffin |
+| 988 | Slither Wing | Soulja, baronessfaron |
 | 991 | Iron_Bundle | JFain |
+| 994 | Iron Moth | pi3.14, Soulja |
 | 26 | Raichu di Alola | baronessfaron |
 | 1018 | Archaludon | Soulja |
 

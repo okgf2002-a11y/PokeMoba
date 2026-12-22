@@ -14,9 +14,9 @@ Passive:
     50% entro 2 tile, regalo = cura); le probabilità vengono dalla Q scelta
     (effects.odds). L'HUD mostra i 2 pacchi dopo quello pronto.
   - Propulsione Quark (Ferrosacco, forma della R Paradosso Futuro): dentro un
-    Campo Elettrico (mag_fields) o dopo aver subito una mossa Elettro la forma
-    dura 12 s da quel momento e la statistica più alta sale del 30% (una volta
-    per forma).
+    "campo_elettrico" (regole comuni in engine/paradox.py) o dopo aver subito una
+    mossa Elettro la forma dura 12 s da quel momento e la statistica più alta sale
+    del 30% (una volta per forma).
 
 Il pacco si ferma sulla PRIMA unità che incontra, alleata o nemica (mai chi
 lo lancia). Su un nemico i pacchi di danno colpiscono e il regalo cura
@@ -25,14 +25,13 @@ fare nulla (niente fuoco amico): è il rischio del pacco a sorpresa.
 """
 from __future__ import annotations
 
-import json
 import math
 from engine import rng as random
 
+from . import paradox
 from .flygon import flygon_levitates
 from .entities import Minion, Pokemon, Structure, Wild
-from .moves import Move, build_moveset
-from .stats import Stats
+from .moves import Move
 from .vec import Vec2
 
 PACK_ID = "paccoinarrivo"
@@ -43,25 +42,12 @@ KINDS = ("s", "m", "l", "g")          # piccolo, medio, grande, regalo
 KIND_MULT = {"s": 1.0, "m": 2.0, "l": 3.0, "g": 0.0}
 QUEUE_LEN = 3                         # pronto + i 2 mostrati nell'HUD
 DELI_AA_MULT = 0.95                   # penalità da tiratore (come Venomoth)
-QUARK_MULT = 1.3
-QUARK_STATS = ("attack", "defense", "sp_attack", "sp_defense", "speed")
-
-_FERRO_CACHE: dict = {}
+FERRO_DEX = 991
 
 
 def ferro_data() -> dict:
-    """Blocco "ferro" di data/pokemon/delibird.json (il caricatore del roster
-    scarta le chiavi che non conosce, quindi lo si legge qui, una volta)."""
-    if "d" not in _FERRO_CACHE:
-        import os
-        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                            "data", "pokemon", "delibird.json")
-        try:
-            with open(path, encoding="utf-8") as f:
-                _FERRO_CACHE["d"] = json.load(f).get("ferro", {})
-        except OSError:
-            _FERRO_CACHE["d"] = {}
-    return _FERRO_CACHE["d"]
+    """Blocco "ferro" di data/pokemon/delibird.json."""
+    return paradox.form_data(FERRO_DEX)
 
 
 def is_deli(p) -> bool:
@@ -124,9 +110,7 @@ class DelibirdMixin:
         return 0.0
 
     def _deli_speed_mult(self, p) -> float:
-        if p.quark_active and p.quark_stat == "speed":
-            return QUARK_MULT
-        return 1.0
+        return paradox.boost_mult(p, "speed")
 
     # --- coda dei pacchi -----------------------------------------------------------
     def _deli_odds(self, p) -> list:
@@ -173,14 +157,8 @@ class DelibirdMixin:
             self._deli_quark(target)
 
     def _deli_quark(self, p) -> None:
-        if p.quark_active or not is_ferro(p) or not p.alive:
+        if not is_ferro(p) or not paradox.boost(self, p):
             return
-        fd = ferro_data()
-        dur = float(fd.get("quark_duration", 12.0))
-        bs = p.base_stats
-        p.quark_stat = max(QUARK_STATS, key=lambda k: getattr(bs, k, 0.0))
-        p.quark_active = True
-        p.quark_until = self.time + dur
         p.ferro_until = max(p.ferro_until, p.quark_until)
         self.fx_events.append({"kind": "buff", "c": (p.pos.x, p.pos.y), "radius": 1.2,
                                "mtype": "Electric", "fx": "ferroquark", "src": p.id})
@@ -445,59 +423,24 @@ class DelibirdMixin:
         self._deli_to_ferro(p, float(mv.effects.get("duration", 8.0)))
         self.fx_events.append({"kind": "buff", "c": (origin.x, origin.y), "radius": 1.4,
                                "mtype": "Water", "fx": "deliparadox", "src": p.id})
+        if paradox.in_electric_field(self, p.pos):   # Elettroseme: il campo c'è già
+            self._deli_quark(p)
 
     def _deli_to_ferro(self, p, dur: float) -> None:
         fd = ferro_data()
         if not fd:
             return
-        p.deli_saved = {
-            "name": p.name, "dex": p.dex, "types": list(p.types),
-            "base_stats": p.base_stats, "passive": p.passive_id,
-            "attack_fx": p.attack_fx, "radius": p.radius,
-            "slots": {s: p.moveset.get(s) for s in ("Q", "E")}, "t": self.time,
-        }
-        p.name = fd.get("name", "Ferrosacco")
-        p.dex = int(fd.get("dex", 991))
-        p.types = list(fd.get("types", ["Water", "Ice"]))
-        p.base_stats = Stats.from_dict(fd["base_stats"])
-        p.passive_id = fd.get("passive", QUARK_ID)
-        p.attack_fx = fd.get("attack_fx", p.attack_fx)
-        p.radius = float(fd.get("radius", p.radius))
-        new = build_moveset({s: {"base": d} for s, d in fd.get("moves", {}).items()})
-        for s, ms in new.items():
-            old = p.moveset.get(s)
-            if old is not None:
-                ms.rank = max(1, old.rank)
-                ms.unlocked = old.unlocked
-            p.moveset[s] = ms
+        p.deli_saved = paradox.enter_form(self, p, fd)
         p.ferro_until = self.time + dur
-        p.quark_active = False
-        p.quark_stat = ""
-        self._recompute_stats(p, preserve_ratio=True)
 
     def _deli_from_ferro(self, p) -> None:
         sv = p.deli_saved
         p.deli_saved = None
-        p.quark_active = False
-        p.quark_stat = ""
         p.ferro_until = -1.0
         if not sv:
+            paradox.clear_boost(p)
             return
-        p.name, p.dex, p.types = sv["name"], sv["dex"], list(sv["types"])
-        p.base_stats = sv["base_stats"]
-        p.passive_id = sv["passive"]
-        p.attack_fx = sv["attack_fx"]
-        p.radius = sv["radius"]
-        el = self.time - sv["t"]
-        for s, old in sv["slots"].items():
-            if old is None:
-                continue
-            cur = p.moveset.get(s)
-            if cur is not None:
-                old.rank = max(old.rank, min(cur.rank, old.max_rank))
-            old.cooldown_remaining = max(0.0, old.cooldown_remaining - el)
-            p.moveset[s] = old
-        self._recompute_stats(p, preserve_ratio=True)
+        paradox.leave_form(self, p, sv)
         self.fx_events.append({"kind": "buff", "c": (p.pos.x, p.pos.y), "radius": 1.2,
                                "mtype": "Ice", "fx": "deliparadoxend", "src": p.id})
 
@@ -522,11 +465,8 @@ class DelibirdMixin:
             if not p.alive or p.ferro_until <= now:
                 self._deli_from_ferro(p)
                 continue
-            if not p.quark_active:
-                for f in getattr(self, "mag_fields", ()):
-                    if f["c"].dist(p.pos) <= f["radius"]:
-                        self._deli_quark(p)
-                        break
+            if not p.quark_active and paradox.in_electric_field(self, p.pos):
+                self._deli_quark(p)
 
     # --- bot --------------------------------------------------------------------------------------
     def _bot_deli_cast(self, p, target) -> bool:

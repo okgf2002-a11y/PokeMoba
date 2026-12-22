@@ -43,6 +43,7 @@ from .dondozo import is_dozo, is_tatsu, tatsu_data
 from .seals import SealsMixin
 from .flygon import flygon_levitates
 from .glimmora import GLIM_PASSIVES
+from .volcarona import VOLC_SPECIAL
 from .lines import LINE_MIXINS, bot_cast_names, hook_names
 from .bot_params import DEFAULT_BOT_PARAMS, BotParams
 from .smite import SmiteMixin, smite_damage
@@ -218,6 +219,9 @@ CAST_ANIMS = {"projectile": "Shoot", "bubble": "Shoot",
             "glimgarden": "Charge",
             "toxspike": "Shoot", "toxshelter": "Hop",
             "toxreef": "Charge", "toxtide": "Rotate",
+            "volcfan": "Swing", "volcbuzz": "Shoot", "volcdash": "Hop",
+            "volcparadox": "Charge", "volcwings": "Double", "volcleech": "Attack",
+            "volcleap": "Hop", "volcbeam": "Shoot", "volcsludge": "Rotate",
             "dozosurf": "Swing", "dozoorder": "Attack", "dozoarc": "Swing",
             "dozospit": "Shoot", "dozotide": "Charge", "dozocurse": "Rumble",
             "pikabolt": "Shock", "pikawave": "Shock", "pikathunder": "Charge",
@@ -278,6 +282,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         self.smackdown_zones: list[dict] = []
         self.item_clouds: list[dict] = []   # nubi della Palla Fumo (oggetto attivabile)
         self.sun_zones: list[dict] = []     # aree di sole locale (Rocciacalda)
+        self.elec_zones: list[dict] = []    # campi elettrici locali (Elettroseme)
         for name in hook_names("init"):   # linee con logica propria (engine/lines.py)
             getattr(self, name)()
         self._init_basic_attack()   # attacco base: proiettili a ricerca
@@ -1448,6 +1453,9 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         if attacker.passive_id in GLIM_PASSIVES:
             # Linea Glimmet: schegge di cristallo, danno speciale.
             return self._glim_aa_power(attacker) * self._seal_power(attacker), True
+        if attacker.passive_id in VOLC_SPECIAL:
+            # Linea Larvesta: braci a distanza, danno speciale (Slither Wing: fisico, sotto).
+            return self._volc_aa_power(attacker) * self._seal_power(attacker), True
         power = attacker.eff_attack()
         if attacker.rampage_until > self.time:
             power *= 1.4   # Oltraggio: attacchi base più forti
@@ -1590,6 +1598,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         amount *= self._item_dmg_mult(attacker, target)   # Mielino, Occhialineri, Elettropalla
         amount *= self._sneasel_wild_mult(attacker, target)   # Scalaroccia: +30% ai neutrali
         amount *= self._swine_wild_mult(attacker, target)   # Fiuto: +30% ai neutrali
+        amount *= self._volc_wild_mult(attacker, target)   # linea Larvesta: +25% ai neutrali
         amount *= self._swine_type_mult(target, dmg_type)   # Grassospesso: -50% Fuoco/Ghiaccio
         amount *= self._flor_dmg_mult(attacker)   # fiore Rosso (Giardino): +15%
         amount *= self._item_struct_mult(attacker, target)   # Augite Nera: +20% alle torri
@@ -1759,6 +1768,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                                            in ("meteo", "regigigas", "arceus"))})
         if isinstance(victim, Wild):
             self._honey_on_wild_death(victim, killer)   # Miele: vasetto per campo ripulito
+            self._volc_on_wild_death(victim, killer)    # Braci (Larvesta): +1 per campo ripulito
             self.jungle.on_wild_death(victim, killer, remote=killer if pet else None)
             self._dozo_on_epic_down(victim, killer)   # Gran Boccone
             return
@@ -1788,6 +1798,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             if victim.form == "shedinja":
                 self._exit_shedinja(victim, 0.0)
             self._chime_on_death(victim)   # Mega Chimecho sconfitto: torna Chimecho
+            self._volc_on_death(victim)    # Braci -2, fine della forma paradosso
             if is_dozo(victim):            # Dondozo sconfitto: Tatsugiri scompare con lui
                 self._dozo_drop(victim)
                 victim.dozo_curse_until = victim.dozo_order_until = -1.0
@@ -2031,6 +2042,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         p.evio_mult = (EVIOLITE_MULT if "eviolite" in p.items and not self._is_final_form(p)
                        else 1.0)   # Evolcondensa
         self._octi_convert(p)   # linea Remoraid: Att. Sp. degli oggetti -> Attacco
+        self._volc_convert(p)   # Slither Wing: idem
         d = derive(p.base_stats, p.level, ranged=p.ranged)
         # M (moltiplicatore d'evoluzione, punto 8) si applica a HP, AD, armatura,
         # RM, mana e rigenerazione; NON a MS/AS, gittata, AP e moltiplicatore
@@ -2268,6 +2280,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         for a in assisters:
             a.stat_assists += 1
         self._item_on_takedown(killer if killer_is_champ else None, assisters)   # Occhialineri, Monetamuleto
+        self._volc_on_takedown(killer if killer_is_champ else None, assisters)   # Braci (Larvesta)
 
         fb_assist = config.FIRST_BLOOD_ASSIST if first_blood else 0
         if killer_is_champ:
@@ -2415,7 +2428,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
 
         for target in (p.rec_items or cat.recommended_for(p.role)):
             it = cat.get(target)
-            if it is None or target in p.items:
+            if it is None or target in p.items or self._volc_skip_item(p, target):
                 continue
             if not self._item_buy_ok(p, target):
                 continue   # regola "al massimo uno": passa al consigliato dopo
@@ -2494,7 +2507,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         if mv.onhit > 0.0:   # regola on-hit: tutti i colpi del lancio condividono "_cast"
             mv = Move(mv.slot, mv.max_rank, {**mv.d, "_cast": self._onhit_ctx(mv)})
         if slot == "R":
-            self._item_on_ult(p)   # Rocciaumida / Rocciacalda: pioggia o sole attorno a se'
+            self._item_on_ult(p)   # Rocciaumida / Rocciacalda: meteo attorno a se'
             self._sky_on_ult(p)    # Mega Rayquaza: scatto che attraversa le unità
         origin = Vec2(p.pos.x, p.pos.y)
         tgt = Vec2(tx, ty)
@@ -4207,6 +4220,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                     raw *= self._spa_down_mult(caster)   # Dragobolide: Att. Sp. ridotta
                     raw *= self._pika_spa_mult(caster)   # Elettropalla di Pikachu, Parafulmine
                     raw *= self._glim_spa_mult(caster)   # Raggiometeora: +20% Att. Sp.
+                    raw *= self._volc_spa_mult(caster)   # Braci, Eledanza, Iron Moth
             types = (target.types if isinstance(target, Pokemon)
                      else tatsu_data()["types"] if is_tatsu(target) else None)
             eff = self.types.moba_multiplier(mv.type, types) if types is not None else 1.0
@@ -4255,6 +4269,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             raw *= self._pika_move_mult(caster, target, mv)   # Megavolt sui paralizzati
             raw *= self._chime_move_mult(caster, target, mv)   # Eco (Chimecho): +15%
             raw *= self._sun_mult(caster, mv)   # sole locale (Rocciacalda): Fuoco +30%, Acqua -30%
+            raw *= self._elec_mult(caster, mv)   # campo elettrico locale (Elettroseme): Elettro +30%
+            raw *= self._volc_move_mult(caster, target, mv)   # Ronzio x2, Nido di Fuoco (Volcarona)
             raw *= self._item_move_mult(caster, mv, target, eff)   # Scelta, Metronomo, ...
             crit_bonus = HIGH_CRIT_CHANCE if mv.d.get("high_crit") else 0.0
             crit_bonus += float(mv.d.get("crit_bonus", 0.0))   # Lacerazione: +20%
@@ -4267,6 +4283,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                                      can_crit=bool(mv.d.get("can_crit")),   # Aerasoio
                                      vs_defense=bool(mv.d.get("vs_defense")))   # Psicoshock
             self._deal_damage(caster, target, dmg, dmg_type=mv.type, ignore_shield=guard)
+            self._volc_on_move(caster, target, mv)   # Corpodifuoco (Volcarona)
             if not magic:
                 self._glim_on_physical(caster, target)   # Mantossina (linea Glimmet)
                 self._tox_on_move(caster, target, mv)    # Spine Tossiche (linea Mareanie)
@@ -4518,7 +4535,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         p.root_until = max(p.root_until, self.time + dur)
 
     def _apply_sleep(self, p, dur, delay=0.0):
-        if self._cc_immune(p):
+        if self._cc_immune(p) or self._elec_awake(p):   # campo elettrico alleato: niente sonno
             return
         dur = self._tenacity_dur(p, dur)
         if delay > 0.0:
@@ -4705,7 +4722,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             # Sonno ritardato (Ipnosi): scatta dopo il ritardo.
             arm = p.sleep_arm_at
             if arm >= 0.0 and now >= arm:
-                if not self._cc_immune(p):
+                if not self._cc_immune(p) and not self._elec_awake(p):
                     p.sleep_until = now + p.sleep_arm_dur
                 p.sleep_arm_at = -1.0
             # Veleno: danno nel tempo (attribuito alla sorgente, per le uccisioni).

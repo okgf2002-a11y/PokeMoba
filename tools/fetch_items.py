@@ -65,7 +65,7 @@ ICONS = {
     "iron_plate": "iron-plate", "silver_powder": "silver-powder", "light_ball": "light-ball",
     "soft_sand": "soft-sand", "snowball": "snowball", "rusted_shield": "rusted-shield",
     "amulet_coin": "amulet-coin", "prism_scale": "prism-scale", "damp_rock": "damp-rock",
-    "heat_rock": "heat-rock",
+    "heat_rock": "heat-rock", "electric_seed": "electric-seed",
     # icona originale del progetto (disegnata in game/ward_fx.py): non si scarica
     "control_ward": "control-ward",
     # consumabili / visione (non ancora in items.json)

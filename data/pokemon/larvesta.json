@@ -1,0 +1,154 @@
+{
+  "_comment": "Larvesta -> Volcarona (liv.8). Jungler mago (engine/volcarona.py), Coleottero/Fuoco, statistiche ufficiali (la derivazione le scala). Tutto il danno e' speciale, attacchi base compresi, anche con Larvesta. Passive: Braci (tutta la linea), Corpodifuoco (Volcarona), +25% ai neutrali. R: due forme PARADOSSO di 8 s (blocco 'forms', regole comuni in engine/paradox.py): Slither Wing (fisico, corpo a corpo) si accende col Sole, Iron Moth in un campo elettrico (12 s, +30% alla statistica piu' alta). Q/W/E/R ai livelli standard 5/6/7/8. Mosse con id propri (volcarona_*).",
+  "dex": 636,
+  "name": "Larvesta",
+  "types": ["Bug", "Fire"],
+  "role": "mago",
+  "recommended_items": ["honey", "charcoal", "metronome", "heat_rock", "electric_seed", "magnet"],
+  "color": [232, 110, 48],
+  "radius": 0.36,
+  "base_speed": 3.6,
+  "attack_range": 4.5,
+  "attack_cooldown": 1.0,
+  "ranged": true,
+  "sprite_dir": "assets/pokemon/0636",
+  "passive": "braci",
+  "attack_fx": "volcember",
+
+  "base_stats": {"hp": 55, "attack": 85, "defense": 55, "sp_attack": 50, "sp_defense": 55, "speed": 60},
+
+  "evolutions": [
+    {"stage": 0, "level": 1, "name": "Larvesta", "dex": 636, "sprite_dir": "assets/pokemon/0636",
+     "types": ["Bug", "Fire"], "passive": "braci", "role": "mago", "color": [232, 110, 48],
+     "attack_fx": "volcember", "attack_range": 4.5, "ranged": true, "radius": 0.36,
+     "base_stats": {"hp": 55, "attack": 85, "defense": 55, "sp_attack": 50, "sp_defense": 55, "speed": 60}},
+
+    {"stage": 1, "level": 8, "name": "Volcarona", "dex": 637, "sprite_dir": "assets/pokemon/0637",
+     "types": ["Bug", "Fire"], "passive": "corpodifuoco", "role": "mago", "color": [226, 74, 40],
+     "attack_fx": "volcember", "attack_range": 5.0, "ranged": true, "radius": 0.5,
+     "base_stats": {"hp": 85, "attack": 60, "defense": 65, "sp_attack": 135, "sp_defense": 105, "speed": 100}}
+  ],
+
+  "forms": {
+    "slither": {
+      "name": "Slither Wing", "dex": 988, "sprite_dir": "assets/pokemon/0988",
+      "types": ["Bug", "Fighting"], "passive": "volcslither", "attack_fx": "volcslam",
+      "attack_range": 1.8, "ranged": false, "radius": 0.52,
+      "base_stats": {"hp": 85, "attack": 135, "defense": 79, "sp_attack": 85, "sp_defense": 105, "speed": 81},
+      "moves": {
+        "Q": {"id": "volcarona_slither_triplaala", "name": "Tripla Ala", "type": "Bug", "category": "physical",
+              "shape": "volcwings", "fx": "", "target": "direction",
+              "power": [30, 48, 66, 84], "ratio": 0.4,
+              "cooldown": [6, 5.5, 5, 4.5], "range": 2.8, "angle": 60,
+              "effects": {"hits": 3, "lift": 0.5}},
+        "W": {"id": "volcarona_slither_sanguisuga", "name": "Sanguisuga", "type": "Bug", "category": "physical",
+              "shape": "volcleech", "fx": "volcleech", "target": "unit",
+              "power": [70, 110, 150, 190], "ratio": 0.8,
+              "cooldown": [8, 7.5, 7, 6.5], "range": 2.2,
+              "effects": {"heal_self_ratio": 0.4}},
+        "E": {"id": "volcarona_slither_balzo", "name": "Balzo Ancestrale", "type": "Fighting", "category": "physical",
+              "shape": "volcleap", "fx": "volcleap", "target": "unit",
+              "power": [60, 95, 130, 165], "ratio": 0.7,
+              "cooldown": [9, 8.5, 8, 7.5], "range": 5.0}
+      }
+    },
+    "moth": {
+      "name": "Iron Moth", "dex": 994, "sprite_dir": "assets/pokemon/0994",
+      "types": ["Fire", "Poison"], "passive": "volcmoth", "attack_fx": "volcplasma",
+      "attack_range": 6.0, "ranged": true, "radius": 0.5,
+      "base_stats": {"hp": 80, "attack": 70, "defense": 60, "sp_attack": 140, "sp_defense": 110, "speed": 110},
+      "trail": {"radius": 0.7, "duration": 2.5, "poison": 2.0, "dps": 10, "dps_lvl": 1.5, "ratio": 0.05},
+      "moves": {
+        "Q": {"id": "volcarona_moth_raggiotermico", "name": "Raggio Termico", "type": "Fire", "category": "special",
+              "shape": "volcbeam", "fx": "volcbeam", "target": "direction",
+              "power": [75, 115, 155, 195], "ratio": 0.75,
+              "cooldown": [6, 5.5, 5, 4.5], "range": 9.0, "radius": 0.45},
+        "W": {"id": "volcarona_moth_fangonda", "name": "Fangonda", "type": "Poison", "category": "special",
+              "shape": "volcsludge", "fx": "volcsludge", "target": "self",
+              "power": [60, 95, 130, 165], "ratio": 0.6,
+              "cooldown": [8, 7.5, 7, 6.5], "range": 2.0, "radius": 2.0,
+              "effects": {"spdef_debuff": {"mult": 0.7, "duration": 3.0}}},
+        "E": {"id": "volcarona_moth_propulsori", "name": "Propulsori", "type": "Fire", "category": "none",
+              "shape": "volcdash", "fx": "volcthrust", "target": "direction",
+              "power": [0, 0, 0, 0],
+              "cooldown": [0.4, 0.4, 0.4, 0.4], "range": 3.0,
+              "charges": 2, "charge_time": 8, "refund_on_hit": false}
+      }
+    }
+  },
+
+  "moves": {
+    "Q": {
+      "base": {"id": "volcarona_scaglieardenti", "name": "Scaglie Ardenti", "type": "Fire", "category": "special",
+               "shape": "volcfan", "fx": "volcfan", "target": "direction",
+               "power": [45, 70, 95, 120], "ratio": 0.45,
+               "cooldown": [8, 7.5, 7, 6.5], "range": 5.0, "angle": 35,
+               "effects": {"burn_zone": {"duration": 3.0, "power": [8, 12, 16, 20], "ratio": 0.07}}},
+      "upgrades": [
+        {"id": "volcarona_ondatadibrace", "name": "Ondata di Brace", "type": "Fire", "category": "special",
+         "shape": "volcfan", "fx": "volcfan", "target": "direction",
+         "power": [45, 70, 95, 120], "ratio": 0.45,
+         "cooldown": [8, 7.5, 7, 6.5], "range": 7.0, "angle": 35,
+         "effects": {"burn_zone": {"duration": 2.0, "power": [8, 12, 16, 20], "ratio": 0.07}}},
+        {"id": "volcarona_nidodifuoco", "name": "Nido di Fuoco", "type": "Fire", "category": "special",
+         "shape": "volcfan", "fx": "volcfan", "target": "direction",
+         "power": [45, 70, 95, 120], "ratio": 0.45,
+         "cooldown": [8, 7.5, 7, 6.5], "range": 5.0, "angle": 35,
+         "effects": {"wild_mult": 1.5,
+                     "burn_zone": {"duration": 5.0, "power": [8, 12, 16, 20], "ratio": 0.07}}}
+      ]
+    },
+    "W": {
+      "base": {"id": "volcarona_ronzio", "name": "Ronzio", "type": "Bug", "category": "special",
+               "shape": "volcbuzz", "fx": "volcbuzz", "target": "direction",
+               "power": [45, 70, 95, 120], "ratio": 0.45,
+               "cooldown": [9, 8.5, 8, 7.5], "range": 6.0, "angle": 28,
+               "effects": {"burn_mult": 2.0}},
+      "upgrades": [
+        {"id": "volcarona_ecovibrante", "name": "Eco Vibrante", "type": "Bug", "category": "special",
+         "shape": "volcbuzz", "fx": "volcbuzz", "target": "direction",
+         "power": [45, 70, 95, 120], "ratio": 0.45,
+         "cooldown": [9, 8.5, 8, 7.5], "range": 6.0, "angle": 28,
+         "effects": {"burn_mult": 2.0, "spdef_debuff": {"mult": 0.8, "duration": 4.0}}},
+        {"id": "volcarona_assorbilinfa", "name": "Assorbilinfa", "type": "Bug", "category": "special",
+         "shape": "volcbuzz", "fx": "volcsap", "target": "direction",
+         "power": [45, 70, 95, 120], "ratio": 0.45,
+         "cooldown": [9, 8.5, 8, 7.5], "range": 6.0, "angle": 28,
+         "effects": {"burn_mult": 2.0, "heal_self_ratio": 0.3}}
+      ]
+    },
+    "E": {
+      "base": {"id": "volcarona_volorovente", "name": "Volo Rovente", "type": "Fire", "category": "none",
+               "shape": "volcdash", "fx": "volcdash", "target": "direction",
+               "power": [0, 0, 0, 0],
+               "cooldown": [13, 12, 11, 10], "range": 4.0,
+               "effects": {"wall_hop": 2.0}},
+      "upgrades": [
+        {"id": "volcarona_eledanza", "name": "Eledanza", "type": "Bug", "category": "none",
+         "shape": "volcdash", "fx": "volcdash", "target": "direction",
+         "power": [0, 0, 0, 0],
+         "cooldown": [13, 12, 11, 10], "range": 4.0,
+         "effects": {"wall_hop": 2.0, "dance": {"spa": 1.2, "spd": 1.2, "speed": 1.2, "duration": 4.0}}},
+        {"id": "volcarona_sciadicenere", "name": "Scia di Cenere", "type": "Fire", "category": "none",
+         "shape": "volcdash", "fx": "volcdash", "target": "direction",
+         "power": [0, 0, 0, 0],
+         "cooldown": [13, 12, 11, 10], "range": 4.0,
+         "effects": {"wall_hop": 2.0, "ash": {"mult": 0.7, "duration": 3.0, "width": 0.7}}}
+      ]
+    },
+    "R": {
+      "upgrades": [
+        {"id": "volcarona_risveglioancestrale", "name": "Risveglio Ancestrale", "type": "Bug", "category": "none",
+         "shape": "volcparadox", "fx": "volcancient", "target": "self",
+         "power": [0, 0, 0],
+         "cooldown": [90, 80, 70], "range": 0.0,
+         "effects": {"form": 988, "duration": 8.0}},
+        {"id": "volcarona_protocollofuturo", "name": "Protocollo Futuro", "type": "Fire", "category": "none",
+         "shape": "volcparadox", "fx": "volcfuture", "target": "self",
+         "power": [0, 0, 0],
+         "cooldown": [90, 80, 70], "range": 0.0,
+         "effects": {"form": 994, "duration": 8.0}}
+      ]
+    }
+  }
+}

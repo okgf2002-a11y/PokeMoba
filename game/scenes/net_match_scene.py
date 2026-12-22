@@ -10,7 +10,7 @@ from pathlib import Path
 import pygame
 
 import config
-from engine import moves as moves_mod, skills
+from engine import moves as moves_mod, paradox, skills
 from engine.content import load_map, load_pokemon_def
 from engine.entities import Pokemon, Structure, Unit
 from engine.items import ItemCatalog
@@ -21,7 +21,7 @@ from engine.evolution import FORM_SLOT
 from net.protocol import CHOICE_SLOTS
 from net.validation import allowed_map, valid_roster_index
 
-from .. import dozo_fx, hud, mag_fx, pika_fx, scy_fx
+from .. import dozo_fx, hud, mag_fx, pika_fx, scy_fx, volc_fx
 from ..camera import Camera
 from ..fx import type_color
 from .. import keybinds, match_ui, target_pick
@@ -244,6 +244,7 @@ class NetMatchScene(MatchMenuMixin):
             for e in self.pdef.evolutions or ():
                 if e.get("dex") is not None and int(e["dex"]) == dex:
                     reach = e.get("attack_range", reach)
+            reach = paradox.form_data(dex).get("attack_range", reach)
             reach = float(reach) + me.radius
         return me.pos, reach
 
@@ -492,8 +493,9 @@ class NetMatchScene(MatchMenuMixin):
         for e in self.pdef.evolutions or ():
             if e.get("dex") is not None and int(e["dex"]) == dex:
                 return e.get("name") or self.pdef.name, e.get("sprite_dir") or self.pdef.sprite_dir
-        if dex == 991:   # Delibird nella forma Ferrosacco (Paradosso Futuro)
-            return "Ferrosacco", "assets/pokemon/0991"
+        fd = paradox.form_data(dex)   # Ferrosacco, Slither Wing, Iron Moth
+        if fd:
+            return fd["name"], fd["sprite_dir"]
         if dex == 10358:   # Chimecho nella forma Mega Chimecho (Megaevoluzione)
             return "Mega Chimecho", sprite_dir_for_dex(dex)
         return self.pdef.name, self.pdef.sprite_dir
@@ -545,6 +547,7 @@ class NetMatchScene(MatchMenuMixin):
                     ("Abilità", f"x{float(abil):.2f}", "")]
         role, types = self.pdef.role, self.pdef.types
         dex = getattr(me, "dex", None)
+        types = paradox.form_data(dex).get("types", types)
         for e in self.pdef.evolutions or ():   # ruolo e tipi della forma attuale
             if e.get("dex") is not None and int(e["dex"]) == dex:
                 role, types = e.get("role") or role, e.get("types") or types
@@ -558,6 +561,18 @@ class NetMatchScene(MatchMenuMixin):
         le forme con mosse proprie (es. la R di Eevee o Charcadet) restano
         "bloccate" nell'HUD online anche dopo lo sblocco."""
         dex = getattr(self.world.get(self.your_id), "dex", None)
+        # Forme paradosso: le loro mosse finché durano, poi quelle di prima.
+        fd = paradox.form_data(dex)
+        if fd:
+            if getattr(self, "_paradox_dex", None) != dex:
+                self._paradox_dex = dex
+                new = moves_mod.build_moveset({s: {"base": d} for s, d in fd["moves"].items()})
+                self._paradox_kept = {s: self.disp_moveset.get(s) for s in new}
+                self.disp_moveset.update(new)
+            return
+        if getattr(self, "_paradox_dex", None) is not None and dex is not None:
+            self._paradox_dex = None
+            self.disp_moveset.update({s: ms for s, ms in self._paradox_kept.items() if ms})
         for e in self.pdef.evolutions or ():
             if e.get("moves") and e.get("dex") is not None and int(e["dex"]) == dex:
                 if dex != getattr(self, "_moves_dex", None):
@@ -688,6 +703,7 @@ class NetMatchScene(MatchMenuMixin):
                            h.get("items", []), self.pdef.recommended_items or self.pdef.role,
                            near, self._me_vis().get("item_cd", {}), self.world.match_time,
                            evo=scy_fx.evo_hint(self.world.get(self.your_id)),   # Scyther
+                           hints=volc_fx.shop_hints(self.world.get(self.your_id)),   # Volcarona
                            trinket=self._me_vis().get("trinket"),
                            dead=me is None or me.id in getattr(self.world, "dead", ()),
                            auto_buy=keybinds.auto_buy)
