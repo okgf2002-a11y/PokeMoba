@@ -19,6 +19,7 @@ import config
 from engine import movement
 from engine.entities import (Core, Minion, Pillar, Pokemon, Spirit, Structure, Unit, Ward,
                              Wild)
+from engine.primarina import FLY_Z, fly_dest
 from engine.wards import CONTROL_VISION, WARD_DURATION, WARD_VISION
 from engine.high_den import UNOWN_FORMS
 from engine.pathfinding import plan_move
@@ -44,6 +45,7 @@ class MovementModel:
     def __init__(self, grid):
         self.grid = grid
         self._u = Unit()
+        self.fly = False      # Bolla di Scena (linea Popplio): dritti sopra i muri
 
     def plan(self, pos, kind, target):
         if kind == P.CMD_STOP:
@@ -52,7 +54,10 @@ class MovementModel:
             return KEEP              # l'host non interrompe la corsa
         if kind not in (P.CMD_MOVE, P.CMD_ATTACKMOVE) or target is None:
             return None              # attacco/richiamo: lo decide l'host
-        # Stessa pianificazione dell'host (Simulation._apply_move).
+        # Stessa pianificazione dell'host (Simulation._plan).
+        if self.fly:
+            dest = fly_dest(self.grid, pos, target)
+            return (dest,) if dest else ()
         return tuple(plan_move(self.grid, pos, target))
 
     def advance(self, pos, path, speed, dt):
@@ -60,6 +65,7 @@ class MovementModel:
         u.pos = Vec2(pos[0], pos[1])
         u.path = [Vec2(x, y) for (x, y) in path]
         u.speed = speed
+        u.air_z = FLY_Z if self.fly else 0.0
         movement.advance_unit(u, dt, self.grid)
         return (u.pos.x, u.pos.y), tuple((p.x, p.y) for p in u.path), u.facing
 
@@ -106,11 +112,12 @@ class OnlineWorld(NetWorld):
                 self.disconnected.add(eid)
             if isinstance(obj, Ward):
                 bits = e[P.E_EXTRA]
-                obj.kind = "control" if bits & P.WARD_CONTROL else "ward"
+                obj.kind = ("control" if bits & P.WARD_CONTROL else
+                            "bubble" if bits & P.WARD_BUBBLE else "ward")
                 obj.revealed = bool(bits & P.WARD_REVEALED)
                 obj.disabled = bool(bits & P.WARD_DISABLED)
                 obj.hidden = bool(bits & P.WARD_HIDDEN)
-                obj.vision = (0.0 if obj.disabled else
+                obj.vision = (0.0 if obj.disabled or obj.kind == "bubble" else
                               CONTROL_VISION if obj.kind == "control" else WARD_VISION)
             if isinstance(obj, Pokemon):
                 obj.dex = e[P.E_EXTRA]
@@ -228,6 +235,7 @@ class OnlineWorld(NetWorld):
                     dt = min(0.25, max(0.0, self.match_time - d["_t0"]))
                     k = float(d.get("speed", 0.0)) * dt
                     d["pos"] = Vec2(p0.x + dv.x * k, p0.y + dv.y * k)
+        self._sync_flight()
         units = self._vis_units
         for eid, obj in self.entities.items():
             if not isinstance(obj, (Unit, Ward)) or self._applied_for.get(eid) is obj:
@@ -244,6 +252,18 @@ class OnlineWorld(NetWorld):
             self._applied[eid] = tuple(st)
             if isinstance(obj, Ward) and obj.expires_until > 0.0:
                 obj.born = obj.expires_until - WARD_DURATION   # anello del tempo rimasto
+
+    def _sync_flight(self) -> None:
+        """Entrata e uscita dalla Bolla di Scena: la predizione cambia percorso come l'host
+        (dritto in volo, a piedi di nuovo aggirando i muri)."""
+        fly = (self._vis_units.get(self.your_id) or {}).get("prim_stage_until", -1.0) \
+            > self.match_time
+        pr, model = self.pred, getattr(self.pred, "model", None)
+        if model is None or fly == model.fly:
+            return
+        model.fly = fly
+        if pr.path:
+            pr.path = pr.path[-1:] if fly else tuple(plan_move(self.grid, pr.pos, pr.path[-1]))
 
     # --- posizioni da disegnare -----------------------------------------------------------
     def interpolate(self, local_time):
@@ -280,7 +300,10 @@ class OnlineWorld(NetWorld):
         return [e for e in self.entities.values() if isinstance(e, Wild)]
 
     def wards(self):
-        return [e for e in self.entities.values() if isinstance(e, Ward)]
+        return [e for e in self.entities.values() if isinstance(e, Ward) and e.kind != "bubble"]
+
+    def bubbles(self):
+        return [e for e in self.entities.values() if isinstance(e, Ward) and e.kind == "bubble"]
 
     def combatants(self):
         return [e for e in self.entities.values()

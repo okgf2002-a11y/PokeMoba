@@ -32,7 +32,7 @@ from ..fx import FXSystem
 from ..ingame_menu import MatchMenuMixin
 from ..input_controller import InputController
 from ..minimap import Minimap
-from .. import anim_tuning, arch_fx, chime_fx, dozo_fx, eevee_fx, hatt_fx, mag_fx, maw_fx, moth_fx, pika_fx, scy_fx, spirit_fx, swine_fx, volc_fx
+from .. import anim_tuning, arch_fx, chime_fx, dozo_fx, eevee_fx, expl_fx, hatt_fx, mag_fx, maw_fx, moth_fx, pika_fx, scy_fx, spirit_fx, swine_fx, volc_fx
 from ..particles import ParticleSystem
 from ..weather_fx import WeatherFx
 from ..renderer import Renderer
@@ -40,7 +40,7 @@ from ..shop_ui import ShopUI
 from ..sprites.animator import FallbackAnimator, SpriteAnimator, make_death_animator
 from ..sprites.spritesheet import (load_pokemon_animations, make_wild_animator,
                                   minion_sprite_mult, sprite_dir_for_dex)
-from .. import hud
+from .. import hud, hud_tooltip
 from ..fx import type_color
 from .. import keybinds, match_ui, sfx
 from ..team_comm import TeamComm
@@ -757,6 +757,8 @@ class MatchScene(MatchMenuMixin):
                 elif ms.rank > 0 and ms.cooldown_remaining > 0:
                     s.cd_left = ms.cooldown_remaining
                     s.cd_frac = ms.cooldown_remaining / max(0.1, mv.cooldown_at(ms.rank))
+                if expl_fx.voiceless(p, mv, self.match.time):   # Senza Voce (Exploud)
+                    s.locked = "Muto"
             elif ms and (not ms.unlocked or ms.chosen is None):
                 s.can_rank = False
                 s.locked = "Liv. 8" if p.level < 8 else "Scegli"
@@ -791,13 +793,15 @@ class MatchScene(MatchMenuMixin):
         right = None
         if self.minimap is not None:
             self.minimap.draw(surface, self.world, self.camera, self.vision,
-                              self.player.team, self.map_data.dens, self.player)
+                              self.player.team, self.map_data.dens, self.player,
+                              now=self.match.time)
             right = self.minimap.rect.x
         hud.draw_top(surface, self._match_view(), getattr(self, "fps", None))
         hud.text(surface, "Dx muovi  Sx attacca  Q/W/E/R mosse  Ctrl+tasto grado  "
                  "Y camera  ESC opzioni", (8, 6), 12, hud.DIM)
         icon = lambda iid, size: self.shop._icon(self.match.item_catalog, iid, size, font)
-        lay = hud.draw_bar(surface, self._player_view(), self._slot_views(), type_color,
+        views = self._slot_views()
+        lay = hud.draw_bar(surface, self._player_view(), views, type_color,
                            icon, right_limit=right)
         self._skill_rects = dict(lay.slot_rects)
         self._choice_rects = []
@@ -862,8 +866,11 @@ class MatchScene(MatchMenuMixin):
                            evo=scy_fx.evo_hint(p),   # Scyther: oggetti evolutivi in evidenza
                            hints=volc_fx.shop_hints(p),   # Volcarona: Passato / Futuro
                            trinket=p.trinket, dead=not p.alive, auto_buy=p.auto_buy)
+        scores = pygame.key.get_pressed()[keybinds.key("score")] and not self.input.aiming_slot
+        if not self.shop.open and not scores:   # descrizione sotto il mouse
+            hud_tooltip.draw(surface, self.pdef.name, p, p.moveset, views, lay)
         # Tabellone: TAB tenuto premuto (se non si sta mirando: li' TAB cambia polarita').
-        if pygame.key.get_pressed()[keybinds.key("score")] and not self.input.aiming_slot:
+        if scores:
             match_ui.draw_scoreboard(surface, match_ui.rows_from_world(self.world, p.id),
                                      p.team, self.match.time, icon, self._score_portrait)
 

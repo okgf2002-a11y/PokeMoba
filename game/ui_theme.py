@@ -118,6 +118,47 @@ def title(surface, text, x, y, size, center=False, shadow=3):
     return pygame.Rect(x, y, tx.get_width(), tx.get_height() + shadow)
 
 
+LOGO_RED = (232, 44, 36)
+LOGO_RED_HI = (255, 128, 84)
+LOGO_RED_SHADOW = (92, 10, 14)
+_logo_cache: dict = {}
+
+
+def logo(surface, x, y, size):
+    """Nome del gioco: "Poké" e "ictoria" oro, la V rossa e piu' grande sulla stessa
+    linea di base. Dipinto una volta per misura; ritorna il rect."""
+    if size not in _logo_cache:
+        f, fv = title_font(size), title_font(int(size * 1.5))
+        sh = max(2, size // 18)
+        edge = max(2, size // 24)
+        a, b = f.render("Poké", True, GOLD), f.render("ictoria", True, GOLD)
+        v = fv.render("V", True, LOGO_RED)
+        base = fv.get_ascent()
+        ya = base - f.get_ascent()
+        gap = max(1, size // 30)
+        xv = a.get_width() - gap
+        xb = xv + v.get_width() + edge - size // 12
+        img = pygame.Surface((xb + b.get_width() + sh, ya + f.get_height() + sh), pygame.SRCALPHA)
+        for t, word, tx in ((a, "Poké", 0), (b, "ictoria", xb)):
+            img.blit(f.render(word, True, GOLD_SHADOW), (tx, ya + sh))
+            img.blit(t, (tx, ya))
+        # V: contorno e ombra scuri, luce in alto a sinistra
+        dark = fv.render("V", True, LOGO_RED_SHADOW)
+        for dx in range(-edge, edge + 1):
+            for dy in range(-edge, edge + sh + 1):
+                img.blit(dark, (xv + dx, dy))
+        img.blit(fv.render("V", True, LOGO_RED_HI), (xv, 0))
+        lit = max(1, size // 36)
+        body = pygame.mask.from_surface(v)
+        inner = body.overlap_mask(body, (lit, lit)).to_surface(
+            setcolor=LOGO_RED, unsetcolor=(0, 0, 0, 0))
+        img.blit(inner, (xv, 0))
+        _logo_cache[size] = (img, ya)
+    img, ya = _logo_cache[size]
+    surface.blit(img, (x, y - ya))
+    return pygame.Rect(x, y, img.get_width(), img.get_height() - ya)
+
+
 def keycap(surface, label, x, y, size=11, h=22, fill=(24, 34, 29)):
     """Tasto della tastiera disegnato: ritorna la larghezza."""
     f = font(size)

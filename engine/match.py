@@ -43,6 +43,7 @@ from .dondozo import is_dozo, is_tatsu, tatsu_data
 from .seals import SealsMixin
 from .flygon import flygon_levitates
 from .glimmora import GLIM_PASSIVES
+from .primarina import PRIM_PASSIVES
 from .volcarona import VOLC_SPECIAL
 from .abomasnow import ABO_PASSIVES
 from .lines import LINE_MIXINS, bot_cast_names, hook_names
@@ -224,6 +225,10 @@ CAST_ANIMS = {"projectile": "Shoot", "bubble": "Shoot",
             "toxreef": "Charge", "toxtide": "Rotate",
             "dragdarts": "Shoot", "dragwind": "Swing", "dragphase": "Rotate",
             "dragswarm": "Charge", "dragbomb": "Charge",
+            "primbubble": "Shoot", "primsong": "Charge", "primstage": "Hop",
+            "primsolo": "Shoot", "primgrand": "Rotate",
+            "explq": "Shoot", "explw": "Attack", "explplant": "Charge",
+            "explshow": "Appeal", "explboom": "Charge",
             "aboseed": "Shoot", "aboleech": "Charge", "abotrail": "Hop",
             "abowinter": "RearUp", "aboaurora": "Rotate",
             "volcfan": "Swing", "volcbuzz": "Shoot", "volcdash": "Hop",
@@ -703,6 +708,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             p.stop()                    # l'ordine resta: move_dest lo fa riprendere
             self._move_resume.pop(p.id, None)
             return
+        self._expl_orders(p)            # Tubi Aperti (Exploud): piantato, non si muove
+        self._prim_orders(p)            # Bolla di Scena (Primarina): dritta sopra i muri
         if p.recalling:
             if p.order in ("move", "attack", "attackmove"):
                 p.recalling = False     # un nuovo ordine interrompe il richiamo e si esegue
@@ -1187,6 +1194,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                 r *= 1.15
             if u.passive_id == "distacco" and self._is_hidden(u):
                 r += config.DISTACCO_RANGE_BONUS
+            r += self._drag_reach(u) + self._expl_reach(u)   # Caccia Spettrale, Tubi Aperti
             if u.shadowclaw_until > now:
                 r = r * u.shadowclaw_mult
             return d <= r + getattr(u, "radius", 0.0) + getattr(target, "radius", 0.0)
@@ -1242,7 +1250,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
 
     def _move_towards(self, u, dest: Vec2, dt: float, use_astar: bool = False) -> None:
         bb = getattr(u, "bush_blocks", False)   # minion: aggira i cespugli
-        if not use_astar or self.world.grid.line_of_sight(u.pos.x, u.pos.y,
+        if not use_astar or getattr(u, "prim_stage_until", -1.0) > self.time \
+                or self.world.grid.line_of_sight(u.pos.x, u.pos.y,
                                                            dest.x, dest.y, bb):
             u.set_path([dest])
             if isinstance(u, Pokemon) and not u.is_bot:   # solo il giocatore: i bot restano
@@ -1301,8 +1310,12 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             if isinstance(u, Pokemon):
                 if (self._immobile(u) or u.submerged or u.channel_until > self.time
                         or u.memento_until > self.time or u.puddle_until > self.time
-                        or u.charm_until > self.time or u.maw_clamp_until > self.time):
+                        or u.charm_until > self.time or u.maw_clamp_until > self.time
+                        or u.expl_mute_until > self.time):   # Senza Voce (Exploud)
                     self._aa_cancel(u)   # stordito/immerso/canalizza: perde il windup
+                    continue
+                if not self._prim_swing_ok(u):   # canta o è in Bolla di Scena (Primarina)
+                    self._aa_cancel(u)
                     continue
                 self._pokemon_auto_attack(u)
                 continue
@@ -1331,7 +1344,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                 continue
             if isinstance(e, Minion):
                 enemy_minions.append(e)
-            elif isinstance(e, Pokemon) and e.untargetable_until <= now:
+            elif (isinstance(e, Pokemon) and e.untargetable_until <= now
+                  and not (e.prim_veil and tp.dist(e.pos) > e.prim_veil)):   # Bolla di Scena
                 enemy_pokes.append(e)
         forced = getattr(tower, "_forced_id", None)
         if not enemy_minions and not enemy_pokes:
@@ -1464,6 +1478,9 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         if attacker.passive_id in GLIM_PASSIVES:
             # Linea Glimmet: schegge di cristallo, danno speciale.
             return self._glim_aa_power(attacker) * self._seal_power(attacker), True
+        if attacker.passive_id in PRIM_PASSIVES:
+            # Linea Popplio: bolle d'acqua, danno speciale.
+            return self._prim_aa_power(attacker) * self._seal_power(attacker), True
         if attacker.passive_id in VOLC_SPECIAL:
             # Linea Larvesta: braci a distanza, danno speciale (Slither Wing: fisico, sotto).
             return self._volc_aa_power(attacker) * self._seal_power(attacker), True
@@ -1651,7 +1668,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                 and dmg_type == "Water" and attacker is not None
                 and getattr(attacker, "team", target.team) != target.team
                 and amount > 0.0):
-            target.hp = min(target.max_hp, target.hp + amount)
+            target.hp = min(target.max_hp, target.hp + (0.0 if self._prim_solo(target)
+                                                        else amount))
             return
         # Linea Eevee: Assorbivolt (cura) e Fuocardore (si accende).
         if self._eevee_absorb(attacker, target, amount, dmg_type):
@@ -1662,6 +1680,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         self._armature_track(attacker, target, amount)   # Armature (Charcadet)
         self._incin_on_dealt(attacker, target, amount)   # Prepotenza (linea Litten)
         self._sea_on_incoming(target, amount)   # ArcheoKyogre: scudo sotto metà HP
+        if isinstance(target, Pokemon) and target.prim_stage_until > self.time:
+            self._prim_stage_damaged(attacker, target, amount)   # Bolla di Scena: scoppia
         # Scudo (solo Pokémon): assorbe prima degli HP.
         if (isinstance(target, Pokemon) and target.shield > 0.0
                 and target.shield_until > self.time and not ignore_shield):
@@ -1815,6 +1835,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             self._chime_on_death(victim)   # Mega Chimecho sconfitto: torna Chimecho
             self._maw_on_death(victim)     # Mega Mawile sconfitta: torna Mawile
             self._abo_on_death(victim)     # Abomasnow: la bufera sparisce subito
+            self._prim_on_death(victim)    # Primarina: Strofe, bolle, Assolo
             self._volc_on_death(victim)    # Braci -2, fine della forma paradosso
             if is_dozo(victim):            # Dondozo sconfitto: Tatsugiri scompare con lui
                 self._dozo_drop(victim)
@@ -2151,7 +2172,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             elif self.time >= p.recall_until:
                 p.recalling = False
                 p.pos = Vec2(p.spawn_pos.x, p.spawn_pos.y)
-                p.hp = min(p.max_hp, p.hp + p.max_hp * config.RECALL_HEAL)
+                p.hp = min(p.max_hp, p.hp + p.max_hp * config.RECALL_HEAL * self._heal_ok(p))
                 p.stop()
                 p.move_dest = None
 
@@ -2298,6 +2319,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             a.stat_assists += 1
         self._item_on_takedown(killer if killer_is_champ else None, assisters)   # Occhialineri, Monetamuleto
         self._volc_on_takedown(killer if killer_is_champ else None, assisters)   # Braci (Larvesta)
+        self._prim_on_takedown(victim, killer if killer_is_champ else None, assisters)   # Primarina: E pronta
 
         fb_assist = config.FIRST_BLOOD_ASSIST if first_blood else 0
         if killer_is_champ:
@@ -2461,7 +2483,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             if not p.alive or p.hp >= p.max_hp:
                 continue
             if p.pos.dist(p.spawn_pos) <= 5.0:
-                p.hp = min(p.max_hp, p.hp + p.max_hp * 0.25 * dt)   # ~25%/s
+                p.hp = min(p.max_hp, p.hp + p.max_hp * 0.25 * dt * self._heal_ok(p))   # ~25%/s
             else:
                 p.hp = min(p.max_hp, p.hp + (p.max_hp * 0.015 + 2.0) * dt
                            * self._healcut_mult(p))   # cure ridotte (Sporcolancio)
@@ -3294,6 +3316,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             r += config.DISTACCO_RANGE_BONUS
         if isinstance(u, Pokemon):
             r += self._drag_reach(u)   # Caccia Spettrale (Dragapult): +1 tile
+            r += self._expl_reach(u)   # Tubi Aperti (Exploud): +1,5 tile
         return self._claw_reach(u, r)   # Ombrartigli: +50% portata
 
     def _nearest_walkable(self, dest, fallback):
@@ -4295,6 +4318,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             raw *= self._elec_mult(caster, mv)   # campo elettrico locale (Elettroseme): Elettro +30%
             raw *= self._volc_move_mult(caster, target, mv)   # Ronzio x2, Nido di Fuoco (Volcarona)
             raw *= self._maw_tear_mult(caster, target)   # Lacrime di Coccodrillo (Mawile): +10%
+            raw *= self._expl_plant_mult(caster)   # Tubi Aperti (Exploud): +15%
             raw *= self._item_move_mult(caster, mv, target, eff)   # Scelta, Metronomo, ...
             crit_bonus = HIGH_CRIT_CHANCE if mv.d.get("high_crit") else 0.0
             crit_bonus += float(mv.d.get("crit_bonus", 0.0))   # Lacerazione: +20%
@@ -4668,7 +4692,14 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         p.rampage_until = self.time + dur
         p.cc_immune_until = self.time + dur   # Oltraggio = inarrestabile (immune ai CC)
 
+    def _heal_ok(self, p) -> float:
+        """0 se isolato da Assolo (Primarina), altrimenti 1: cure che non passano da
+        _heal_in_mult (fontana, richiamo)."""
+        return 0.0 if self._prim_solo(p) else 1.0
+
     def _apply_shield(self, p, amt, dur):
+        if self._prim_solo(p):       # Assolo (Primarina): nessuno scudo nuovo
+            return
         active = p.shield if p.shield_until > self.time else 0.0
         p.shield = max(active, amt)
         p.shield_until = self.time + dur
@@ -4881,7 +4912,12 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         for _ in range(16):
             if skills.available_points(p) <= 0:
                 break
-            for slot in ("R", "Q", "E", "W"):
+            # Prima un grado a ogni mossa, poi la priorità (linea Popplio: il Canto prima della E).
+            base = "QWE" if p.passive_id in PRIM_PASSIVES else "QEW"
+            # Una casella puo' mancare (mossa ancora da scegliere o forma senza): si salta.
+            have = [s for s in base if s in p.moveset]
+            order = ("R", *sorted(have, key=lambda s: p.moveset[s].rank > 0))
+            for slot in order:
                 if skills.can_rank_up(p, slot):
                     skills.rank_up(p, slot)
                     break

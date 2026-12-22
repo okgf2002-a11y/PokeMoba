@@ -1,5 +1,21 @@
 [
   {
+    "version": "5.0.0",
+    "date": "2026-12-22",
+    "title": "PokéVictoria",
+    "items": [
+      "Il gioco cambia nome: PokéMoba diventa PokéVictoria. Nuovo logo con la V rossa, nuovo sfondo del menu principale e nuova icona. Profilo, opzioni e tier list restano i tuoi.",
+      "Quattro linee per la giungla e per la corsia centrale: Dondozo con Tatsugiri (tank del fiume), Larvesta > Volcarona (mago che si trasforma in Slither Wing o Iron Moth), Snover > Abomasnow (bufera personale) e Glimmet > Glimmora (cristalli che esplodono a catena).",
+      "Due nuovi supporti: Mareanie > Toxapex, con cupole che fermano i proiettili nemici, e Mawile, che afferra i nemici da lontano e con la Mawilite (200 oro) può megaevolversi.",
+      "Quattro nuovi attaccanti: Minccino > Cinccino (raffiche che attivano gli effetti degli oggetti), Dreepy > Dragapult (lancia i Dreepy che porta a bordo), Whismur > Exploud (più alza il Volume, più fa male) e Popplio > Primarina (assassina a bolle che isola la vittima).",
+      "Nuova lobby online: due squadre con un posto per ogni ruolo (Top, Giungla, Mid, Bottom e, nel 5v5, Support). I bot prendono i ruoli liberi e scelgono un Pokémon adatto; lo Smite va a chi sta in Giungla.",
+      "In partita, passando il mouse sulla passiva o su Q, W, E, R appare un riquadro che spiega cosa fanno.",
+      "Menu e negozio hanno un nuovo carattere, più leggibile.",
+      "Online più sicuro: la nebbia non rivela più da dove partono effetti e proiettili nemici e a fine partita la simulazione di chi ospita viene verificata.",
+      "Online: aggiornate tutti, la 5.0.0 non può giocare con la 3.4.2."
+    ]
+  },
+  {
     "version": "3.4.2",
     "date": "2026-12-17",
     "title": "Giungla viva e minion d'assedio",
@@ -119,20 +135,6 @@
       "Nebbia di guerra più rigorosa: gli effetti delle mosse nemiche (coni, colpi, scie) e i pilastri di roccia avversari non vengono più inviati a chi non li vede, così un client modificato non può spiare attraverso la nebbia.",
       "Partite online più stabili: un errore imprevisto o un messaggio malformato non chiude più la partita per tutti, e ci sono limiti anti-spam nella lobby e nel draft.",
       "LAN: il gioco ignora i pacchetti che non arrivano dal server della partita."
-    ]
-  },
-  {
-    "version": "3.1.0",
-    "date": "2026-11-25",
-    "title": "Natale Frost Punk",
-    "items": [
-      "Nuovo Pokémon: Delibird, tiratore Ghiaccio/Volante a danno speciale senza evoluzione. Con la Q lancia pacchi a sorpresa: Piccolo, Medio (danno doppio), Grande (danno triplo con schizzo) o Regalo (cura). Accanto alla Q vedi i prossimi due pacchi.",
-      "Delibird può piantare punte di ghiaccio, lanciare un raggio che fa danno doppio ai tipi Acqua e lasciare un pacco-bomba dove spicca il volo.",
-      "Ultimate di Delibird: Consegna Speciale (un pacco gigante col paracadute che congela i nemici e cura gli alleati) oppure Paradosso Futuro, che per 8 secondi lo trasforma in Ferrosacco, velocissimo e con getti d'acqua. Dentro un Campo Elettrico Ferrosacco attiva Propulsione Quark e resta in campo più a lungo.",
-      "20 nuovi oggetti: Baccarancia e Mielino (iniziali), Bici Corsa e Bici Cross, Baccacedro, Baccaprugna ed Etere (consumabili, massimo 2), Pietrastante, Occhialineri, Lastraferro, Polvere Argento, Elettropalla, Sabbia Soffice, Pallaneve, Scudo Rovinato, Monetamuleto, Squama Bella, Rocciaumida e Rocciacalda.",
-      "Pietrastante: blocca l'evoluzione e l'ultimate ma dà il 50% di esperienza in più fino al livello 15; quando la vendi ti evolvi subito. L'Evolcondensa ora costa 650 e dà +25% di Difesa e Difesa Speciale finché non sei completamente evoluto.",
-      "Negozio con le nuove schede Iniziali e Consumabili. Limiti: un solo oggetto iniziale (Baccarancia, Mielino o Condividi Esp.), un paio di scarpe, una Pietrastante. Oggetti consigliati aggiornati per tutti i Pokémon.",
-      "Corretto: la partita offline si chiudeva all'avvio."
     ]
   }
 ]

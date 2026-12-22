@@ -1,4 +1,4 @@
-"""Tier list dei Pokémon di PokéMoba, fatta da te.
+"""Tier list dei Pokémon di PokéVictoria, fatta da te.
 
 Trascina un Pokémon dal gruppo "Da classificare" (o da un'altra riga) su una
 riga S / A / B / C / D; trascinalo di nuovo nel gruppo in basso per toglierlo.

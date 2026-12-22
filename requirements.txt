@@ -1,4 +1,4 @@
-# PokéMoba - dipendenze (versioni ESATTE: un pacchetto compromesso o rotto su PyPI
+# PokéVictoria - dipendenze (versioni ESATTE: un pacchetto compromesso o rotto su PyPI
 # non arriva a chi installa finche' non si aggiorna qui, apposta e dopo averlo provato)
 
 # Rendering, input, finestra. pygame-ce (Community Edition): stesso `import pygame`,

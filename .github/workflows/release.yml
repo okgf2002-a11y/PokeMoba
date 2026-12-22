@@ -1,6 +1,7 @@
-# GitHub Release "v<build>" (nome "PokéMoba 3.1.N", le ricostruzioni "3.1.N (build B)") con PokeMoba-Setup.exe (da scaricare)
+# GitHub Release "v<build>" (nome "PokéVictoria 3.1.N", le ricostruzioni "3.1.N (build B)") con PokeVictoria-Setup.exe (da scaricare)
 # e PokeMoba.exe allegati. Gli exe gia' installati vedono la Release all'avvio
-# (game/updater.py) e si aggiornano da soli scaricando PokeMoba.exe.
+# (game/updater.py) e si aggiornano da soli scaricando PokeMoba.exe: quel nome NON si
+# cambia, e' quello che cercano gli exe fino alla 3.4.2 (quando il gioco era PokéMoba).
 #
 # NON parte a ogni merge: solo quando su main arriva una modifica a data/news.json con
 # in cima una versione NON ancora pubblicata (o a mano, da Actions -> Release -> Run
@@ -136,7 +137,7 @@ jobs:
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "L'exe non risponde al controllo del motore." }
           if ($p.ExitCode -ne 0) { throw "L'exe non carica il motore Rust (codice $($p.ExitCode))." }
 
-      # Installer (Inno Setup 6) che mette PokeMoba.exe in %LOCALAPPDATA%\Programs\PokeMoba
+      # Installer (Inno Setup 6) che mette PokeVictoria.exe in %LOCALAPPDATA%\Programs\PokeVictoria
       # con menu Start, icona sul desktop e disinstallazione. PokeMoba.exe resta allegato
       # anche da solo: e' quello che scarica l'aggiornamento automatico.
       - name: Installer
@@ -147,7 +148,7 @@ jobs:
             choco install innosetup --no-progress -y
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
-          & $iscc "/DAppVersion=$env:VERSION_NAME" installer\PokeMoba.iss
+          & $iscc "/DAppVersion=$env:VERSION_NAME" installer\PokeVictoria.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       # Firma Ed25519 dell'exe (tools/release_sign.py): gli exe con UPDATE_PUBKEY in
@@ -177,11 +178,11 @@ jobs:
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ needs.check.outputs.tag }}
-          name: PokéMoba ${{ env.RELEASE_NAME }}
+          name: PokéVictoria ${{ env.RELEASE_NAME }}
           target_commitish: ${{ github.sha }}
           body_path: notes.md
           files: |
-            dist/PokeMoba-Setup.exe
+            dist/PokeVictoria-Setup.exe
             dist/PokeMoba.exe
             dist/PokeMoba.exe.sig
           make_latest: true

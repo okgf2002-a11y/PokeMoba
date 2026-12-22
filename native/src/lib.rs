@@ -1,4 +1,4 @@
-//! Optional Rust acceleration for the PokeMoba engine.
+//! Optional Rust acceleration for the PokeVictoria engine.
 //!
 //! Every function here reproduces, bit for bit, the pure-Python code it replaces
 //! (engine/grid.py, engine/movement.py, engine/spatial.py): same samples, same

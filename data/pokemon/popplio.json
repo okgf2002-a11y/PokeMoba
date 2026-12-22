@@ -1,0 +1,259 @@
+{
+ "_comment": "Popplio -> Brionne (liv.4) -> Primarina (liv.8). Assassina maga da mid: sceglie una vittima e la isola (engine/primarina.py): passiva Spartito (Strofe su una sola vittima, a 3 il prossimo attacco base e' il Finale). Le bolle sospese sono anche bersagli da un colpo (Ward con kind \"bubble\", World.bubbles). Statistiche = valori base (la derivazione le scala). Q/W/E/R ai livelli standard 5/6/7/8. Mosse con id propri (primarina_*). Danni, ricariche, portata degli attacchi base e velocita' delle bolle sono valori di bilanciamento.",
+ "dex": 728,
+ "name": "Popplio",
+ "types": ["Water"],
+ "role": "assassino",
+ "recommended_items": ["choice_specs", "magnet", "light_ball", "black_glasses"],
+ "color": [70, 132, 226],
+ "radius": 0.34,
+ "base_speed": 3.6,
+ "attack_range": 5.0,
+ "attack_cooldown": 1.0,
+ "ranged": true,
+ "sprite_dir": "assets/pokemon/0728",
+ "passive": "spartito",
+ "attack_fx": "primshot",
+ "base_stats": {"hp": 50, "attack": 54, "defense": 54, "sp_attack": 66, "sp_defense": 56, "speed": 40},
+ "evolutions": [
+  {
+   "stage": 0,
+   "level": 1,
+   "name": "Popplio",
+   "dex": 728,
+   "sprite_dir": "assets/pokemon/0728",
+   "types": ["Water"],
+   "passive": "spartito",
+   "role": "assassino",
+   "color": [70, 132, 226],
+   "attack_fx": "primshot",
+   "attack_range": 5.0,
+   "ranged": true,
+   "radius": 0.34,
+   "base_stats": {"hp": 50, "attack": 54, "defense": 54, "sp_attack": 66, "sp_defense": 56, "speed": 40}
+  },
+  {
+   "stage": 1,
+   "level": 4,
+   "name": "Brionne",
+   "dex": 729,
+   "sprite_dir": "assets/pokemon/0729",
+   "types": ["Water"],
+   "passive": "spartito",
+   "role": "assassino",
+   "color": [112, 190, 238],
+   "attack_fx": "primshot",
+   "attack_range": 5.0,
+   "ranged": true,
+   "radius": 0.42,
+   "base_stats": {"hp": 60, "attack": 69, "defense": 69, "sp_attack": 91, "sp_defense": 81, "speed": 50}
+  },
+  {
+   "stage": 2,
+   "level": 8,
+   "name": "Primarina",
+   "dex": 730,
+   "sprite_dir": "assets/pokemon/0730",
+   "types": ["Water", "Fairy"],
+   "passive": "spartito",
+   "role": "assassino",
+   "color": [150, 196, 244],
+   "attack_fx": "primshot",
+   "attack_range": 5.5,
+   "ranged": true,
+   "radius": 0.52,
+   "base_stats": {"hp": 80, "attack": 74, "defense": 74, "sp_attack": 126, "sp_defense": 116, "speed": 60}
+  }
+ ],
+ "moves": {
+  "Q": {
+   "base": {
+    "id": "primarina_bolla",
+    "name": "Bolla",
+    "type": "Water",
+    "category": "special",
+    "shape": "primbubble",
+    "fx": "primbubble",
+    "target": "point",
+    "power": [45, 70, 95, 120],
+    "ratio": 0.5,
+    "cooldown": [5, 4.5, 4, 3.5],
+    "range": 6.0,
+    "radius": 0.45,
+    "speed": 15,
+    "effects": {"life": 8.0, "max": 3}
+   },
+   "upgrades": [
+    {
+     "id": "primarina_bolladensa",
+     "name": "Bolla Densa",
+     "type": "Water",
+     "category": "special",
+     "shape": "primbubble",
+     "fx": "primbubble",
+     "target": "point",
+     "power": [45, 70, 95, 120],
+     "ratio": 0.5,
+     "cooldown": [5, 4.5, 4, 3.5],
+     "range": 6.0,
+     "radius": 0.45,
+     "speed": 15,
+     "effects": {
+      "life": 8.0,
+      "max": 3,
+      "slow": {"mult": 0.65, "duration": 1.5}
+     }
+    },
+    {
+     "id": "primarina_bollegemelle",
+     "name": "Bolle Gemelle",
+     "type": "Water",
+     "category": "special",
+     "shape": "primbubble",
+     "fx": "primbubble",
+     "target": "point",
+     "power": [27, 42, 57, 72],
+     "ratio": 0.3,
+     "cooldown": [5, 4.5, 4, 3.5],
+     "range": 6.0,
+     "radius": 0.45,
+     "speed": 15,
+     "effects": {"life": 8.0, "max": 3, "count": 2}
+    }
+   ]
+  },
+  "W": {
+   "base": {
+    "id": "primarina_canto",
+    "name": "Canto",
+    "type": "Water",
+    "category": "special",
+    "shape": "primsong",
+    "fx": "primsong",
+    "sound": true,
+    "target": "unit",
+    "power": [45, 75, 105, 135],
+    "ratio": 0.45,
+    "cooldown": [12, 11, 10, 9],
+    "range": 6.0,
+    "effects": {"sing": 1.5, "pull": 9.0}
+   },
+   "upgrades": [
+    {
+     "id": "primarina_ninnananna",
+     "name": "Ninnananna",
+     "type": "Water",
+     "category": "special",
+     "shape": "primsong",
+     "fx": "primsong",
+     "sound": true,
+     "target": "unit",
+     "power": [45, 75, 105, 135],
+     "ratio": 0.45,
+     "cooldown": [12, 11, 10, 9],
+     "range": 6.0,
+     "effects": {
+      "sing": 1.5,
+      "pull": 9.0,
+      "lullaby": {"bubbles": 3, "duration": 1.0}
+     }
+    },
+    {
+     "id": "primarina_acutofinale",
+     "name": "Acuto Finale",
+     "type": "Water",
+     "category": "special",
+     "shape": "primsong",
+     "fx": "primsong",
+     "sound": true,
+     "target": "unit",
+     "power": [45, 75, 105, 135],
+     "ratio": 0.45,
+     "cooldown": [12, 11, 10, 9],
+     "range": 6.0,
+     "effects": {"sing": 1.5, "pull": 9.0, "last": 2.0}
+    }
+   ]
+  },
+  "E": {
+   "base": {
+    "id": "primarina_bolladiscena",
+    "name": "Bolla di Scena",
+    "type": "Water",
+    "category": "none",
+    "shape": "primstage",
+    "fx": "primstage",
+    "target": "self",
+    "power": [0, 0, 0, 0],
+    "cooldown": [18, 17, 16, 15],
+    "range": 0,
+    "effects": {"duration": 2.5, "speed": 1.4, "veil": 4.0}
+   },
+   "upgrades": [
+    {
+     "id": "primarina_entrataasorpresa",
+     "name": "Entrata a Sorpresa",
+     "type": "Water",
+     "category": "none",
+     "shape": "primstage",
+     "fx": "primstage",
+     "target": "self",
+     "power": [0, 0, 0, 0],
+     "cooldown": [18, 17, 16, 15],
+     "range": 0,
+     "effects": {
+      "duration": 2.5,
+      "speed": 1.4,
+      "veil": 4.0,
+      "surprise": {"verses": 2, "window": 4.0}
+     }
+    },
+    {
+     "id": "primarina_doppiosipario",
+     "name": "Doppio Sipario",
+     "type": "Water",
+     "category": "none",
+     "shape": "primstage",
+     "fx": "primstage",
+     "target": "self",
+     "power": [0, 0, 0, 0],
+     "cooldown": [18, 17, 16, 15],
+     "range": 0,
+     "effects": {"duration": 2.5, "speed": 1.4, "veil": 4.0, "encore": 4.0}
+    }
+   ]
+  },
+  "R": {
+   "upgrades": [
+    {
+     "id": "primarina_assolo",
+     "name": "Assolo",
+     "type": "Fairy",
+     "category": "none",
+     "shape": "primsolo",
+     "fx": "primsolo",
+     "target": "unit",
+     "power": [0, 0, 0],
+     "cooldown": [90, 80, 70],
+     "range": 5.0,
+     "effects": {"duration": 2.5}
+    },
+    {
+     "id": "primarina_granfinale",
+     "name": "Gran Finale",
+     "type": "Water",
+     "category": "special",
+     "shape": "primgrand",
+     "fx": "primgrand",
+     "target": "self",
+     "power": [50, 80, 110],
+     "ratio": 0.3,
+     "cooldown": [100, 90, 80],
+     "range": 0,
+     "speed": 15,
+     "effects": {"bubbles": 5, "duration": 5.0}
+    }
+   ]
+  }
+ }
+}

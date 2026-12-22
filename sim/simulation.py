@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from engine import rng as engine_rng
 from engine.pathfinding import plan_move
+from engine.primarina import fly_dest
 from engine.vec import Vec2
 from engine.world import World
 
@@ -156,16 +157,24 @@ class Simulation:
         if self.match is not None:
             self.match.forget_path(unit)    # il percorso era dell'ordine precedente
         if hasattr(unit, "move_dest"):
-            pts = plan_move(self.world.grid, (unit.pos.x, unit.pos.y), (tx, ty))
+            pts = self._plan(unit, tx, ty)
             if pts:
                 unit.move_dest = Vec2(*pts[-1])
+
+    def _plan(self, unit, tx: float, ty: float) -> list:
+        """Percorso a piedi, o in linea retta in Bolla di Scena (linea Popplio)."""
+        pos = (unit.pos.x, unit.pos.y)
+        if self.match is not None and getattr(unit, "prim_stage_until", -1.0) > self.match.time:
+            dest = fly_dest(self.world.grid, pos, (tx, ty))
+            return [dest] if dest else []
+        return plan_move(self.world.grid, pos, (tx, ty))
 
     def _apply_move(self, unit, tx: float, ty: float) -> None:
         if not getattr(unit, "alive", True):
             return
         # Punto esatto del clic (anche nel proprio tile); clic su un muro o in
         # una zona irraggiungibile -> tile raggiungibile piu' vicino al clic.
-        pts = plan_move(self.world.grid, (unit.pos.x, unit.pos.y), (tx, ty))
+        pts = self._plan(unit, tx, ty)
         if not pts:
             return
         unit.set_path([Vec2(px, py) for (px, py) in pts])

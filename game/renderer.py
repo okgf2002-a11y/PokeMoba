@@ -20,7 +20,7 @@ from engine.wards import SWEEP_RADIUS
 from engine.entities import Core, Pillar, Pokemon, Structure, Unit, Ward
 from engine.grid import (TILE_BUSH, TILE_FLOOR, TILE_JUNGLE_WALL, TILE_LANE,
                          TILE_PUDDLE, TILE_RIVER, TILE_WALL)
-from . import abo_fx, char_fx, chime_fx, cinc_fx, deli_fx, dozo_fx, drag_fx, flygon_fx, glim_fx, kommo_fx, maw_fx, pika_fx, spirit_fx, tox_fx, volc_fx
+from . import abo_fx, char_fx, chime_fx, cinc_fx, deli_fx, dozo_fx, drag_fx, expl_fx, flygon_fx, glim_fx, kommo_fx, maw_fx, pika_fx, prim_fx, spirit_fx, tox_fx, volc_fx
 from . import (arch_fx, camp_buff_fx, recall_fx, eevee_fx, hatt_fx, mag_fx, mien_fx, noivern_fx,
                flor_fx, incin_fx, moth_fx, octi_fx, scy_fx, swine_fx,
                sneasel_fx, ursa_fx)
@@ -753,6 +753,10 @@ class Renderer:
             return   # linea Dreepy
         if abo_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, storm):
             return   # linea Snover
+        if expl_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move):
+            return   # linea Whismur
+        if prim_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move):
+            return   # linea Popplio
         if chime_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, self._aim_lane, mega):
             return   # linea Chingling
         lane = self._aim_lane
@@ -991,6 +995,8 @@ class Renderer:
             if (vision is not None and u.team != player_team
                     and not vision.is_enemy_visible(player_team, u.id)):
                 continue
+            if u.team == player_team and u.id != selected_id and prim_fx.isolated(u, now):
+                continue          # Assolo (Primarina): i compagni della vittima non la vedono
             drawables.append(u)
         # Fiori della linea Flabébé: a terra, visibili a TUTTI (anche nella
         # nebbia), sotto le unità che ci passano sopra.
@@ -1018,6 +1024,10 @@ class Renderer:
             abo_fx.draw_ground(surface, camera, psrc(), world, now, player_team, tile_seen,
                                lambda u: (u.team == player_team or vision is None
                                           or vision.is_enemy_visible(player_team, u.id)))
+            # Linea Whismur: corsia della Q e cerchio di Ondaboato in carica.
+            for c in getattr(psrc(), "expl_charges", ()):
+                if c["team"] == player_team or tile_seen(c["c"]):
+                    expl_fx.draw_charge(surface, camera, c, now, player_team)
             # Linea Dreepy: area del Bombardamento (a tutti) e Dreepy a terra.
             for b in getattr(psrc(), "drag_bombs", ()):
                 drag_fx.draw_bomb_zone(surface, camera, b, now, player_team)
@@ -1040,6 +1050,13 @@ class Renderer:
             if isinstance(u, Pokemon) and getattr(u, "sweep_until", -1.0) > now:
                 gx, gy = camera.world_to_screen(u.pos.x * ts, u.pos.y * ts)
                 ward_fx.draw_sweep(surface, gx, gy, now, SWEEP_RADIUS, ts)
+        # Bolle sospese nemiche (linea Popplio; le disegna world_fx): cliccabili.
+        for w in getattr(world, "bubbles", lambda: ())():
+            if w.team != player_team and (vision is None
+                                          or vision.is_enemy_visible(player_team, w.id)):
+                gx, gy = camera.world_to_screen(w.pos.x * ts, w.pos.y * ts)
+                target_pick.record(w.id, w.pos.y, [(None, 0, 0, prim_fx.hit_rect(w, gx, gy, ts))],
+                                   pox, poy)
         # Lumi: i propri sempre, quelli nemici solo se visti (o scoperti).
         for w in getattr(world, "wards", lambda: ())():
             if (w.alive and x0 - 2 <= w.pos.x <= x1 + 2 and y0 - 2 <= w.pos.y <= y1 + 2
@@ -1101,6 +1118,7 @@ class Renderer:
                 # vede come un'ombra traslucida.
                 ghost = isinstance(e, Pokemon) and (getattr(e, "invisible", False)
                                                     or getattr(e, "desert_hide", None) is not None
+                                                    or prim_fx.staged(e, now)      # Bolla di Scena
                                                     or drag_fx.phasing(e, now))   # Intangibile
                 grow = ursa_fx.grow(e, now) if isinstance(e, Pokemon) else 1.0
                 if isinstance(e, Pokemon):
@@ -1111,6 +1129,8 @@ class Renderer:
                     ursa_fx.draw_unit_under(surface, e, gx, gy, now, ts)
                     sneasel_fx.draw_unit_under(surface, e, gx, gy, now, ts)   # Notte Fonda
                     mien_fx.draw_unit_under(surface, e, gx, gy, now, ts)   # Individua, Danza
+                    expl_fx.draw_unit_under(surface, e, gx, gy, now, ts)   # Tubi Aperti
+                    prim_fx.draw_unit_under(surface, e, gx, gy, now, ts)   # Gran Finale, Assolo
                     recall_fx.draw_under(surface, e, gx, gy, now, ts)   # richiamo in base
                     camp_buff_fx.draw_unit_under(surface, e, gx, gy, now, ts)   # buff dei campi
                 if anim is not None:
@@ -1323,7 +1343,7 @@ class Renderer:
         if self.aa_meter is not None and u.id == self._sel:
             self._aa_meter_line(surface, gx, top, w)
         dozo_fx.draw_status_tag(surface, u, gx, top, w)   # Guscio Lucido (Tatsugiri)
-        row = 0
+        row = expl_fx.draw_volume(surface, u, gx, top, w, self._now)   # Volume (linea Whismur)
         if isinstance(u, Pokemon) and noivern_fx.has_echo(u):   # cariche del ping
             noivern_fx.draw_echo_pips(surface, u, gx, top, w)
             row = 1

@@ -442,7 +442,7 @@ class EeveeMixin:
             return False
         if (target.passive_id == "assorbivolt" and dmg_type == "Electric"
                 and self.time >= target.voltabsorb_ready_at):
-            target.hp = min(target.max_hp, target.hp + amount)
+            target.hp = min(target.max_hp, target.hp + (0.0 if self._prim_solo(target) else amount))
             target.voltabsorb_ready_at = self.time + VOLTABSORB_CD
             self.fx_events.append({"kind": "absorb", "c": (target.pos.x, target.pos.y),
                                    "mtype": "Electric", "fx": "voltabsorb"})
@@ -495,7 +495,7 @@ class EeveeMixin:
             if not p.alive:
                 continue
             if p.puddle_until > self.time:               # Acidarmatura: cura nel tempo
-                p.hp = min(p.max_hp, p.hp + p.puddle_heal * dt)
+                p.hp = min(p.max_hp, p.hp + (0.0 if self._prim_solo(p) else p.puddle_heal * dt))
             if (p.passive_id == "idratazione" and self.time >= p.hydration_next
                     and self._in_rain(p) and self._eevee_status_count(p)):
                 self._cleanse(p)

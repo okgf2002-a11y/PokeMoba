@@ -1,4 +1,4 @@
-# PokéMoba - versioni ESATTE usate per l'exe delle GitHub Releases
+# PokéVictoria - versioni ESATTE usate per l'exe delle GitHub Releases
 # (.github/workflows/release.yml): le stesse del PC di sviluppo, cosi' l'exe
 # pubblicato si comporta come quello provato in casa.
 pygame-ce==2.5.8

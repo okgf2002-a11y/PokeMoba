@@ -111,6 +111,7 @@ class BasicAttackMixin:
         bonus += self._octi_as_bonus(u)                # Presa a Ventosa: +50%
         bonus += self._cinc_as_bonus(u)                # Punto Debole +40%, Coda Frenetica +25%
         bonus += self._drag_as_bonus(u)                # Equipaggio (linea Dreepy): +10% a Dreepy
+        bonus += self._expl_as_bonus(u)                # Volume (linea Whismur): +0,6% per punto
         bonus += self._scy_as_bonus(u)                 # Chele d'Acciaio: +25%
         if u.rampage_until > self.time:
             bonus += 1.0                      # Oltraggio: +100% (si somma agli altri)
@@ -210,6 +211,7 @@ class BasicAttackMixin:
             return
         snap = self._aa_snapshot(u, tgt)
         self._octi_snap(u, tgt, snap)   # linea Remoraid: munizione e bonus del cambio
+        self._expl_snap(u, snap)        # Volume da 70: il colpo trapassa
         mt = snap.get("ammo") or (u.types[0] if u.types else "Normal")
         self.fx_events.append({"kind": "attack", "a": (u.pos.x, u.pos.y),
                                "b": (tgt.pos.x, tgt.pos.y), "mtype": mt,
@@ -236,6 +238,7 @@ class BasicAttackMixin:
         mult *= self._incin_aa_mult(u)   # Corsa alle Corde: colpo potenziato dal rimbalzo
         mult *= self._maw_aa_mult(u)     # Macroforza (Mega Mawile): +50%
         mult *= self._drag_aa_mult(u)    # Equipaggio (linea Dreepy): +4% a Dreepy
+        mult *= self._expl_aa_mult(u)    # Volume, Tubi Aperti (linea Whismur)
         if u.aa_stealth:               # Distacco: primo colpo furtivo potenziato
             mult *= config.DISTACCO_BONUS_MULT
             u.stealth_shot_ready = False
@@ -306,6 +309,8 @@ class BasicAttackMixin:
         self._incin_after_aa(u, tgt)  # Corsa alle Corde: stordimento del colpo potenziato
         self._pika_after_aa(u, tgt)   # Statico, Guance Elettriche (linea Pichu)
         self._maw_on_hit(u, tgt)      # Falsa Innocenza (Mawile)
+        self._expl_after_aa(u, tgt, snap)   # Volume (linea Whismur)
+        self._prim_after_aa(u, tgt)   # Finale, Entrata a Sorpresa (linea Popplio)
         self._abo_after_aa(u, tgt)    # Bufera Personale, Pugnogelo (linea Snover)
         self._spirit_wander(u, tgt)   # Spirito Vagante (Spiritomb)
         self._cute_charm(u, tgt)      # Incantevole (Sylveon)

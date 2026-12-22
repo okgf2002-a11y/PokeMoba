@@ -1,4 +1,4 @@
-"""Menu principale di PokéMoba: titolo e otto voci (redesign).
+"""Menu principale di PokéVictoria: titolo e otto voci (redesign).
 
 Gioca (mappa, offline / online / LAN: play_scene.py), Allenamento (mappa
 piccola coi manichini + Tutorial: training_select_scene.py), Enciclopedia
@@ -8,7 +8,7 @@ piccola coi manichini + Tutorial: training_select_scene.py), Enciclopedia
 clic. In alto a destra il profilo (clic = Personalizzazione), in alto a
 sinistra il pulsante "Novità" (tasto N) che apre le patch notes
 (news_panel.py, data/news.json: ultime 10 versioni). Sfondo:
-assets/ui/menu_bg.png con un velo scuro a sinistra, dove sta il menu.
+assets/ui/menu_bg.jpg con un velo scuro a sinistra, dove sta il menu.
 Qui restano anche i colori e la miniatura delle mappe, usati dalla
 schermata Gioca.
 """
@@ -32,7 +32,7 @@ GOLD = UI.GOLD
 TEXT = UI.TEXT
 DIM = UI.DIM
 
-MENU_BG = "assets/ui/menu_bg.png"
+MENU_BG = "assets/ui/menu_bg.jpg"
 
 # Colori della miniatura della mappa (stessa palette cupa della giungla).
 THUMB = {
@@ -163,12 +163,12 @@ class MenuScene:
     def draw_fullres(self, surface, font):
         W, H = surface.get_size()
         k = H / 720                       # tutto è pensato a 1280x720 e scalato
-        if not UI.menu_backdrop(surface, MENU_BG, W, H, 0.6, 0.72):
+        if not UI.menu_backdrop(surface, MENU_BG, W, H, 0.5, 0.5):
             surface.fill(BG)
             UI.top_glow(surface, W, H)
 
         x0 = int(96 * k)
-        r = UI.title(surface, "PokéMoba", x0, int(92 * k), max(48, int(80 * k)), shadow=max(2, int(4 * k)))
+        r = UI.logo(surface, x0, int(92 * k), max(40, int(72 * k)))
         sub = UI.font(max(12, int(14 * k))).render(
             "il MOBA dei Pokémon · giungla, lane e campi neutrali", True, DIM)
         surface.blit(sub, (x0 + 4, r.bottom + int(8 * k)))

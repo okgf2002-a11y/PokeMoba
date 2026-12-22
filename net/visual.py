@@ -111,7 +111,8 @@ def _hide_origin(vis, team: int, d: dict, pk: str, owner) -> dict:
 
 def capture_visual(match, team: int, player=None) -> dict:
     """Tutto ciò che vede un giocatore: parte della squadra + parte sua."""
-    return {**capture_team_visual(match, team), **capture_own_visual(match, player)}
+    hidden = match.prim_isolated(team, getattr(player, "id", None))
+    return {**capture_team_visual(match, team, hidden), **capture_own_visual(match, player)}
 
 
 def capture_own_visual(match, player) -> dict:
@@ -124,8 +125,9 @@ def capture_own_visual(match, player) -> dict:
     return out
 
 
-def capture_team_visual(match, team: int) -> dict:
-    """Uguale per tutta la squadra: l'host la calcola una volta per snapshot."""
+def capture_team_visual(match, team: int, hidden=frozenset()) -> dict:
+    """Uguale per tutta la squadra: l'host la calcola una volta per snapshot. `hidden`:
+    alleati isolati da Assolo (Primarina), che i compagni non vedono."""
     world, vis, now = match.world, match.vision, match.time
 
     def seen(pos, t=None):
@@ -133,7 +135,7 @@ def capture_team_visual(match, team: int) -> dict:
 
     units = {}
     for e in world.entities.values():
-        if isinstance(e, (Pokemon, Minion, Wild, Ward)) and e.alive and (
+        if isinstance(e, (Pokemon, Minion, Wild, Ward)) and e.alive and e.id not in hidden and (
                 e.team == team or vis.is_enemy_visible(team, e.id)):
             st = _unit_state(e, now)
             if st:

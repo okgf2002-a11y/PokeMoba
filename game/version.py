@@ -5,7 +5,7 @@ casa con crea_exe.bat): niente controllo degli aggiornamenti. La GitHub Action
 (.github/workflows/release.yml) parte quando in cima a data/news.json c'e' una
 versione SERIE.N non ancora pubblicata: riscrive BUILD = SERIES_BASE + N
 (tools/release_info.py) prima di creare l'exe, e pubblica la Release col tag
-"v<BUILD>" (numerico: l'updater confronta quello) e il nome "PokéMoba <name()>".
+"v<BUILD>" (numerico: l'updater confronta quello) e il nome "PokéVictoria <name()>".
 
 Versione mostrata: SERIE (decisa a mano, es. "3.0") + numero di patch:
 patch = BUILD - SERIES_BASE. Per passare a una serie nuova
@@ -28,7 +28,12 @@ a data/news.json la voce "SERIE.N.K" (K = 1, 2...).
 
 BUILD = 0
 REPO = "OWNER/REPO"          # "utente/nome-repo" su github.com
-ASSET = "PokeMoba.exe"       # nome del file allegato a ogni Release
+# Nomi del repo ammessi per gli aggiornamenti, a parita' di proprietario: se il repo
+# cambia nome GitHub reindirizza l'API, ma gli allegati hanno l'indirizzo nuovo.
+REPO_NAMES = ("PokeMoba", "PokeVictoria")
+# File allegato a ogni Release. Resta il vecchio nome del gioco: e' quello che
+# cercano gli exe gia' installati (fino alla 3.4.2).
+ASSET = "PokeMoba.exe"
 # Chiave PUBBLICA Ed25519 (64 cifre esadecimali) con cui l'updater verifica la firma
 # dell'exe nuovo (game/updater.py). Vuota = firma non richiesta. Si genera con
 #   python tools/release_sign.py setup
@@ -36,10 +41,10 @@ ASSET = "PokeMoba.exe"       # nome del file allegato a ogni Release
 # del repo, mai mostrata ne' salvata). ATTENZIONE: gli exe
 # pubblicati con la chiave impostata rifiutano le Release non firmate.
 UPDATE_PUBKEY = "db61360c46f3c55824e68701c6680c293ebde6ae6473518a327e9f40c8844c92"
-SERIES = "3.4"
-SERIES_BASE = 15             # build 15 = 3.4.0 (serie 3.3: build 13 = 3.3.0, build 14 = 3.3.1)
+SERIES = "5.0"               # 5.0.0 = PokéVictoria (prima PokéMoba)
+SERIES_BASE = 19             # build 19 = 5.0.0 (serie 3.4: build 15 = 3.4.0 ... build 18 = 3.4.2)
 REBUILDS = ()                # build in piu' della stessa versione (vedi sopra)
-HOTFIXES = (16,)             # build d'emergenza "SERIE.N.K" (16 = 3.4.0.1)
+HOTFIXES = ()                # build d'emergenza "SERIE.N.K" (es. 16 = 3.4.0.1)
 
 
 def name() -> str:

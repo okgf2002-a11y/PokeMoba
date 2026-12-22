@@ -197,6 +197,24 @@ def _recipe(name):
         s = (np.sign(np.sin(2 * np.pi * 180 * t)) * 0.4 + _noise(0.35, lp=0.4, seed=10) * 0.4)
         s *= (0.6 + 0.4 * np.sin(2 * np.pi * 30 * t)) * _env(len(t), 0.02, 1.2)
         return s * 0.35
+    if name == "shout":         # grido della linea Whismur: ronzio che si apre
+        s = _mix(_sweep(300, 760, 0.3, "square") * 0.5, _sweep(306, 790, 0.3, "square") * 0.4,
+                 _noise(0.3, lp=0.35, seed=15) * 0.35)
+        return s * _env(len(s), 0.01, 1.4) * 0.34
+    if name == "voice_warn":    # Volume da 85: due colpetti acuti, "sta per finire la voce"
+        return _seq([_note(1480, 0.05, "square", 2), _note(1865, 0.08, "square", 2)], gap=0.02) * 0.26
+    if name == "voice_out":     # Senza Voce: gracchio che si spegne
+        s = _sweep(420, 95, 0.4, "square") * (0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 26 * _t(0.4))))
+        return s * _env(len(s), 0.004, 1.3) * 0.32
+    if name == "bubble_pop":    # bolla della linea Popplio che scoppia
+        s = _mix(_sweep(520, 1500, 0.07, "sine"), _noise(0.07, lp=0.5, seed=21) * 0.25)
+        return s * _env(len(s), 0.002, 1.6) * 0.4
+    if name == "sing":          # Canto: tre note che salgono, voce morbida
+        return _seq([_note(659, 0.16, "sine", 1), _note(784, 0.16, "sine", 1),
+                     _note(988, 0.26, "sine", 1)], gap=0.0) * 0.34
+    if name == "finale":        # Finale dello Spartito: accordo pieno
+        return _mix(_note(784, 0.32, "sine", 1), _note(988, 0.32, "sine", 1),
+                    _note(1319, 0.32, "sine", 1)) * 0.2
     if name == "death":
         s = _sweep(500, 140, 0.18, "tri") * _env(int(RATE * 0.18), 0.002, 1.4)
         return s * 0.3
@@ -257,7 +275,8 @@ THROTTLE = {"hit_melee": 0.05, "hit_ranged": 0.05, "swing": 0.06, "shoot": 0.06,
 NAMES = ("ui_click", "ui_move", "ui_confirm", "ui_back", "ui_error", "buy", "sell", "gold",
          "hit_melee", "hit_ranged", "swing", "shoot", "aa_wind", "aa_charge",
          "minion_shot", "tower_shot", "cast",
-         "dash", "boom", "buff", "beam", "death", "death_big", "level_up", "evolve",
+         "dash", "boom", "buff", "beam", "shout", "voice_warn", "voice_out",
+         "bubble_pop", "sing", "finale", "death", "death_big", "level_up", "evolve",
          "my_death", "kill", "structure_down", "victory", "defeat", "ping", "ping_danger",
          "ping_omw", "ping_help", "ping_missing", "chat", "vote")
 
@@ -359,8 +378,19 @@ _MOVE_SOUND = {"projectile": "shoot", "area": "boom", "cone": "swing", "beam": "
                "ward_sweep": "buff"}
 
 
+# Suoni scelti dallo stile dell'effetto (vince sulla forma); None = muto.
+_FX_SOUND = {"explshout": "shout", "explw": "shout", "explwarn": "voice_warn",
+             "explmute": "voice_out", "explfizz": "voice_out", "explblast": "boom",
+             "explplant": "cast", "explshow": "buff", "explhit": None, "explpierce": None,
+             # linea Popplio
+             "primburst": "bubble_pop", "primpop": "bubble_pop", "primexit": "bubble_pop",
+             "primfade": None, "primverse": None, "primsing": "sing", "primchord": "finale",
+             "primfinale": "finale", "primhush": "voice_out", "primsleep": "buff",
+             "primenter": "cast", "primencore": "buff", "primsolo": "cast", "primgrand": "buff"}
+
+
 def _pos(e):
-    for k in ("c", "b", "a"):
+    for k in ("c", "b", "a", "o"):   # "o": coni
         p = e.get(k)
         if p is not None and len(p) >= 2:
             return p
@@ -369,7 +399,8 @@ def _pos(e):
 
 def sound_of(e):
     """Suono dell'evento di una mossa, o None."""
-    return _MOVE_SOUND.get(e.get("kind"))
+    fx = e.get("fx")
+    return _FX_SOUND[fx] if fx in _FX_SOUND else _MOVE_SOUND.get(e.get("kind"))
 
 
 def play_windup(melee, pos, cam, mine) -> None:

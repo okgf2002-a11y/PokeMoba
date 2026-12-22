@@ -229,7 +229,9 @@ class WardsMixin:
             return
         p.stop()
         self._face(p, w)
-        if p.ward_swing_id or p.attack_timer > 0.0:
+        if p.ward_swing_id or p.attack_timer > 0.0 or p.expl_mute_until > self.time:
+            return
+        if not self._prim_swing_ok(p):   # Primarina: canta (in Bolla di Scena esce)
             return
         cycle, windup = self._aa_timing(p)
         p.attack_timer = cycle
@@ -241,10 +243,11 @@ class WardsMixin:
 
     def _update_ward_attacks(self, dt: float) -> None:
         """Dopo l'IA: decisioni dei bot e colpi in caricamento che escono."""
-        if self.world.wards() or any(p.ward_swing_id for p in self.world.pokemons()):
+        if self.world.wards() or self.world.bubbles() or any(p.ward_swing_id for p in self.world.pokemons()):
             for p in self.world.pokemons():
                 if p.alive and not p.is_decoy and not self._follows_orders(p):
-                    self._bot_break_ward(p, dt)
+                    if not self._bot_break_bubble(p, dt):
+                        self._bot_break_ward(p, dt)
                 if p.ward_swing_id:
                     self._resolve_ward_swing(p)
         self._bot_vision()
@@ -271,6 +274,9 @@ class WardsMixin:
         p.ward_swing_id = 0
         p.last_aa_at = self.time
         self.fx_events.append({"eid": p.id, "aa_rel": True})
+        if w.kind == "bubble":                       # bolla di Primarina: un colpo, niente oro
+            self._prim_bubble_hit(w)
+            return
         self.fx_events.append({"kind": "ward_hit", "a": (p.pos.x, p.pos.y),
                                "c": (w.pos.x, w.pos.y), "src": p.id,
                                "team": w.team})

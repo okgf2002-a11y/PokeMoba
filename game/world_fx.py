@@ -19,7 +19,7 @@ import pygame
 
 import config
 
-from . import (abo_fx, arch_fx, char_fx, charcadet_fx, cinc_fx, corvi_fx, deli_fx, den_fx, dozo_fx, drag_fx, eevee_fx, gastly_fx, maw_fx, glim_fx, hatt_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, noivern_fx,
+from . import (abo_fx, arch_fx, char_fx, charcadet_fx, cinc_fx, corvi_fx, deli_fx, den_fx, dozo_fx, drag_fx, eevee_fx, expl_fx, prim_fx, gastly_fx, maw_fx, glim_fx, hatt_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, noivern_fx,
                chime_fx, flor_fx, moth_fx, octi_fx, pika_fx, poli_fx, scy_fx, sneasel_fx, spirit_fx, swine_fx, totodile_fx, tox_fx, ursa_fx)
 from .fx import SHOT_LIFT, type_color
 from .roggen_fx import draw_avalanche, draw_sandstorm
@@ -258,6 +258,20 @@ def draw_world_effects(surface, camera, world, m, team, vision, now, player_id,
         drag_fx.draw_bomb_fall(surface, camera, b, now)
     # Linea Snover: fiocchi della bufera e semi in volo (visti da tutte e due le squadre).
     abo_fx.draw_air(surface, camera, m, world, now, team, seen, enemy_seen)
+    # Linea Whismur: onde della Q e bocca in carica.
+    for o in getattr(m, "expl_waves", ()):
+        if seen(o["pos"], o["team"]):
+            expl_fx.draw_wave(surface, camera, o, now)
+    for o in getattr(m, "expl_charges", ()):
+        if seen(o["c"], o["team"]):
+            expl_fx.draw_mouth(surface, camera, o, now)
+    # Linea Popplio: bolle in volo, sospese e richiamate dal Canto.
+    for o in getattr(m, "prim_bubbles", ()):
+        if seen(o["pos"], o["team"]):
+            prim_fx.draw_bubble(surface, camera, o, now, team)
+    for o in getattr(m, "prim_homing", ()):
+        if seen(o["pos"], o["team"]):
+            prim_fx.draw_homing(surface, camera, o, now, team)
     # Linea Delibird: Punte, pacchi in volo, Pacco a Sorpresa, Consegna Speciale.
     for sp in getattr(m, "deli_spikes", ()):
         if seen(sp["c"], sp["team"]):

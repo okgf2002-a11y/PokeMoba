@@ -75,6 +75,9 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 290 | Nincada | CHUNSOFT |
 | 291 | Ninjask | CHUNSOFT |
 | 292 | Shedinja | CHUNSOFT |
+| 293 | Whismur | CHUNSOFT |
+| 294 | Loudred | CHUNSOFT |
+| 295 | Exploud | CHUNSOFT |
 | 303 | Mawile | CHUNSOFT |
 | 303 | Mega Mawile | baronessfaron |
 | 328 | Trapinch | CHUNSOFT, Caitemis, Emmuffin |
@@ -125,6 +128,9 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 725 | Litten | Top_Kec |
 | 726 | Torracat | baronessfaron, ◥θ┴θ◤, Kawaiitron |
 | 727 | Incineroar | avalancheman, G〜, mixy:3, JFain |
+| 728 | Popplio | ◥θ┴θ◤, JFain |
+| 729 | Brionne | ◥θ┴θ◤, baronessfaron |
+| 730 | Primarina | baronessfaron, ◥θ┴θ◤, JFain |
 | 747 | Mareanie | baronessfaron |
 | 748 | Toxapex | baronessfaron |
 | 782 | Jangmo-o | Top_Kec, Soulja |
@@ -252,6 +258,13 @@ CHUNSOFT = ritratti originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 Pokémon e i relativi nomi, personaggi e tipi sono © Nintendo / Game Freak /
 The Pokémon Company. Questo è un progetto amatoriale, senza scopo di lucro e
 non ufficiale, non affiliato né approvato dai detentori dei diritti.
+
+## Icona e sfondo del menu
+
+- `assets/ui/icon.png`, `assets/ui/icon.ico` (icona) e `assets/ui/menu_bg.jpg`
+  (sfondo del menu principale): immagini fornite dallo sviluppatore del progetto.
+- I Pokémon raffigurati nello sfondo sono © Nintendo / Game Freak / Creatures /
+  The Pokémon Company.
 
 ## Musica del menu
 

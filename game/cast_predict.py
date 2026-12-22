@@ -22,7 +22,9 @@ NEEDS_TARGET = frozenset({
     "flygondig", "flygonwing",
     "cincslap", "cincseed", "cinctickle", "cincdash", "glimswap", "toxshelter", "dozospit",
     "volcdash", "volcleech", "volcleap",
-    "mawtears", "mawclamp", "mawjaw", "mawhead", "mawhelp", "dragdarts"})
+    "mawtears", "mawclamp", "mawjaw", "mawhead", "mawhelp", "dragdarts",
+    "explq", "explw", "explboom",   # Senza Voce
+    "primbubble", "primsong", "primsolo", "primgrand"})   # Canto in corso, bersaglio
 # Stati che nel motore impediscono il lancio (Match._update_casts / _cast).
 BLOCKERS = ("stun_until", "sleep_until", "frozen_until", "airborne_until", "fear_until",
             "memento_until", "puddle_until", "charm_until", "taunt_until", "silence_until",

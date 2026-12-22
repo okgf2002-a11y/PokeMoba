@@ -341,6 +341,32 @@
         "equipaggio": {"name": "Equipaggio", "text": "Porta fino a 1 Dreepy, che diventano 2 al livello 4, 3 all'8 e 4 al 12. Ognuno a bordo dà +10% di velocità d'attacco e +4% di danno agli attacchi base, ma -6% di velocità. Un Dreepy lanciato resta a terra dove arriva e torna dopo 6 secondi, o subito se ci passi sopra. A terra non può essere colpito."}
       }
     },
+    "whismur": {
+      "summary": "Tiratore fisico di tipo Normale per la corsia bassa. Lento e senza scatti, ma fortissimo a fine partita: più attacca, più alza il Volume e più fa male. Attacchi base a 6 tile, 7 con Exploud. Si evolve in Loudred al livello 4 e in Exploud al livello 8.",
+      "tips": [
+        "Non arrivare a 100 di Volume in mezzo al combattimento: resti senza voce per 2 secondi. Da 85 un avviso ti dice che sei vicino.",
+        "Usa Acuto quando il Volume è alto: lo consuma e fa molto più danno.",
+        "Tra 70 e 99 gli attacchi base colpiscono anche chi sta dietro il bersaglio: tieniti in quella fascia.",
+        "Non hai scatti: tieni Urlo per chi ti salta addosso.",
+        "Con Tubi Aperti non puoi muoverti: usalo quando nessuno può raggiungerti e premi di nuovo E per uscire."
+      ],
+      "passives": {
+        "volume": {"name": "Volume", "text": "Barra da 0 a 100 che vedono tutti. Ogni attacco base a segno dà +7. Dopo 2 secondi senza attaccare cala di 15 al secondo. Ogni punto dà +0,6% di velocità d'attacco e +0,25% di danno agli attacchi base. Da 70 gli attacchi base attraversano il bersaglio e fanno il 40% del danno ai nemici dietro, entro 3 tile. A 100 resta senza voce per 2 secondi: niente attacchi base né mosse sonore (Q, W e Ondaboato), poi il Volume torna a 0."}
+      }
+    },
+    "popplio": {
+      "summary": "Assassina maga di tipo Acqua per la corsia centrale: sceglie una vittima e la isola. Semina bolle, le richiama tutte insieme cantando e chiude con il Finale. Si evolve in Brionne al livello 4 e in Primarina (Acqua/Folletto) al livello 8.",
+      "tips": [
+        "Prepara le bolle prima di cantare: il Canto fa volare sulla vittima quelle entro 9 tile da lei.",
+        "Concentrati su un solo Pokémon: colpirne un altro azzera le Strofe.",
+        "A 3 Strofe usa un attacco base: più la vittima è ferita, più il Finale fa male.",
+        "Bolla di Scena supera i muri, ma un solo colpo di un Pokémon o di una torre la fa scoppiare.",
+        "Contro Primarina: rompi le bolle con un attacco base e stordiscila mentre canta."
+      ],
+      "passives": {
+        "spartito": {"name": "Spartito", "text": "Ogni bolla o canto a segno su un Pokémon dà 1 Strofa, massimo 3. Durano 6 secondi e ogni nuova Strofa le rinnova. Una sola vittima alla volta: colpirne un'altra azzera tutto. A 3 Strofe il prossimo attacco base sulla vittima è il Finale: danno pari al 20% degli HP che le mancano, poi le Strofe si azzerano. Uccisione o assist sulla vittima azzerano la ricarica di E."}
+      }
+    },
     "snover": {
       "summary": "Jungler mago da mischia di tipo Erba/Ghiaccio: resta in mezzo ai nemici con una bufera personale che li ferisce sempre di più. Attacchi base in corpo a corpo con danno speciale. Si evolve in Abomasnow al livello 8.",
       "tips": [
@@ -356,6 +382,28 @@
     }
   },
   "moves": {
+    "whismur:exploud_acuto": "Carica per 0,5 secondi, poi lancia un'onda di 9 tile che attraversa nemici e muri. Consuma il Volume: +1% di danno per punto.",
+    "whismur:exploud_ecodiritorno": "Come Acuto, ma l'onda torna indietro e colpisce di nuovo con il 50% del danno.",
+    "whismur:exploud_mezzavoce": "Come Acuto, ma consuma solo metà del Volume e fa il 25% di danno in meno.",
+    "whismur:exploud_urlo": "Grido a cono di 4 tile: danno, respinge di 2 tile e rallenta del 30% per 1,5 secondi.",
+    "whismur:exploud_assordante": "Come Urlo, e per 2 secondi i nemici colpiti non possono usare scatti.",
+    "whismur:exploud_fischio": "Come Urlo, e dà +20 Volume se colpisce almeno un Pokémon nemico.",
+    "whismur:exploud_tubiaperti": "Si pianta a terra per massimo 5 secondi: +1,5 tile di portata e +15% di danno, ma non può muoversi. Premi di nuovo E per uscire in 0,4 secondi. Si può usare anche senza voce.",
+    "whismur:exploud_cassaarmonica": "Come Tubi Aperti, con +25% Difesa e Dif. Sp. mentre è piantato.",
+    "whismur:exploud_respiroprofondo": "Come Tubi Aperti, ma da piantato ogni attacco base dà 4 Volume invece di 7: puoi attaccare più a lungo.",
+    "whismur:exploud_granconcerto": "Ritrova la voce e per 6 secondi il Volume resta tra 70 e 99, quindi non può restare senza voce. Alla fine resta senza voce per 1 secondo.",
+    "whismur:exploud_ondaboato": "Carica per 1 secondo, poi un'onda circolare di 7 tile con danno molto alto, dimezzato oltre 4 tile. Consuma il Volume: +1% di danno per punto. Qualunque controllo la interrompe.",
+    "popplio:primarina_bolla": "Una bolla vola fino a 6 tile e resta sospesa per 8 secondi, massimo 3. Scoppia sul primo nemico che tocca. Un attacco base nemico la elimina.",
+    "popplio:primarina_bolladensa": "Una bolla vola fino a 6 tile e resta sospesa per 8 secondi, massimo 3. Scoppia sul primo nemico che tocca. Un attacco base nemico la elimina. Rallenta del 35% per 1,5 secondi.",
+    "popplio:primarina_bollegemelle": "Come Bolla, ma ne lancia 2 alla volta: ognuna fa il 60% del danno.",
+    "popplio:primarina_canto": "Sceglie un nemico entro 6 tile e canta per 1,5 secondi: può muoversi, ma non attaccare. Alla fine lo colpisce e le sue bolle entro 9 tile da lui gli volano addosso. Uno stordimento interrompe il canto.",
+    "popplio:primarina_ninnananna": "Come Canto. Se arrivano almeno 3 bolle, la vittima si addormenta per 1 secondo.",
+    "popplio:primarina_acutofinale": "Come Canto, ma l'ultima bolla ad arrivare fa danno doppio.",
+    "popplio:primarina_bolladiscena": "Entra in una bolla per 2,5 secondi: +40% velocità, supera i muri ed è invisibile oltre 4 tile. Un danno da Pokémon o torre la fa scoppiare. Premi di nuovo E per uscire prima.",
+    "popplio:primarina_entrataasorpresa": "Come Bolla di Scena. Il primo colpo entro 4 secondi dall'uscita dà 2 Strofe.",
+    "popplio:primarina_doppiosipario": "Come Bolla di Scena. Può rientrarvi una volta entro 4 secondi dall'uscita, anche se è scoppiata.",
+    "popplio:primarina_assolo": "Racchiude un Pokémon nemico entro 5 tile per 2,5 secondi. Può muoversi e combattere, ma non riceve cure né scudi e i suoi alleati non lo vedono.",
+    "popplio:primarina_granfinale": "5 bolle le orbitano intorno per 5 secondi. Canto le lancia tutte sulla vittima, insieme a quelle sospese.",
     "snover:abomasnow_semebomba": "Lancia un seme fino a 6 tile: esplode dopo 0,5 secondi in un'area di 2 tile.",
     "snover:abomasnow_radicigelate": "Come Semebomba, e immobilizza per 1 secondo chi si trova al centro.",
     "snover:abomasnow_semedoppio": "Come Semebomba, ma esplode una seconda volta dopo 1 secondo con il 60% del danno.",

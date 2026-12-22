@@ -1,11 +1,11 @@
 @echo off
-REM Crea dist\PokeMoba-Setup.exe dall'exe gia' fatto con crea_exe.bat.
+REM Crea dist\PokeVictoria-Setup.exe dall'exe gia' fatto con crea_exe.bat.
 REM Serve Inno Setup 6 (https://jrsoftware.org/isinfo.php).
 REM Le Release su GitHub lo creano da sole: questo serve solo per provarlo in casa.
 cd /d "%~dp0"
 
-if not exist "dist\PokeMoba.exe" (
-    echo Manca dist\PokeMoba.exe: lancia prima crea_exe.bat.
+if not exist "dist\PokeVictoria.exe" (
+    echo Manca dist\PokeVictoria.exe: lancia prima crea_exe.bat.
     pause
     exit /b 1
 )
@@ -18,9 +18,9 @@ if not exist "%ISCC%" (
     exit /b 1
 )
 
-"%ISCC%" installer\PokeMoba.iss || goto :errore
+"%ISCC%" "/DSourceExe=..\dist\PokeVictoria.exe" installer\PokeVictoria.iss || goto :errore
 echo.
-echo FATTO: %~dp0dist\PokeMoba-Setup.exe
+echo FATTO: %~dp0dist\PokeVictoria-Setup.exe
 pause
 exit /b 0
 

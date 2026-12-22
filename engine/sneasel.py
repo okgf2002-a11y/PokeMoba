@@ -226,6 +226,8 @@ class SneaselMixin:
         p.healcut_until = max(p.healcut_until, now + dur)
 
     def _healcut_mult(self, p) -> float:
+        if self._prim_solo(p):               # Assolo (Primarina): nessuna cura
+            return 0.0
         return p.healcut_mult if getattr(p, "healcut_until", -1.0) > self.time else 1.0
 
     # --- Weavile: Nottesferza -----------------------------------------------------

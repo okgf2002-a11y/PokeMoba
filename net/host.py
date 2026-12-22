@@ -949,13 +949,16 @@ class HostSession:
                 continue
             if now - s.transport.last_rx > STALL_AFTER:
                 continue        # buco di rete: tutto resterebbe in coda e arriverebbe vecchio
-            shared = teams.get(s.team)
+            # Assolo (Primarina): i compagni della vittima ricevono pacchetti senza di
+            # lei, la vittima quelli interi. Di solito l'insieme è vuoto per tutti.
+            hidden = self.match.prim_isolated(s.team, s.entity_id)
+            shared = teams.get((s.team, hidden))
             if shared is None:
-                shared = teams[s.team] = (
-                    capture_team(self.match, s.team, self.disconnected),
-                    P.vis_items(capture_team_visual(self.match, s.team)),
+                shared = teams[(s.team, hidden)] = (
+                    capture_team(self.match, s.team, self.disconnected, hidden),
+                    P.vis_items(capture_team_visual(self.match, s.team, hidden)),
                     P.enc_fx(tick, [fx_redact(self.match, s.team, e) for e in fx
-                                    if fx_visible(self.match, s.team, e)]))
+                                    if fx_visible(self.match, s.team, e, hidden)]))
             ents, team_vis, fx_pkts = shared
             p = self.world.get(s.entity_id)
             hud = capture_hud(p)

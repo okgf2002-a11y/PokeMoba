@@ -15,7 +15,7 @@ from .online_lobby_scene import BG, DIM, GOLD, TEXT, font
 
 # (stile, testo): "h" titolo di sezione, "t" testo, "d" testo tenue, "" riga vuota
 INTRO = [
-    ("h", "PokéMoba"),
+    ("h", "PokéVictoria"),
     ("t", "MOBA amatoriale a tema Pokémon, in 2D dall'alto, scritto in Python con pygame."),
     ("d", "Mappe 3v3 e 5v5 a lane, torri, campi neutrali, oggetti, multiplayer online/LAN."),
     ("d", "Grafica della mappa, torri ed effetti disegnata via codice (pixel art)."),
@@ -37,6 +37,10 @@ OUTRO = [
     ("h", "Pokémon"),
     ("t", "Pokémon, nomi e personaggi (c) Nintendo / Game Freak / The Pokémon Company."),
     ("d", "Progetto amatoriale, gratuito e non ufficiale, senza scopo di lucro."),
+    ("", ""),
+    ("h", "Icona e sfondo del menu"),
+    ("t", "Immagini fornite dallo sviluppatore del progetto."),
+    ("d", "I Pokémon raffigurati sono (c) Nintendo / Game Freak / Creatures / The Pokémon Company."),
     ("", ""),
     ("h", "Musica del menu"),
     ("t", "\"Before the Gate Opens\" - brano fornito dallo sviluppatore del progetto."),

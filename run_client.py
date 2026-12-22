@@ -29,9 +29,9 @@ def check_engine() -> None:
     if problem:
         import ctypes
         ctypes.windll.user32.MessageBoxW(
-            None, f"PokéMoba non può partire: {problem}.\n\n"
-                  "Reinstalla il gioco con l'ultimo PokeMoba-Setup.exe.",
-            "PokéMoba", 0x10)
+            None, f"PokéVictoria non può partire: {problem}.\n\n"
+                  "Reinstalla il gioco con l'ultimo PokeVictoria-Setup.exe.",
+            "PokéVictoria", 0x10)
         sys.exit(1)
 
 
@@ -41,7 +41,7 @@ def main() -> None:
         # Processo delle varianti della mappa col meteo (game/terrain_variants.py).
         from game import terrain_variants
         sys.exit(terrain_variants.worker_main(sys.argv[2]))
-    parser = argparse.ArgumentParser(description="PokéMoba - client")
+    parser = argparse.ArgumentParser(description="PokéVictoria - client")
     parser.add_argument("--single", action="store_true",
                         help="avvia subito una partita in locale contro i bot")
     parser.add_argument("--map", default="data/maps/map_3v3.json")

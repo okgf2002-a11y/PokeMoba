@@ -340,6 +340,14 @@ class TestMoves(Base):
             snap()
         self.assertAlmostEqual(self.match._auto_reach(self.u), r)
 
+    def test_hunt_range_is_used(self):
+        """La portata in più vale anche per decidere se attaccare, non solo sulla carta."""
+        self.choose("E", 1)
+        e = self.foe(CX + 7.0 + self.u.radius)
+        self.assertFalse(self.match._within_attack(self.u, e))
+        self.cast("E", CX)
+        self.assertTrue(self.match._within_attack(self.u, e))
+
 
 class TestUltimates(Base):
     def test_swarm(self):

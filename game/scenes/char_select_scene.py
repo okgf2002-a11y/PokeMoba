@@ -50,6 +50,8 @@ LANES = {
     "Mawile": ("support",),
     "Dreepy": ("bottom",),
     "Snover": ("giungla",),
+    "Whismur": ("bottom",),
+    "Popplio": ("mid",),
     "Snivy": ("top", "mid"),
     "Charcadet": ("top", "mid", "bottom"),
     "Rookidee": ("top", "support"),

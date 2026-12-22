@@ -194,6 +194,7 @@ class VisionSystem:
         reveals = self.reveals.get(team) or ()
         sources, foes, key = [], [], []
         keys: dict = {}       # id fonte -> (tile x, tile y, raggio)
+        veiled = self._veiled(world, team)
         for e in world.entities.values():
             if not isinstance(e, _SEEN) or not e.alive:
                 continue
@@ -213,15 +214,29 @@ class VisionSystem:
             key.append((e.id, int(pos.x), int(pos.y),
                         (e.hidden, e.revealed) if is_ward
                         else (getattr(e, "invisible", False), getattr(e, "agitated", False),
-                              getattr(e, "desert_hide", None) is not None)))
+                              getattr(e, "desert_hide", None) is not None,
+                              e.id not in veiled)))
         tiles_changed = self._update_tiles(team, keys)
         foe_sig = (tuple(key), tuple((round(x, 1), round(y, 1), r) for x, y, r in reveals)
                    if reveals else ())
         if not tiles_changed and foe_sig == self._foe_sig.get(team):
             return False
         self._foe_sig[team] = foe_sig
-        self._update_enemies(team, sources, foes, reveals)
+        self._update_enemies(team, sources, foes, reveals, veiled)
         return True
+
+    @staticmethod
+    def _veiled(world, team: int) -> frozenset:
+        """Nemici in Bolla di Scena (linea Popplio) senza un Pokémon o una torre della
+        squadra entro la loro distanza `prim_veil`: invisibili."""
+        hid = [e for e in world.entities.values()
+               if getattr(e, "prim_veil", 0.0) > 0.0 and e.team != team and e.alive]
+        if not hid:
+            return frozenset()
+        eyes = [e for e in world.entities.values()
+                if isinstance(e, (Pokemon, Structure)) and e.team == team and e.alive]
+        return frozenset(u.id for u in hid
+                         if not any(e.pos.dist(u.pos) <= u.prim_veil for e in eyes))
 
     def _update_tiles(self, team: int, keys: dict) -> bool:
         """Aggiorna i tile visibili: ogni tile conta quante fonti lo vedono, e si
@@ -270,7 +285,7 @@ class VisionSystem:
         else:
             count[y0:y1, x0:x1] -= d
 
-    def _update_enemies(self, team: int, sources, foes, reveals) -> None:
+    def _update_enemies(self, team: int, sources, foes, reveals, veiled=frozenset()) -> None:
         """Unità e lumi nemici visibili."""
         vm = self.visible_tiles[team].mask
         w, h = self.grid.width, self.grid.height
@@ -290,6 +305,11 @@ class VisionSystem:
             if not (0 <= tx < w and 0 <= ty < h) or not vm[ty, tx]:
                 continue
             if getattr(u, "invisible", False):   # Memento: invisibile ai nemici
+                continue
+            if u.id in veiled:                   # Bolla di Scena: troppo lontana per vederla
+                continue
+            if is_ward and u.kind == "bubble":   # bolla sospesa: si vede anche tra l'erba
+                enemies.add(u.id)
                 continue
             dh = getattr(u, "desert_hide", None)
             if dh is not None:

@@ -520,7 +520,7 @@ class TestBlock(Base):
         """Una linea nuova con proiettili in volo deve chiamare _tox_screen."""
         src = "".join(inspect.getsource(c) for c in Match.__mro__[:-1])
         screened = set(re.findall(r"_tox_screen\(self\.(\w+)", src))
-        waves = {"dozo_waves"}               # onde, non proiettili
+        waves = {"dozo_waves", "expl_waves"}   # onde, non proiettili
         self.assertEqual(set(net_table("moving")) - waves - screened, set())
         self.assertTrue({"projectiles", "aa_projectiles", "cinc_shots", "shades"} <= screened)
 

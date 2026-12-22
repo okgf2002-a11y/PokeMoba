@@ -138,6 +138,7 @@ K_WILD = 4              # neutrali della giungla (campi, leggendario, custodi, A
 K_WARD = 5              # lume o Lume Rivelatore: hp = colpi che restano
 # `extra` di un lume: somma di questi bit.
 WARD_CONTROL, WARD_REVEALED, WARD_DISABLED, WARD_HIDDEN = 1, 2, 4, 8
+WARD_BUBBLE = 16        # bolla sospesa della linea Popplio (engine/primarina.py)
 
 # Significato del campo `extra` per tipo di entità.
 #   Pokémon: numero di dex (forma attuale)   Torre: tier

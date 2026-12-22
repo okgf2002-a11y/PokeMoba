@@ -17,7 +17,7 @@ from engine.jungle import WEATHER_CODE
 from .protocol import (CHOICE_SLOTS, EF_ALIVE, EF_DISCONNECTED, EF_MOVING, K_CORE, K_MINION,
                        K_POKEMON, K_TOWER, K_WARD, K_WILD, ME_ALIVE, ME_CAN_MOVE, ME_HAS_ACK,
                        ME_MOVING, MINION_TYPES, WILD_KINDS, WILD_WEATHERS, CAMP_SPECIES,
-                       WARD_CONTROL, WARD_DISABLED, WARD_HIDDEN, WARD_REVEALED,
+                       WARD_BUBBLE, WARD_CONTROL, WARD_DISABLED, WARD_HIDDEN, WARD_REVEALED,
                        facing_to_angle, q_pos)
 
 SLOTS = ["Q", "W", "E", "R"]
@@ -41,7 +41,7 @@ def _entity(e, flags_extra=0):
         extra = 292 if getattr(e, "form", "") == "shedinja" else int(e.dex)
     elif isinstance(e, Ward):
         kind = K_WARD
-        extra = ((WARD_CONTROL if e.kind == "control" else 0)
+        extra = ((WARD_CONTROL if e.kind == "control" else WARD_BUBBLE if e.kind == "bubble" else 0)
                  | (WARD_REVEALED if e.revealed else 0)
                  | (WARD_DISABLED if e.disabled else 0)
                  | (WARD_HIDDEN if e.hidden else 0))
@@ -69,14 +69,15 @@ def _entity(e, flags_extra=0):
             _hp(e.hp), _hp(e.max_hp), _rad(e.radius), extra & 0xFFFF)
 
 
-def capture_team(match, team: int, disconnected=frozenset()) -> dict:
-    """{id: tupla} di ciò che la squadra `team` può vedere."""
+def capture_team(match, team: int, disconnected=frozenset(), hidden=frozenset()) -> dict:
+    """{id: tupla} di ciò che la squadra `team` può vedere. `hidden`: alleati isolati
+    da Assolo (Match.prim_isolated), che i compagni non ricevono."""
     vis = match.vision
     out = {}
     for e in match.world.entities.values():
         if isinstance(e, Structure):
             out[e.id] = _entity(e)          # anche distrutte: resta il moncone
-        elif isinstance(e, (Pokemon, Minion, Wild, Ward)) and e.alive:
+        elif isinstance(e, (Pokemon, Minion, Wild, Ward)) and e.alive and e.id not in hidden:
             if e.team == team or vis.is_enemy_visible(team, e.id):
                 out[e.id] = _entity(e, EF_DISCONNECTED if e.id in disconnected else 0)
     return out
@@ -123,7 +124,8 @@ def can_move(match, p) -> bool:
     t = match.time
     return (p.alive and not match._immobile(p) and p.root_until <= t
             and p.fear_until <= t and not p.recalling
-            and getattr(p, "channel_until", -1.0) <= t)
+            and getattr(p, "channel_until", -1.0) <= t
+            and getattr(p, "expl_plant_until", -1.0) <= t)   # Tubi Aperti (Exploud)
 
 
 def capture_me(match, p, ack_seq, ack_tick) -> tuple | None:
@@ -143,8 +145,11 @@ def capture_me(match, p, ack_seq, ack_tick) -> tuple | None:
             (ack_seq or 0) & 0xFFFF, ack_tick)
 
 
-def fx_visible(match, team: int, ev: dict) -> bool:
-    """Un evento visivo si manda solo se la squadra può vederlo."""
+def fx_visible(match, team: int, ev: dict, hidden=frozenset()) -> bool:
+    """Un evento visivo si manda solo se la squadra può vederlo (`hidden`: alleati
+    isolati da Assolo, niente eventi che li riguardano)."""
+    if hidden and any(ev.get(k) in hidden for k in ("eid", *FX_ID_KEYS)):
+        return False
     world, vis = match.world, match.vision
     eid = ev.get("eid")
     if eid is not None:

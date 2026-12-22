@@ -16,7 +16,7 @@ SNAPSHOT_RATE = 30      # snapshot di rete al secondo: uno per tick (a 20 partiv
 # --- Finestra ----------------------------------------------------------------
 WINDOW_WIDTH = 1280     # dimensione INIZIALE della finestra (ridimensionabile)
 WINDOW_HEIGHT = 720
-WINDOW_TITLE = "PokéMoba"
+WINDOW_TITLE = "PokéVictoria"
 
 # Risoluzione interna FISSA su cui si disegna il mondo (648x360 = 27x15 tile da
 # 24 px, 16:9). Viene scalata per riempire la finestra mantenendo le proporzioni
@@ -76,6 +76,8 @@ ROSTER = [
     "data/pokemon/mawile.json",
     "data/pokemon/dreepy.json",
     "data/pokemon/snover.json",
+    "data/pokemon/whismur.json",
+    "data/pokemon/popplio.json",
 ]
 DEFAULT_MAP = "data/maps/map_3v3.json"
 # Mappe selezionabili dalla lobby (nome, percorso).

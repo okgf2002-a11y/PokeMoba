@@ -657,6 +657,41 @@ class Pokemon(Unit):
     abo_path_mult: float = 1.2
     abo_punch_until: float = -1.0      # Pugnogelo pronto
     abo_punch_stun: float = 0.75
+    # Linea Popplio (engine/primarina.py).
+    prim_victim: int = 0               # id della vittima dello Spartito
+    prim_strofe: int = 0
+    prim_strofe_until: float = -1.0
+    prim_mem_until: float = -1.0       # fino a qui la sua caduta azzera la E
+    prim_mark: int = 0                 # sulla vittima: Strofe addosso (ricalcolate a ogni tick)
+    prim_mark_until: float = -1.0
+    prim_song: object = None           # (mossa, grado) del Canto in corso
+    prim_song_tid: int = 0
+    prim_song_until: float = -1.0
+    prim_stage: tuple = (1.4, 4.0, 0, 4.0)           # velocità, vista, Strofe a sorpresa, finestra
+    prim_stage_until: float = -1.0     # Bolla di Scena fino a qui
+    prim_stage_ready: float = -1.0     #   quando tornerà la E vera
+    prim_veil: float = 0.0             #   >0: invisibile oltre questa distanza (vision.py)
+    prim_encore: float = 0.0           # Doppio Sipario: secondi per rientrare (0 = usato)
+    prim_encore_until: float = -1.0
+    prim_surprise: int = 2             # Entrata a Sorpresa: Strofe del primo colpo
+    prim_surprise_until: float = -1.0
+    prim_orbit: object = None          # (mossa, grado) di Gran Finale
+    prim_orbit_n: int = 0
+    prim_orbit_until: float = -1.0
+    prim_solo_until: float = -1.0      # sulla vittima: isolata da Assolo
+    prim_solo_by: int = 0
+    # Linea Whismur (engine/exploud.py).
+    expl_volume: float = 0.0           # Volume 0-100 (visibile a tutti)
+    expl_def_mult: float = 1.0         # Cassa Armonica, ricalcolato a ogni tick
+    expl_aa_at: float = -99.0          # ultimo attacco base partito o a segno
+    expl_mute_until: float = -1.0      # Senza Voce fino a qui
+    expl_charge_until: float = -1.0    # carica di Acuto / Ondaboato
+    expl_plant_until: float = -1.0     # Tubi Aperti: piantato fino a qui
+    expl_exit_until: float = -1.0      #   sta uscendo
+    expl_plant_ready: float = -1.0     #   quando tornerà la E vera
+    expl_plant: object = None          #   {"reach","dmg","def","gain"}
+    expl_show_until: float = -1.0      # Gran Concerto fino a qui
+    expl_show: tuple = (70.0, 99.0, 1.0)             #   minimo, massimo, Senza Voce alla fine
     # Linea Dreepy (engine/dragapult.py).
     drag_aboard: int = 0               # Equipaggio: Dreepy a bordo (ricalcolato a ogni tick)
     drag_phase_until: float = -1.0     # Intangibile fino a qui
@@ -785,6 +820,7 @@ class Pokemon(Unit):
                    * self.tickle_mult       # Solletico subito
                    * (1.0 + 0.05 * self.glim_bloom)    # Fioritura Minerale (Glimmora)
                    * self.abo_def_mult      # Grande Inverno (Abomasnow): +30%
+                   * self.expl_def_mult     # Cassa Armonica (Exploud): +25%
                    * self.dozo_def_mult)    # Comandante, Order Up, Maledizione (Dondozo)
 
     def eff_sp_defense(self) -> float:
@@ -810,6 +846,7 @@ class Pokemon(Unit):
                    * self.kommo_spdef_mult   # Codice del Guerriero (Duello), Anima Rimbombante
                    * (1.0 + 0.05 * self.glim_bloom)    # Fioritura Minerale (Glimmora)
                    * self.abo_def_mult      # Grande Inverno (Abomasnow): +30%
+                   * self.expl_def_mult     # Cassa Armonica (Exploud): +25%
                    * self.dozo_spdef_mult)  # Comandante, Order Up (Dondozo)
     # Ordine corrente impartito dal giocatore (o dal controllo): guida l'IA.
     #   "idle" | "move" | "attack" | "attackmove" | "stop" (stop = tieni la posizione)
@@ -870,6 +907,7 @@ class Ward(Entity, Combatant):
     (hp = colpi che restano). Non e' ne' un'unita' ne' una struttura: non entra
     in combattimento, collisioni, aree d'effetto o bersagli automatici."""
     kind: str = "ward"               # "ward" (Lume) | "control" (Lume Rivelatore)
+                                     # | "bubble" (bolla sospesa, engine/primarina.py)
     owner_id: int = 0
     born: float = 0.0
     armed_at: float = 0.0            # da qui il Lume e' invisibile ai nemici

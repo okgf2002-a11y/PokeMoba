@@ -180,6 +180,11 @@ class TestUpdater(unittest.TestCase):
         from game.updater import download_allowed
         ok = "https://github.com/owner/game/releases/download/v9/PokeMoba.exe"
         self.assertTrue(download_allowed(ok))
+        # Repo rinominato: stesso proprietario, solo i nomi noti.
+        self.assertTrue(download_allowed(ok.replace("/game/", "/PokeVictoria/")))
+        self.assertTrue(download_allowed(ok.replace("/game/", "/PokeMoba/")))
+        self.assertFalse(download_allowed(ok.replace("/game/", "/PokeVictoria-x/")))
+        self.assertFalse(download_allowed(ok.replace("owner/game", "evil/PokeVictoria")))
         for bad in ("https://evil.example/PokeMoba.exe",
                     "https://github.com/evil/game/releases/download/v9/PokeMoba.exe",
                     "https://github.com.evil.example/owner/game/releases/download/x",

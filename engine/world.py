@@ -141,7 +141,12 @@ class World:
         return w
 
     def wards(self) -> list:
-        return list(self._of_type(Ward))
+        """Lumi e Lumi Rivelatori (le bolle sospese sono a parte: bubbles())."""
+        return [w for w in self._of_type(Ward) if w.kind != "bubble"]
+
+    def bubbles(self) -> list:
+        """Bolle sospese della linea Popplio: bersagli da un colpo."""
+        return [w for w in self._of_type(Ward) if w.kind == "bubble"]
 
     def wilds(self) -> list:
         return list(self._of_type(Wild))

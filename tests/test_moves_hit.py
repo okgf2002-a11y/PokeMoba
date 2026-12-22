@@ -37,6 +37,7 @@ CONDITIONAL = {
     "incineroar_doublebounce": "come sopra",
     "incineroar_momentum": "come sopra",
     "magnetbomb": "Bombagnete muove solo i nemici CARICHI (test_magnezone)",
+    "primarina_granfinale": "Gran Finale: le bolle partono solo col Canto (test_primarina)",
     "sleevedance": "Danza delle Maniche: il colpo arriva dopo tre mosse (test_mienshao)",
     "nightfall": "Notte Fonda: il danno è l'attacco base dall'ombra (test_sneasel)",
 }

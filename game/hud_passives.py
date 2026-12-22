@@ -17,7 +17,7 @@ import pygame
 from engine.eevee import eevee_candidates, eevee_forms
 
 from . import (arch_fx, chime_fx, cinc_fx, deli_fx, dozo_fx, eevee_fx, flor_fx, glim_fx, hatt_fx, incin_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, moth_fx, octi_fx, pika_fx, scy_fx, sneasel_fx,
-               swine_fx, tox_fx, ursa_fx, volc_fx, maw_fx, drag_fx, abo_fx)
+               swine_fx, tox_fx, ursa_fx, volc_fx, maw_fx, drag_fx, abo_fx, expl_fx, prim_fx)
 
 
 @dataclass
@@ -226,6 +226,14 @@ def draw_passive(surface, font, p, bx, y0, bh, ctx) -> None:
     # Linea Snover: Bufera Personale (accesa, raggio).
     if p.passive_id in abo_fx.PASSIVE_NAMES:
         abo_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
+
+    # Linea Whismur: Volume e Senza Voce.
+    if p.passive_id in expl_fx.PASSIVE_NAMES:
+        expl_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
+
+    # Linea Popplio: Strofe dello Spartito.
+    if p.passive_id in prim_fx.PASSIVE_NAMES:
+        prim_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
 
     # Linea Teddiursa: Miele (vasetti) e, da Ursaring, Dentistretti.
     if p.passive_id in ("miele", "dentistretti"):

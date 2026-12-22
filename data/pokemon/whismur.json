@@ -1,0 +1,264 @@
+{
+ "_comment": "Whismur -> Loudred (liv.4) -> Exploud (liv.8). Tiratore fisico immobile da bottom, fortissimo a fine partita (engine/exploud.py): passiva Volume (0-100, visibile a tutti), a 100 resta Senza Voce. Nessuno scatto. Statistiche = valori base (la derivazione le scala; Whismur sta sul pavimento morbido della velocita', come Trapinch). Attacchi base senza tipo e senza etichetta suono: 6 tile, 7 con Exploud. \"sound\": true = mossa sonora, bloccata da Senza Voce (Q, W, Ondaboato). Q/W/E/R ai livelli standard 5/6/7/8. Mosse con id propri (exploud_*). Danni, ricariche, larghezza e velocita' dell'onda e apertura del cono sono valori di bilanciamento.",
+ "dex": 293,
+ "name": "Whismur",
+ "types": ["Normal"],
+ "role": "tiratore",
+ "recommended_items": ["choice_band", "quick_claw", "zoom_lens", "iron_plate"],
+ "color": [214, 150, 186],
+ "radius": 0.36,
+ "base_speed": 3.6,
+ "attack_range": 6.0,
+ "attack_cooldown": 1.0,
+ "ranged": true,
+ "sprite_dir": "assets/pokemon/0293",
+ "passive": "volume",
+ "attack_fx": "explshot",
+ "base_stats": {"hp": 64, "attack": 51, "defense": 23, "sp_attack": 51, "sp_defense": 23, "speed": 28},
+ "evolutions": [
+  {
+   "stage": 0,
+   "level": 1,
+   "name": "Whismur",
+   "dex": 293,
+   "sprite_dir": "assets/pokemon/0293",
+   "types": ["Normal"],
+   "passive": "volume",
+   "role": "tiratore",
+   "color": [214, 150, 186],
+   "attack_fx": "explshot",
+   "attack_range": 6.0,
+   "ranged": true,
+   "radius": 0.36,
+   "base_stats": {"hp": 64, "attack": 51, "defense": 23, "sp_attack": 51, "sp_defense": 23, "speed": 28}
+  },
+  {
+   "stage": 1,
+   "level": 4,
+   "name": "Loudred",
+   "dex": 294,
+   "sprite_dir": "assets/pokemon/0294",
+   "types": ["Normal"],
+   "passive": "volume",
+   "role": "tiratore",
+   "color": [120, 120, 186],
+   "attack_fx": "explshot",
+   "attack_range": 6.0,
+   "ranged": true,
+   "radius": 0.46,
+   "base_stats": {"hp": 84, "attack": 71, "defense": 43, "sp_attack": 71, "sp_defense": 43, "speed": 48}
+  },
+  {
+   "stage": 2,
+   "level": 8,
+   "name": "Exploud",
+   "dex": 295,
+   "sprite_dir": "assets/pokemon/0295",
+   "types": ["Normal"],
+   "passive": "volume",
+   "role": "tiratore",
+   "color": [112, 92, 168],
+   "attack_fx": "explshot",
+   "attack_range": 7.0,
+   "ranged": true,
+   "radius": 0.58,
+   "base_stats": {"hp": 104, "attack": 91, "defense": 63, "sp_attack": 91, "sp_defense": 73, "speed": 68}
+  }
+ ],
+ "moves": {
+  "Q": {
+   "base": {
+    "id": "exploud_acuto",
+    "name": "Acuto",
+    "type": "Normal",
+    "category": "physical",
+    "shape": "explq",
+    "fx": "explq",
+    "sound": true,
+    "target": "direction",
+    "power": [55, 80, 105, 130],
+    "ratio": 0.6,
+    "cooldown": [9, 8.5, 8, 7.5],
+    "range": 9.0,
+    "radius": 0.8,
+    "speed": 18,
+    "effects": {"charge": 0.5, "consume": 1.0}
+   },
+   "upgrades": [
+    {
+     "id": "exploud_ecodiritorno",
+     "name": "Eco di Ritorno",
+     "type": "Normal",
+     "category": "physical",
+     "shape": "explq",
+     "fx": "explq",
+     "sound": true,
+     "target": "direction",
+     "power": [55, 80, 105, 130],
+     "ratio": 0.6,
+     "cooldown": [9, 8.5, 8, 7.5],
+     "range": 9.0,
+     "radius": 0.8,
+     "speed": 18,
+     "effects": {"charge": 0.5, "consume": 1.0, "echo": 0.5}
+    },
+    {
+     "id": "exploud_mezzavoce",
+     "name": "Mezza Voce",
+     "type": "Normal",
+     "category": "physical",
+     "shape": "explq",
+     "fx": "explq",
+     "sound": true,
+     "target": "direction",
+     "power": [41, 60, 79, 98],
+     "ratio": 0.45,
+     "cooldown": [9, 8.5, 8, 7.5],
+     "range": 9.0,
+     "radius": 0.8,
+     "speed": 18,
+     "effects": {"charge": 0.5, "consume": 0.5}
+    }
+   ]
+  },
+  "W": {
+   "base": {
+    "id": "exploud_urlo",
+    "name": "Urlo",
+    "type": "Normal",
+    "category": "physical",
+    "shape": "explw",
+    "fx": "explw",
+    "sound": true,
+    "target": "direction",
+    "power": [40, 60, 80, 100],
+    "ratio": 0.4,
+    "cooldown": [14, 13, 12, 11],
+    "range": 4.0,
+    "angle": 35,
+    "effects": {
+     "push": 2.0,
+     "slow": {"mult": 0.7, "duration": 1.5}
+    }
+   },
+   "upgrades": [
+    {
+     "id": "exploud_assordante",
+     "name": "Assordante",
+     "type": "Normal",
+     "category": "physical",
+     "shape": "explw",
+     "fx": "explw",
+     "sound": true,
+     "target": "direction",
+     "power": [40, 60, 80, 100],
+     "ratio": 0.4,
+     "cooldown": [14, 13, 12, 11],
+     "range": 4.0,
+     "angle": 35,
+     "effects": {
+      "push": 2.0,
+      "slow": {"mult": 0.7, "duration": 1.5},
+      "dashlock": {"duration": 2.0}
+     }
+    },
+    {
+     "id": "exploud_fischio",
+     "name": "Fischio nelle Orecchie",
+     "type": "Normal",
+     "category": "physical",
+     "shape": "explw",
+     "fx": "explw",
+     "sound": true,
+     "target": "direction",
+     "power": [40, 60, 80, 100],
+     "ratio": 0.4,
+     "cooldown": [14, 13, 12, 11],
+     "range": 4.0,
+     "angle": 35,
+     "effects": {
+      "push": 2.0,
+      "slow": {"mult": 0.7, "duration": 1.5},
+      "volume": 20
+     }
+    }
+   ]
+  },
+  "E": {
+   "base": {
+    "id": "exploud_tubiaperti",
+    "name": "Tubi Aperti",
+    "type": "Normal",
+    "category": "none",
+    "shape": "explplant",
+    "fx": "explplant",
+    "target": "self",
+    "power": [0, 0, 0, 0],
+    "cooldown": [14, 13, 12, 11],
+    "range": 0,
+    "effects": {"duration": 5.0, "exit": 0.4, "reach": 1.5, "dmg": 1.15}
+   },
+   "upgrades": [
+    {
+     "id": "exploud_cassaarmonica",
+     "name": "Cassa Armonica",
+     "type": "Normal",
+     "category": "none",
+     "shape": "explplant",
+     "fx": "explplant",
+     "target": "self",
+     "power": [0, 0, 0, 0],
+     "cooldown": [14, 13, 12, 11],
+     "range": 0,
+     "effects": {"duration": 5.0, "exit": 0.4, "reach": 1.5, "dmg": 1.15, "defense": 1.25}
+    },
+    {
+     "id": "exploud_respiroprofondo",
+     "name": "Respiro Profondo",
+     "type": "Normal",
+     "category": "none",
+     "shape": "explplant",
+     "fx": "explplant",
+     "target": "self",
+     "power": [0, 0, 0, 0],
+     "cooldown": [14, 13, 12, 11],
+     "range": 0,
+     "effects": {"duration": 5.0, "exit": 0.4, "reach": 1.5, "dmg": 1.15, "gain": 4}
+    }
+   ]
+  },
+  "R": {
+   "upgrades": [
+    {
+     "id": "exploud_granconcerto",
+     "name": "Gran Concerto",
+     "type": "Normal",
+     "category": "none",
+     "shape": "explshow",
+     "fx": "explshow",
+     "target": "self",
+     "power": [0, 0, 0],
+     "cooldown": [100, 90, 80],
+     "range": 0,
+     "effects": {"duration": 6.0, "floor": 70, "cap": 99, "mute": 1.0}
+    },
+    {
+     "id": "exploud_ondaboato",
+     "name": "Ondaboato",
+     "type": "Normal",
+     "category": "physical",
+     "shape": "explboom",
+     "fx": "explboom",
+     "sound": true,
+     "target": "self",
+     "power": [180, 270, 360],
+     "ratio": 1.0,
+     "cooldown": [120, 105, 90],
+     "range": 0,
+     "radius": 7.0,
+     "effects": {"charge": 1.0, "inner": 4.0, "far": 0.5}
+    }
+   ]
+  }
+ }
+}

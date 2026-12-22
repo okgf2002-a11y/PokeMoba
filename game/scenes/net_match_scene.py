@@ -21,7 +21,7 @@ from engine.evolution import FORM_SLOT
 from net.protocol import CHOICE_SLOTS
 from net.validation import allowed_map, valid_roster_index
 
-from .. import chime_fx, dozo_fx, hud, mag_fx, maw_fx, pika_fx, scy_fx, volc_fx
+from .. import chime_fx, dozo_fx, expl_fx, hud, mag_fx, maw_fx, pika_fx, scy_fx, volc_fx
 from ..camera import Camera
 from ..fx import type_color
 from .. import keybinds, match_ui, target_pick
@@ -610,6 +610,8 @@ class NetMatchScene(MatchMenuMixin):
                 elif s["rank"] > 0 and s["cd"] > 0:
                     v.cd_left = s["cd"]
                     v.cd_frac = s["cd"] / max(0.1, mv.cooldown_at(s["rank"]))
+                if expl_fx.voiceless(self.world.get(self.your_id), mv, self.world.match_time):
+                    v.locked = "Muto"              # Senza Voce (Exploud)
             else:
                 v.can_rank = False
                 v.locked = ("Liv. 8" if h["level"] < 8
@@ -647,7 +649,8 @@ class NetMatchScene(MatchMenuMixin):
         hud.draw_top(surface, self._match_view(h), getattr(self, "fps", None))
         hud.text(surface, self.HELP, (8, 6), 12, hud.DIM)
         icon = lambda iid, size: self.shop._icon(self.item_catalog, iid, size, font)
-        self._bar = hud.draw_bar(surface, self._player_view(h, me), self._slot_views(h),
+        self._views = self._slot_views(h)
+        self._bar = hud.draw_bar(surface, self._player_view(h, me), self._views,
                                  type_color, icon, right_limit=right)
         # Popup delle evoluzioni: clic su una riga, o 1/2 per la prima in coda.
         self._choice_rects = []
