@@ -45,7 +45,7 @@ from .lines import LINE_MIXINS, bot_cast_names, hook_names
 from .bot_params import DEFAULT_BOT_PARAMS, BotParams
 from .smite import SmiteMixin, smite_damage
 from .wards import WardsMixin
-from .basic_attack import (ACQUIRE_EXTRA, AMOVE_DROP_EXTRA, AMOVE_EXTRA, AS_CAP,
+from .basic_attack import (is_melee, ACQUIRE_EXTRA, AMOVE_DROP_EXTRA, AMOVE_EXTRA, AS_CAP,
                            IDLE_CHASE_LEASH, BasicAttackMixin)
 from .spiritomb import PASSIVE_ID as SPIRITOMB_PASSIVE
 from .stats import (CRIT_MULT, HIGH_CRIT_CHANCE, STAB_MULT, Stats,
@@ -208,6 +208,9 @@ CAST_ANIMS = {"projectile": "Shoot", "bubble": "Shoot",
             "flygonpit": "Charge", "flygonquake": "Charge", "flygonbite": "Attack",
             "flygonsonic": "Shoot", "flygondig": "Charge", "flygonwing": "Hop",
             "flygonstorm": "Charge", "flygontomb": "Charge",
+            "cincslap": "Swing", "cincseed": "Double", "cinctickle": "Charge",
+            "cincbroom": "Swing", "cincdash": "Hop", "cincfrenzy": "Charge",
+            "cincspin": "Rotate",
             "pikabolt": "Shock", "pikawave": "Shock", "pikathunder": "Charge",
             "pikatail": "Attack", "pikadash": "Attack", "pikavolt": "Attack",
             "pikabeam": "Charge", "pikadischarge": "Shock", "pikazap": "Shoot",
@@ -1358,7 +1361,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             self.fx_events.append({"kind": "attack",
                                    "a": (attacker.pos.x, attacker.pos.y),
                                    "b": (target.pos.x, target.pos.y), "mtype": mt,
-                                   "melee": attacker.attack_range <= 2.2,
+                                   "melee": is_melee(attacker),
                                    "fx": attacker.attack_fx})
         elif isinstance(attacker, Structure) and attacker.kind == "tower":
             # Sfera d'energia della torre (cosmetica): vola verso il bersaglio,
@@ -1389,6 +1392,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         if self._item_dodge(attacker, target):   # Luminpolvere
             return
         if self._mien_parry_aa(attacker, target):   # Individua (Mienshao)
+            return
+        if self._cinc_dodge(attacker, target):   # Pelo Oleoso (linea Minccino)
             return
         dmg = self._basic_damage(attacker, target)
         self._deal_damage(attacker, target, dmg)
@@ -1562,6 +1567,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         amount *= self._letters_mult(attacker, target)   # Lettere degli Unown: +3% alle torri
         amount *= self._incin_dmg_mult(attacker)   # Cattivo del Ring: +5% per nemico vicino
         amount *= self._kommo_dmg_mult(attacker, target)   # Codice del Guerriero (Kommo-o)
+        amount *= self._cinc_tickle_mult(attacker)   # Solletico su minion e neutrali
         amount *= self._flygon_dmg_mult(attacker, target)   # Spirito del Deserto (Flygon)
         if (isinstance(target, Wild) and isinstance(attacker, Pokemon)
                 and attacker.passive_id == "muta"):
@@ -2441,6 +2447,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         mv = self._item_on_cast(p, mv, slot)   # Scelta, Assorbisfera, Grandelente (+portata)
         self._hatt_on_cast(p)   # Quiete (Hatenna): lanciare vicino alla linea agita
         mv = self._mag_on_cast(p, mv)   # Campo Elettrico: +50% portata (linea Magnemite)
+        if mv.onhit > 0.0:   # regola on-hit: tutti i colpi del lancio condividono "_cast"
+            mv = Move(mv.slot, mv.max_rank, {**mv.d, "_cast": self._onhit_ctx(mv)})
         if slot == "R":
             self._item_on_ult(p)   # Rocciaumida / Rocciacalda: pioggia o sole attorno a se'
             self._sky_on_ult(p)    # Mega Rayquaza: scatto che attraversa le unità
@@ -4095,26 +4103,27 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         proj = Vec2(a.x + ab.x * t, a.y + ab.y * t)
         return pt.dist(proj)
 
-    def _hit(self, caster, mv, rank, target, mult: float = 1.0) -> None:
-        """`mult` scala il danno (tick di una zona, es. Bora)."""
+    def _hit(self, caster, mv, rank, target, mult: float = 1.0) -> bool:
+        """`mult` scala il danno (tick di una zona, es. Bora). Ritorna False se il
+        colpo non è andato a segno (parato, assorbito, non bersagliabile)."""
         prev = self._dmg_label
         self._dmg_label = mv.name        # riepilogo della morte: danno "da mossa"
         try:
-            self._hit_core(caster, mv, rank, target, mult)
+            return self._hit_core(caster, mv, rank, target, mult)
         finally:
             self._dmg_label = prev
 
-    def _hit_core(self, caster, mv, rank, target, mult: float = 1.0) -> None:
+    def _hit_core(self, caster, mv, rank, target, mult: float = 1.0) -> bool:
         # Bersaglio non bersagliabile (es. SUB sott'acqua): niente danno né CC.
         if isinstance(target, Pokemon) and target.untargetable_until > self.time:
-            return
+            return False
         if self._mien_parry(caster, target, mv.shape in PROJ_SHAPES):   # Individua
-            return
+            return False
         if self._pika_lightning_rod(caster, target, mv):   # Parafulmine (Raichu)
-            return
+            return False
         fx = mv.effects
         power = mv.power_at(rank)
-        if power > 0:
+        if power > 0 or mv.d.get("pure_ratio"):   # "pure_ratio": solo % dell'Attacco
             # Danno abilita' = (base + ratio × stat offensiva). Le speciali usano
             # l'AP (eff_sp_attack) e poi il moltiplicatore SpA (ability_mult); le
             # fisiche usano l'AD. Sopra: STAB ×1,15, efficacia dei tipi compressa
@@ -4233,6 +4242,11 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         self._swine_on_hit(caster, target, mv)   # Gelo (accumuli), Frana (stordimento)
         self._deli_on_hit(caster, target, mv)    # Propulsione Quark: mossa Elettro subita
         self._pika_on_hit(caster, target, mv)    # Guance Elettriche: +10 a colpo su un Pokémon
+        if mv.onhit > 0.0:   # regola on-hit: anche per le mosse senza danno (Scivolata)
+            self._item_on_hit(caster, target, mv.onhit,
+                              mv.d.get("_cast") or self._onhit_ctx(mv))
+        self._cinc_on_hit(caster, target, mv)    # Pulizia Maniacale (linea Minccino)
+        return True
 
     def _apply_hit_effects(self, caster, target, fx) -> None:
         """Controlli e debuff di una mossa sul Pokémon colpito."""
@@ -4256,6 +4270,9 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         si = fx.get("silence")
         if si:
             self._apply_silence(target, float(si.get("duration", 2.0)))
+        tk = fx.get("tickle")
+        if tk:   # Solletico (linea Minccino)
+            self._apply_tickle(target, float(tk.get("mult", 0.85)), float(tk.get("duration", 3.0)))
         dd = fx.get("def_debuff")
         if dd:
             self._apply_def_debuff(target, float(dd.get("amount", 0)),
@@ -4529,7 +4546,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                 or p.def_debuff_until > t or p.spdef_debuff_until > t
                 or p.burn_until > t or p.airborne_until > t
                 or p.frozen_until > t or p.charm_until > t or p.blind_until > t
-                or p.taunt_until > t or p.healcut_until > t)
+                or p.taunt_until > t or p.healcut_until > t
+                or p.tickle_until > t)
 
     def _apply_untargetable(self, p, dur):
         p.untargetable_until = max(p.untargetable_until, self.time + dur)

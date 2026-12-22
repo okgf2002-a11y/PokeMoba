@@ -16,7 +16,7 @@ import pygame
 
 from engine.eevee import eevee_candidates, eevee_forms
 
-from . import (arch_fx, chime_fx, deli_fx, eevee_fx, flor_fx, hatt_fx, incin_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, moth_fx, octi_fx, pika_fx, scy_fx, sneasel_fx,
+from . import (arch_fx, chime_fx, cinc_fx, deli_fx, eevee_fx, flor_fx, hatt_fx, incin_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, moth_fx, octi_fx, pika_fx, scy_fx, sneasel_fx,
                swine_fx, ursa_fx)
 
 
@@ -194,6 +194,10 @@ def draw_passive(surface, font, p, bx, y0, bh, ctx) -> None:
     # Linea Trapinch: Trappoarena / Spirito del Deserto (nascosto, colpo a sorpresa).
     if p.passive_id in flygon_fx.PASSIVE_NAMES:
         flygon_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
+
+    # Linea Minccino: Pulizia Maniacale (5 tacche dei colpi a segno).
+    if p.passive_id in cinc_fx.PASSIVE_NAMES:
+        cinc_fx.draw_hud(surface, font, p, bx, y0, bh, ctx.now)
 
     # Linea Teddiursa: Miele (vasetti) e, da Ursaring, Dentistretti.
     if p.passive_id in ("miele", "dentistretti"):

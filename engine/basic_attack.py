@@ -46,6 +46,9 @@ PROJ_MAX_LIFE = 2.0          # s: sicurezza (un proiettile non vola per sempre)
 CALL_HELP_THROTTLE = 0.25    # s: minimo tra due "richieste d'aiuto" dello stesso attaccante
 CALL_HELP_TOWER_SLACK = 1.0  # tile: la vittima può stare poco fuori dalla gittata della torre
 
+# Corpo a corpo anche con una portata più lunga (frustate di coda: 2,5 tile).
+MELEE_DEX = frozenset({572, 573})   # Minccino, Cinccino
+
 # Frazione del ciclo spesa nel caricamento, per ruolo (corpo a corpo / distanza).
 _WINDUP_ROLE = {"assassino": 0.18, "tank": 0.30}
 _WINDUP_MELEE = 0.24
@@ -70,7 +73,8 @@ _PROJ_DEX = {
 
 
 def is_melee(u) -> bool:
-    return getattr(u, "attack_range", 0.0) <= MELEE_REACH
+    return (getattr(u, "attack_range", 0.0) <= MELEE_REACH
+            or getattr(u, "dex", 0) in MELEE_DEX)
 
 
 def windup_frac(p) -> float:
@@ -105,6 +109,7 @@ class BasicAttackMixin:
         bonus += self._chime_as_bonus(u)               # Risonanza (Chimecho): +30%
         bonus += self._item_as_bonus(u)                # Squama Bella ricevuta: +20%
         bonus += self._octi_as_bonus(u)                # Presa a Ventosa: +50%
+        bonus += self._cinc_as_bonus(u)                # Punto Debole +40%, Coda Frenetica +25%
         bonus += self._scy_as_bonus(u)                 # Chele d'Acciaio: +25%
         if u.rampage_until > self.time:
             bonus += 1.0                      # Oltraggio: +100% (si somma agli altri)
@@ -236,7 +241,8 @@ class BasicAttackMixin:
         else:
             power, magic = self._aa_power(u)
         return {"claws": claws, "mult": mult, "power": power, "magic": magic,
-                "melee": is_melee(u)}
+                "melee": is_melee(u),
+                "onhit": self._onhit_ctx()}   # regola on-hit: memoria di QUESTO attacco
 
     def _aa_land(self, u, tgt, snap) -> None:
         """Impatto: schivate/parate, danno con le difese ATTUALI, effetti al colpo."""
@@ -248,6 +254,8 @@ class BasicAttackMixin:
         if not self._octi_ignores_dodge(u, tgt) and self._item_dodge(u, tgt):   # Luminpolvere
             return
         if self._mien_parry_aa(u, tgt):     # Individua (Mienshao): parato
+            return
+        if self._cinc_dodge(u, tgt):        # Pelo Oleoso (linea Minccino): schivato
             return
         self._last_crit = False         # solo visivo: numero del danno più grande
         if snap["claws"]:
@@ -272,7 +280,7 @@ class BasicAttackMixin:
         if not u.alive:
             return   # il proiettile colpisce lo stesso, ma niente effetti su chi è caduto
         self._vamp(u, dmg, physical=True)
-        self._item_after_aa(u, tgt)   # Fangopece / Bitorzolelmo
+        self._item_after_aa(u, tgt, snap.get("onhit"))   # effetti on-hit / Bitorzolelmo
         self._after_aa(u, tgt)        # Doppia Lama (Ceruledge)
         self._echo_after_aa(u, tgt)   # Ecolocalizzazione: ping ogni 3 colpi
         self._ursa_after_aa(u, tgt)   # Luna Piena: attacchi base ad area
@@ -282,6 +290,7 @@ class BasicAttackMixin:
         self._moth_after_aa(u, tgt)      # Scaglie Velenose: accumuli di veleno
         self._octi_after_aa(u, tgt, snap, dmg)   # munizioni: Ghiaccio, Fuoco, Erba
         self._scy_after_aa(u, tgt)    # Doppiocolpo, Chele d'Acciaio, Asce di Pietra, Spaccaroccia
+        self._cinc_after_aa(u, tgt, snap, dmg)   # Pulizia Maniacale, Punto Debole, Coda Frenetica
         self._incin_after_aa(u, tgt)  # Corsa alle Corde: stordimento del colpo potenziato
         self._pika_after_aa(u, tgt)   # Statico, Guance Elettriche (linea Pichu)
         self._spirit_wander(u, tgt)   # Spirito Vagante (Spiritomb)

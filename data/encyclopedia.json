@@ -242,6 +242,14 @@
         "trappoarena_lev": {"name": "Trappoarena + Levitazione (Vibrava)", "text": "Trappoarena come Trapinch. Levitazione: immune agli effetti delle zone a terra nemiche (pozze di Kyogre, schegge di Kleavor, Levitoroccia, Punte, fosse di sabbia)."},
         "spiritodeserto": {"name": "Levitazione + Spirito del Deserto (Flygon)", "text": "Levitazione come Vibrava. Dentro una sua Tempesta di Sabbia Flygon e' invisibile ai Pokemon nemici fuori dalla tempesta e a quelli dentro oltre 2 tile. Attaccare lo rende visibile per 1 secondo; il primo attacco base o mossa dopo essere sparito fa +40% di danno."}
       }
+    },
+    "minccino": {
+      "summary": "Schermagliatore on-hit a corto raggio di tipo Normale, danno fisico. Minccino diventa Cinccino al livello 8. Attacca con frustate di coda a 2,5 tile (corpo a corpo, danno senza tipo: colpiscono anche gli Spettro) e ogni colpo delle sue raffiche attiva in parte gli effetti on-hit degli oggetti.",
+      "tips": ["La Q non ti ferma: continua a camminare attorno al bersaglio mentre la raffica va a segno.", "Ogni 5 colpi a segno su Pokemon nemici corri di piu' e la E torna 1 secondo prima: alterna attacchi base e Q.", "Pelo Oleoso schiva gli attacchi base per 0,75 secondi, non le mosse: usalo contro i tiratori appena ti prendono di mira.", "Gli oggetti on-hit (Lastraferro, Velenpuntale, Fangopece, Spada Arrugginita) funzionano anche con la Q, con efficacia ridotta."],
+      "passives": {
+        "puliziamaniacale": {"name": "Pulizia Maniacale (tutta la linea)", "text": "Ogni 5 colpi a segno su Pokemon nemici (attacchi base o singoli colpi delle mosse) ottiene +15% di velocita' di movimento per 2 secondi e la ricarica di E scende di 1 secondo."},
+        "abillegame": {"name": "Pulizia Maniacale + Abillegame (Cinccino)", "text": "Pulizia Maniacale come Minccino. Abillegame: la Q colpisce 5 volte invece di 3."}
+      }
     }
   },
   "moves": {
@@ -342,6 +350,17 @@
     "jangmoo:kommoo_drainpunch": "Pugno ravvicinato su un solo nemico: Kommo-o si cura della meta' del danno inflitto.",
     "jangmoo:kommoo_skyuppercut": "Montante ravvicinato su un solo nemico, lanciato in aria per 0,75 secondi. Colpisce anche chi e' in volo o non bersagliabile perche' in aria (Volo di Charizard, Taxi Volante di Corviknight, Rimbalzo, salti sui muri) e lo riporta a terra, interrompendo il volo.",
     "jangmoo:kommoo_warriorarena": "Sceglie un Pokemon nemico entro 5 tile e crea un anello di muri di raggio 4, a meta' strada tra i due, per 4 secondi. Nessuno entra ne' esce: scatti, teletrasporti e richiami si fermano contro il muro. Durante l'Arena il Codice del Guerriero e' sempre in Duello.",
+    "minccino:cinccino_spazzasberla": "Raffica di schiaffi di coda su un nemico entro 3 tile, distribuita in 0,6 secondi: 3 colpi, 5 con Cinccino. Puo' muoversi mentre colpisce; la raffica si ferma se viene immobilizzato o se il bersaglio si allontana troppo. Efficacia on-hit di ogni colpo: 35%.",
+    "minccino:cinccino_semitraglia": "Come Spazzasberla ma da 5 tile: spara 3 semi (5 con Cinccino) che inseguono il bersaglio, di tipo Erba. Efficacia on-hit di ogni colpo: 35%.",
+    "minccino:cinccino_cadutamassi": "Come Spazzasberla ma da 4 tile e di tipo Roccia: ogni masso danneggia anche i nemici entro 1 tile dal bersaglio (50% del danno, senza effetti on-hit). Efficacia on-hit di ogni colpo: 35%.",
+    "minccino:cinccino_solletico": "Fa il solletico a un nemico entro 4 tile: -15% di Attacco e Difesa per 3 secondi. Non fa danno.",
+    "minccino:cinccino_puntodebole": "Come Solletico, e in piu' i prossimi 3 attacchi base su quel bersaglio (entro 6 secondi) hanno +40% di velocita' d'attacco.",
+    "minccino:cinccino_colpodiscopa": "Come Solletico, e in piu' toglie a Cinccino tutti gli stati alterati e spazza via le zone a terra nemiche entro 3 tile (non le ultimate). Si puo' usare anche senza un bersaglio.",
+    "minccino:cinccino_pelooleoso": "Scatto di 4 tile. Per 0,75 secondi schiva gli attacchi base di Pokemon, minion e neutrali (non le mosse ne' le torri).",
+    "minccino:cinccino_doppialucidata": "Pelo Oleoso con 2 cariche, ognuna con la sua ricarica.",
+    "minccino:cinccino_scivolata": "Pelo Oleoso che attraversa i nemici e applica a ognuno, una volta, gli effetti on-hit degli oggetti (efficacia 50%).",
+    "minccino:cinccino_codafrenetica": "Per 6 secondi +25% di velocita' d'attacco e ogni attacco base colpisce una seconda volta, con il 40% del danno ed efficacia on-hit del 50%.",
+    "minccino:cinccino_grandipulizie": "Rotea la coda per 2 secondi muovendosi al 70% della velocita': 5 colpi a ogni nemico entro 3 tile, con efficacia on-hit del 25%. Nel frattempo non attacca e non usa altre mosse; se viene immobilizzato si interrompe.",
     "trapinch:flygon_sandpit": "Piazza una fossa di sabbia (raggio 1 tile) entro 5 tile: si arma dopo 1 secondo (0,5 dal livello 4) e dura 45 secondi. Nei cespugli e' invisibile ai nemici. Quando un Pokemon nemico ci entra si attiva per 2 secondi: chi e' dentro e' rallentato del 40% e trascinato verso il centro, poi la fossa sparisce. Massimo 3 fosse con Trapinch, 2 con Vibrava: oltre il limite sparisce la piu' vecchia. I minion non la attivano.",
     "trapinch:flygon_earthpower": "Sceglie un punto entro 7 tile: dopo mezzo secondo il terreno erutta (raggio 1 tile), con danno Terra speciale e rallentamento del 30% per 1,5 secondi. Non colpisce i Pokemon di tipo Volante.",
     "trapinch:flygon_bite": "Morso ravvicinato su un solo nemico. Contro un nemico dentro una fossa attiva fa danno doppio e lo stordisce per 0,75 secondi.",

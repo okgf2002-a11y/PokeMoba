@@ -26,7 +26,7 @@ CORVI_PASSIVES = {SGUARDO_ID, MIRROR_ID}
 SGUARDO_VISION = 1.3          # Sguardofermo: +30% raggio visivo
 MIRROR_CD = 12.0              # Specchiarmatura: ricarica per lo stesso nemico
 # Effetti che Specchiarmatura rimanda: rallentamento e cali di statistiche.
-MIRROR_KEYS = ("slow", "def_debuff", "spdef_debuff", "atk_debuff")
+MIRROR_KEYS = ("slow", "def_debuff", "spdef_debuff", "atk_debuff", "tickle")
 TAXI_MIN_FLIGHT = 0.6         # Taxi Volante: durata minima del volo (s)
 TAXI_PEAK = 1.3               # altezza visiva del volo (tile)
 

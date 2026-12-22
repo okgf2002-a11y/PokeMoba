@@ -19,7 +19,7 @@ import pygame
 
 import config
 
-from . import (arch_fx, char_fx, charcadet_fx, corvi_fx, deli_fx, den_fx, eevee_fx, gastly_fx, hatt_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, noivern_fx,
+from . import (arch_fx, char_fx, charcadet_fx, cinc_fx, corvi_fx, deli_fx, den_fx, eevee_fx, gastly_fx, hatt_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, noivern_fx,
                chime_fx, flor_fx, moth_fx, octi_fx, pika_fx, poli_fx, scy_fx, sneasel_fx, spirit_fx, swine_fx, totodile_fx, ursa_fx)
 from .fx import SHOT_LIFT, type_color
 from .roggen_fx import draw_avalanche, draw_sandstorm
@@ -208,6 +208,15 @@ def draw_world_effects(surface, camera, world, m, team, vision, now, player_id,
     for q in getattr(m, "flygon_quakes", ()):
         if seen(q["c"], q["team"]):
             flygon_fx.draw_quake(surface, camera, q, now)
+    # Linea Minccino: semi di Semitraglia e bersaglio di Punto Debole.
+    for s in getattr(m, "cinc_shots", ()):
+        if seen(s["pos"], s["team"]):
+            cinc_fx.draw_seed(surface, camera, s, now)
+    for p in world.pokemons():
+        if getattr(p, "cinc_weak_n", 0) > 0 and p.alive:
+            tgt = world.get(getattr(p, "cinc_weak_tgt", -1))
+            if tgt is not None and getattr(tgt, "alive", False) and enemy_seen(tgt):
+                cinc_fx.draw_weak_mark(surface, camera, tgt, p.cinc_weak_n, now)
     # Linea Delibird: Punte, pacchi in volo, Pacco a Sorpresa, Consegna Speciale.
     for sp in getattr(m, "deli_spikes", ()):
         if seen(sp["c"], sp["team"]):

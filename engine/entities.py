@@ -61,6 +61,8 @@ class Unit(Entity, Combatant):
     octi_lock_until: float = -1.0    # Prendimira (linea Remoraid): agganciato fino a qui
     octi_lock_by: int = -1           #   da questo Octillery/Remoraid
     octi_held_until: float = -1.0    # Presa a Ventosa: afferrato (solo grafica)
+    tickle_until: float = -1.0       # Solletico (linea Minccino): Attacco e Difesa ridotti
+    tickle_mult: float = 1.0         #   (rimesso a 1 da _update_cinc alla scadenza)
 
     def set_path(self, points: list) -> None:
         self.path = list(points)
@@ -575,6 +577,20 @@ class Pokemon(Unit):
     flygon_ambush: bool = False        # primo colpo dopo essere sparito: +40%
     flygon_dig_until: float = -1.0     # sotto terra (Fossa) fino a qui
     flygon_pitted_until: float = -1.0  # dentro una fossa attiva (per l'HUD e l'IA)
+    # Linea Minccino (engine/cinccino.py).
+    cinc_hits: int = 0                 # Pulizia Maniacale: colpi a segno (0-4)
+    cinc_clean_until: float = -1.0     #   +15% velocità fino a qui
+    cinc_weak_tgt: int = -1            # Punto Debole: bersaglio...
+    cinc_weak_n: int = 0               #   ...attacchi base rapidi rimasti...
+    cinc_weak_as: float = 0.0          #   ...bonus alla velocità d'attacco
+    cinc_weak_until: float = -1.0
+    cinc_slick_until: float = -1.0     # Pelo Oleoso: schiva gli attacchi base
+    cinc_charge_t: list = field(default_factory=list)   # Doppia Lucidata: cariche in ricarica
+    cinc_charge_ct: float = 14.0
+    cinc_frenzy_until: float = -1.0    # Coda Frenetica attiva fino a qui
+    cinc_frenzy: tuple = (0.4, 0.5, 0.25)   # danno, coefficiente on-hit, vel. d'attacco
+    cinc_spin_until: float = -1.0      # Grandi Pulizie: rotea la coda
+    cinc_spin_mult: float = 0.7
     # Oggetti dell'aggiornamento 3.1 (engine/item_effects.py).
     evio_mult: float = 1.0             # Evolcondensa: x1,25 Dif./Dif. Sp. se non completamente evoluto
     prism_until: float = -1.0          # Squama Bella ricevuta: +vel. d'attacco e +danno agli attacchi base
@@ -620,7 +636,8 @@ class Pokemon(Unit):
         if self.pika_ball:
             atk *= 1.5   # Elettropalla di Pikachu: +50% Attacco
         return (atk * self.scy_atk_mult * self.incin_atk_mult   # Troppoforte; Prepotenza/Bullo
-                * self.kommo_atk_mult)                   # Anima Rimbombante
+                * self.kommo_atk_mult                    # Anima Rimbombante
+                * self.tickle_mult)                      # Solletico subito
 
     def eff_sp_attack(self) -> float:
         # Nel modello MOBA la statistica speciale per livello e' sparita: le
@@ -669,7 +686,8 @@ class Pokemon(Unit):
             d *= 1.3                    # Propulsione Quark (Ferrosacco)
         d *= self.evio_mult             # Evolcondensa
         return max(0.0, d * self.scy_def_mult   # Troppoforte, Spaccaroccia, campo di schegge
-                   * self.kommo_def_mult)   # Codice del Guerriero, Scaglie Risonanti, Anima
+                   * self.kommo_def_mult    # Codice del Guerriero, Scaglie Risonanti, Anima
+                   * self.tickle_mult)      # Solletico subito
 
     def eff_sp_defense(self) -> float:
         d = (self.stats.sp_defense + self._bonus("sp_defense") + self._soul()

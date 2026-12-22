@@ -20,7 +20,7 @@ from engine.wards import SWEEP_RADIUS
 from engine.entities import Core, Pillar, Pokemon, Structure, Unit, Ward
 from engine.grid import (TILE_BUSH, TILE_FLOOR, TILE_JUNGLE_WALL, TILE_LANE,
                          TILE_PUDDLE, TILE_RIVER, TILE_WALL)
-from . import char_fx, chime_fx, deli_fx, flygon_fx, kommo_fx, pika_fx, spirit_fx
+from . import char_fx, chime_fx, cinc_fx, deli_fx, flygon_fx, kommo_fx, pika_fx, spirit_fx
 from . import (arch_fx, camp_buff_fx, recall_fx, eevee_fx, hatt_fx, mag_fx, mien_fx, noivern_fx,
                flor_fx, incin_fx, moth_fx, octi_fx, scy_fx, swine_fx,
                sneasel_fx, ursa_fx)
@@ -735,6 +735,8 @@ class Renderer:
             return
         if flygon_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move):
             return   # linea Trapinch
+        if cinc_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move):
+            return   # linea Minccino
         if chime_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, self._aim_lane, mega):
             return   # linea Chingling
         lane = self._aim_lane

@@ -103,6 +103,8 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 524 | Roggenrola | powercristal |
 | 525 | Boldore | Soulja |
 | 526 | Gigalith | Soulja |
+| 572 | Minccino | baronessfaron, powercristal |
+| 573 | Cinccino | baronessfaron, Emmuffin |
 | 619 | Mienfoo | JFain |
 | 620 | Mienshao | baronessfaron |
 | 669 | Flabebe | baronessfaron |

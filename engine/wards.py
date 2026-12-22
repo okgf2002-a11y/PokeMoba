@@ -31,6 +31,7 @@ import math
 
 import config
 
+from .basic_attack import is_melee
 from .entities import Pokemon, Ward
 from .vec import Vec2
 
@@ -236,7 +237,7 @@ class WardsMixin:
         p.ward_swing_at = self.time + windup
         self.fx_events.append({"eid": p.id, "anim": "Attack", "aa": True,
                                "wu": round(windup, 3), "cy": round(cycle, 3),
-                               "melee": p.attack_range <= 2.2})
+                               "melee": is_melee(p)})
 
     def _update_ward_attacks(self, dt: float) -> None:
         """Dopo l'IA: decisioni dei bot e colpi in caricamento che escono."""

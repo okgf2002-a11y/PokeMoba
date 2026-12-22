@@ -94,6 +94,7 @@ class IncineroarMixin:
         self.incin_runs: list[dict] = []     # Corsa alle Corde in corso
         self.incin_throws: list[dict] = []   # Presa del Campione: nemici in volo
         self._incin_kicks: list[dict] = []   # secondo calcio di Doppiocalcio
+        self._incin_lariat_mv: dict = {}     # id -> mossa del Darkest Lariat in corso
         self._incin_proc = 1.0               # Darkest Lariat: efficacia degli effetti al colpo
         self._incin_sp_moves: dict = {}      # Darkest Lariat: parte speciale del pugno
 
@@ -509,6 +510,7 @@ class IncineroarMixin:
         fx = mv.effects
         dur = float(fx.get("duration", 2.5))
         p.incin_lariat_until = self.time + dur
+        self._incin_lariat_mv[p.id] = mv  # la mossa del LANCIO: memoria on-hit condivisa
         p.incin_lariat_next = self.time   # il primo pugno parte subito
         p.incin_revealed = True
         p.channel_until = self.time + dur   # niente attacchi base né altre mosse
@@ -528,7 +530,7 @@ class IncineroarMixin:
         if m is None or m.d.get("_src") is not mv.d:
             fx = mv.effects
             d = dict(mv.d, category="special", power=list(fx.get("sp_power", [0])),
-                     ratio=float(fx.get("sp_ratio", 0.0)), effects={}, _src=mv.d)
+                     ratio=float(fx.get("sp_ratio", 0.0)), effects={}, _src=mv.d, onhit=0.0)
             m = Move(mv.slot, mv.max_rank, d)
             self._incin_sp_moves[mv.id] = m
         return m
@@ -548,7 +550,9 @@ class IncineroarMixin:
 
     def _incin_punch(self, p, mv, rank, e) -> None:
         """Un pugno: danno fisico + speciale, effetti al colpo/all'attacco degli
-        oggetti ridotti, cure ridotte (effects.healcut, via _hit)."""
+        oggetti ridotti, cure ridotte (effects.healcut, via _hit). Gli effetti ON-HIT
+        (Lastraferro, Fangopece...) passano dalla regola generale: campo "onhit"
+        della mossa, applicati una volta dalla parte fisica del pugno."""
         fx = mv.effects
         proc = float(fx.get("proc_mult", 0.25))
         # all'attacco (Rapidartigli, Zoomlente): moltiplicatore ridotto
@@ -558,9 +562,10 @@ class IncineroarMixin:
             self._hit(p, self._incin_sp_move(mv), rank, e, mult=am)
         if not (p.alive and e.alive):
             return
-        self._incin_proc = proc   # al colpo (Lastraferro, Fangopece, Bitorzolelmo...)
+        self._incin_proc = proc   # reazioni del bersaglio (Bitorzolelmo, Gelomai)
         try:
-            self._item_after_aa(p, e)
+            self.jungle.buff_on_aa(p, e)
+            self._item_aa_reactions(p, e)
         finally:
             self._incin_proc = 1.0
 
@@ -570,6 +575,7 @@ class IncineroarMixin:
         if mv is None or mv.shape != "incinlariat":
             self._incin_stop_lariat(p)
             return
+        mv = self._incin_lariat_mv.get(p.id, mv)
         fx = mv.effects
         step = float(fx.get("interval", 0.166))
         n = int(fx.get("targets", 3))

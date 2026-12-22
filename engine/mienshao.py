@@ -22,6 +22,7 @@ from __future__ import annotations
 import copy
 from engine import rng as random
 
+from .basic_attack import is_melee
 from .entities import Minion, Pokemon, Structure, Wild
 from .vec import Vec2
 
@@ -38,7 +39,7 @@ JUMP_PEAK = 0.9               # altezza del balzo di Calcinvolo (tile, solo graf
 MELEE_COUNTER = 1.8           # Contrattacco: "corpo a corpo" = bordo entro questa distanza
 # Mosse che viaggiano verso il bersaglio (Guardia Rapida le blocca sugli alleati).
 PROJ_SHAPES = {"projectile", "moonorb", "bubble", "fan", "arc", "spiritbeam", "swift", "armorcannon",
-               "bolt", "dragonpulse", "flashcannon"}
+               "bolt", "dragonpulse", "flashcannon", "cincseed"}
 
 
 def is_mien_line(p) -> bool:
@@ -189,7 +190,7 @@ class MienshaoMixin:
         elif isinstance(attacker, Minion):
             ranged = attacker.minion_type in ("caster", "cannon")
         else:
-            ranged = getattr(attacker, "attack_range", 0.0) > 2.2
+            ranged = not is_melee(attacker)
         return self._mien_parry(attacker, target, ranged)
 
     def _parry_success(self, p, attacker) -> None:
