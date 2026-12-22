@@ -15,6 +15,7 @@ import config
 from .menu_scene import (BG, BORDER, DIM, GOLD, PANEL, PANEL_HI, TEXT, MAP_INFO,
                          map_thumbnail)
 from .online_lobby_scene import Buttons
+from .. import ui_theme as UI
 
 
 class PlayScene:
@@ -134,7 +135,7 @@ class PlayScene:
     def _font(self, size, bold=False):
         key = (size, bold)
         if key not in self._fonts:
-            self._fonts[key] = pygame.font.SysFont("consolas", size, bold=bold)
+            self._fonts[key] = UI.font(size, bold)
         return self._fonts[key]
 
     def draw_fullres(self, surface, font):

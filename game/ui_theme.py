@@ -2,11 +2,12 @@
 
 Solo disegno: nessuna logica di gioco. I colori base restano quelli storici
 (BG, PANEL, GOLD...) così le schermate non ancora rifatte restano coerenti.
-Font dei titoli: assets/ui/fonts/PixelifySans.ttf se presente (Google Fonts,
-licenza OFL), altrimenti Consolas grassetto.
+Font di menu e negozio: Nunito Sans (assets/ui/fonts, licenza OFL), con
+ripiego su Consolas. L'HUD di partita ha il suo (game/hud.py).
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pygame
@@ -40,26 +41,58 @@ _images: dict = {}
 _cover_cache: dict = {}
 
 
+# Simboli che Nunito Sans non ha (frecce e triangolo): si disegnano in Consolas.
+_MISSING = re.compile("([\u2190-\u2193\u25bc]+)")
+
+
+class _MenuFont(pygame.font.Font):
+    """Nunito Sans con ripiego su Consolas per i soli simboli mancanti."""
+
+    def __init__(self, path, size, bold):
+        super().__init__(path, size)
+        self._symbols = pygame.font.SysFont("consolas", size, bold=bold)
+
+    def _runs(self, text):   # (font, pezzo): gli indici dispari sono i simboli
+        return [(self._symbols if i % 2 else None, part)
+                for i, part in enumerate(_MISSING.split(text)) if part]
+
+    def size(self, text):
+        if not _MISSING.search(text):
+            return super().size(text)
+        width = sum((f.size(p) if f else super(_MenuFont, self).size(p))[0]
+                    for f, p in self._runs(text))
+        return width, self.get_height()
+
+    def render(self, text, antialias, color, *background):
+        if not _MISSING.search(text):
+            return super().render(text, antialias, color, *background)
+        out = pygame.Surface(self.size(text), pygame.SRCALPHA)
+        if background:
+            out.fill(background[0])
+        x = 0
+        for f, part in self._runs(text):
+            img = (f.render(part, antialias, color) if f
+                   else super().render(part, antialias, color))
+            out.blit(img, (x, self.get_ascent() - (f or self).get_ascent()))
+            x += img.get_width()
+        return out
+
+
 def font(size, bold=False):
-    key = ("mono", size, bold)
+    """Nunito Sans (regolare o grassetto); ripiega su Consolas se manca il file."""
+    key = (size, bold)
     if key not in _fonts:
-        _fonts[key] = pygame.font.SysFont("consolas", size, bold=bold)
+        name = "NunitoSans-Bold.ttf" if bold else "NunitoSans-Regular.ttf"
+        try:
+            _fonts[key] = _MenuFont(str(ROOT / "assets" / "ui" / "fonts" / name), size, bold)
+        except (OSError, pygame.error):
+            _fonts[key] = pygame.font.SysFont("consolas", size, bold=bold)
     return _fonts[key]
 
 
 def title_font(size):
-    """Font pixel per i titoli (ripiega su Consolas grassetto)."""
-    key = ("title", size)
-    if key not in _fonts:
-        path = ROOT / "assets" / "ui" / "fonts" / "PixelifySans.ttf"
-        f = None
-        if path.is_file():
-            try:
-                f = pygame.font.Font(str(path), size)
-            except (OSError, pygame.error):
-                f = None
-        _fonts[key] = f or pygame.font.SysFont("consolas", size, bold=True)
-    return _fonts[key]
+    """Font dei titoli: Nunito Sans grassetto."""
+    return font(size, bold=True)
 
 
 def alpha_rect(surface, color, rect, radius=0, width=0):

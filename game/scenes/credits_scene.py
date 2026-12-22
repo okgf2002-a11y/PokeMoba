@@ -48,6 +48,10 @@ OUTRO = [
     ("t", "Raccolta PokeAPI/sprites - https://github.com/PokeAPI/sprites (sprites/items)"),
     ("d", "Repository CC0 1.0; i diritti sulle immagini restano di The Pokémon Company."),
     ("", ""),
+    ("h", "Font di menu e negozio"),
+    ("t", "Nunito Sans (c) 2016 The Nunito Sans Project Authors - SIL Open Font License 1.1"),
+    ("d", "https://github.com/Fonthausen/NunitoSans"),
+    ("", ""),
     ("h", "Software"),
     ("t", "pygame (LGPL) - https://www.pygame.org/"),
     ("t", "aiortc (BSD) - https://github.com/aiortc/aiortc  (multiplayer online WebRTC)"),
@@ -70,14 +74,14 @@ def sprite_credits() -> dict:
 def credit_lines():
     lines = list(INTRO)
     for dex, c in sorted(sprite_credits().items()):
-        lines.append(("t", f"  #{int(c.get('dex', dex)):<4} {c['name']:<12} {', '.join(c['authors'])}"
+        lines.append(("t", f"#{int(c.get('dex', dex))}\t{c['name']}\t{', '.join(c['authors'])}"
                       + (f"  [{c['role']}]" if c.get("role") else "")))
     lines += SPRITES_END
     credits = A.load_credits()
     for dex, name in A.AVATARS:
         c = credits.get(f"{dex:04d}")
         if c:
-            lines.append(("t", f"  #{dex:<4} {name:<12} {', '.join(c['authors'])}"))
+            lines.append(("t", f"#{dex}\t{name}\t{', '.join(c['authors'])}"))
     return lines + OUTRO
 
 
@@ -139,7 +143,12 @@ class CreditsScene:
             if style == "h":
                 surface.blit(h.render(text, True, GOLD), (x, y))
             elif style:
-                surface.blit(t.render(text, True, TEXT if style == "t" else DIM), (x, y))
+                col = TEXT if style == "t" else DIM
+                parts = text.split("\t")   # righe autori: numero, nome, autori in colonna
+                offs = (0,) if len(parts) == 1 else (t.size("  ")[0], t.size("#00000  ")[0],
+                                                     t.size("#00000  MMMMMMMMMM")[0])
+                for part, dx in zip(parts, offs):
+                    surface.blit(t.render(part, True, col), (x + dx, y))
             y += step
         hint = t.render("rotellina / frecce: scorri      ESC: torna al menu", True, DIM)
         surface.blit(hint, (W // 2 - hint.get_width() // 2, H - hint.get_height() - 12))

@@ -279,6 +279,14 @@ scuro di 1 px, per stare con le altre icone (stessa fonte e stessi titolari).
 Fa eccezione `control-ward.png` (Lume Rivelatore): è un disegno originale di
 questo progetto (`game/ward_fx.py`).
 
+## Font di menu e negozio
+
+[Nunito Sans](https://github.com/Fonthausen/NunitoSans) — © 2016 The Nunito Sans
+Project Authors, licenza **SIL Open Font License 1.1**
+(`assets/ui/fonts/OFL.txt`). I file in `assets/ui/fonts/` sono le istanze
+Regular e Bold ricavate dal font variabile di Google Fonts, con l'interlinea
+ridotta (ascendente 0,93 em, discendente 0,23 em).
+
 ## Software
 
 - [pygame](https://www.pygame.org/) (comunità di pygame) — licenza LGPL.

@@ -39,9 +39,7 @@ _fonts = {}
 
 
 def font(size, bold=False):
-    if (size, bold) not in _fonts:
-        _fonts[(size, bold)] = pygame.font.SysFont("consolas", size, bold=bold)
-    return _fonts[(size, bold)]
+    return UI.font(size, bold)
 
 
 def player_name(app=None) -> str:
@@ -307,7 +305,7 @@ class SlotPanel:
             right -= S(120)
             btn((right, fy, S(120), fh), "Nuovo codice", lambda: self._open(i), size=12)
             right -= S(8)
-        cols = max(20, (right - x) // max(1, sm.size("M")[0]))
+        cols = max(20, (right - x) // max(1, sm.size("n")[0]))
         for k, line in enumerate(_wrap(note, cols)[:2]):
             surface.blit(sm.render(line, True, ncol), (x, fy + S(4) + k * (sm.get_height() + 1)))
 
@@ -623,7 +621,7 @@ class OnlineJoinScene(_Lobby):
             surface.blit(big.render("Connesso! Rientro in partita...", True, GOLD), (ox + S(48), y))
             return
         if self.notice:
-            for line in _wrap(self.notice, S(1184) // big.size("M")[0])[:2]:
+            for line in _wrap(self.notice, S(1184) // big.size("n")[0])[:2]:
                 surface.blit(big.render(line, True, GOLD), (ox + S(48), y))
                 y += big.get_height() + 4
             y += S(10)
@@ -633,7 +631,7 @@ class OnlineJoinScene(_Lobby):
             box = pygame.Rect(ox + S(48), y + S(418), S(1184), S(84))
             pygame.draw.rect(surface, (50, 28, 27), box, border_radius=S(12))
             pygame.draw.rect(surface, (140, 70, 64), box, 1, border_radius=S(12))
-            lines = _wrap(self.error, (box.w - S(220)) // ef.size("M")[0])[:3]
+            lines = _wrap(self.error, (box.w - S(220)) // ef.size("n")[0])[:3]
             ty = box.centery - len(lines) * (ef.get_height() + 3) // 2
             for i, line in enumerate(lines):
                 surface.blit(ef.render(line, True, RED), (box.x + S(20), ty + i * (ef.get_height() + 3)))
@@ -678,7 +676,7 @@ class OnlineJoinScene(_Lobby):
             t = tf.render(title, True, TEXT if now or done else DIM)
             surface.blit(t, (c.right + S(16), c.centery - t.get_height() // 2))
             y = c.bottom + S(24)
-            for line in _wrap(text, (r.w - S(48)) // df.size("M")[0]):
+            for line in _wrap(text, (r.w - S(48)) // df.size("n")[0]):
                 surface.blit(df.render(line, True, UI.SOFT if now or done else UI.FAINT),
                              (r.x + S(24), y))
                 y += df.get_height() + S(5)
@@ -712,10 +710,10 @@ class OnlineJoinScene(_Lobby):
         msg = ("Manca il pronto di: " + ", ".join(late) if late
                else "Tutti pronti: ora l'host avvia il draft.")
         yy = side.y + S(98)
-        for line in _wrap(msg, side.w // sm.size("M")[0])[:2]:
+        for line in _wrap(msg, side.w // sm.size("n")[0])[:2]:
             surface.blit(sm.render(line, True, UI.SOFT if late else GREEN), (side.x + S(2), yy))
             yy += sm.get_height() + 3
-        for line in _wrap("Il Pokémon si sceglie dopo, nel draft.", side.w // sm.size("M")[0]):
+        for line in _wrap("Il Pokémon si sceglie dopo, nel draft.", side.w // sm.size("n")[0]):
             surface.blit(sm.render(line, True, DIM), (side.x + S(2), yy + S(4)))
         self._hints(surface, S, ox, oy)
 
