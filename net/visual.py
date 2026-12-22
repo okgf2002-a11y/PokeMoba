@@ -93,6 +93,21 @@ def _clean(d) -> dict:
     return {k: v for k, v in d.items() if k not in SKIP}
 
 
+def _hide_origin(vis, team: int, d: dict, pk: str, owner) -> dict:
+    """Un colpo nemico in vista non dice da dove e' partito: il punto di lancio
+    nella nebbia si accorcia fino al bordo (serve solo a disegnare la scia)."""
+    o = d.get("origin")
+    if o is None or owner == team or vis.is_tile_visible(team, int(o.x), int(o.y)):
+        return d
+    p = d[pk]
+    n = max(1, int(o.dist(p) * 4) + 1)
+    for i in range(1, n + 1):
+        q = o + (p - o) * (i / n)
+        if vis.is_tile_visible(team, int(q.x), int(q.y)):
+            return {**d, "origin": q}
+    return {**d, "origin": p}
+
+
 def capture_visual(match, team: int, player=None) -> dict:
     """Tutto ciò che vede un giocatore: parte della squadra + parte sua."""
     return {**capture_team_visual(match, team), **capture_own_visual(match, player)}
@@ -124,7 +139,8 @@ def capture_team_visual(match, team: int) -> dict:
                 units[e.id] = st
     out = {"u": units}
     for name, (pk, tk) in LISTS.items():
-        items = [_clean(d) for d in getattr(match, name, ())
+        items = [_hide_origin(vis, team, _clean(d), pk, d.get(tk))
+                 for d in getattr(match, name, ())
                  if pk in d and seen(d[pk], d.get(tk))]
         if items:
             out[name] = items

@@ -262,7 +262,7 @@ class CharcadetMixin:
             self._apply_spdef_debuff(p, 0.0, dur, m)
             self.fx_events.append({"kind": "projectile", "a": (p.pos.x, p.pos.y),
                                    "b": (start.x + d.x, start.y + d.y), "mtype": mv.type,
-                                   "fx": "armorcannonfire"})
+                                   "fx": "armorcannonfire", "side": p.team})
         self.cannon_charges = keep
 
     # --- Armarouge: Armatura Fluttuante ---------------------------------------

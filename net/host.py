@@ -897,7 +897,8 @@ class HostSession:
 
     def _send_snapshots(self, now):
         from .snapshot import (FX_RESEND, capture_global, capture_hud, capture_me,
-                               capture_team, fx_must_arrive, fx_visible)
+                               capture_team, fx_must_arrive, fx_redact,
+                               fx_visible)
         from .visual import capture_own_visual, capture_team_visual
         tick = self.sim.tick_count
         glob = capture_global(self.match)
@@ -927,7 +928,8 @@ class HostSession:
                 shared = teams[s.team] = (
                     capture_team(self.match, s.team, self.disconnected),
                     P.vis_items(capture_team_visual(self.match, s.team)),
-                    P.enc_fx(tick, [e for e in fx if fx_visible(self.match, s.team, e)]))
+                    P.enc_fx(tick, [fx_redact(self.match, s.team, e) for e in fx
+                                    if fx_visible(self.match, s.team, e)]))
             ents, team_vis, fx_pkts = shared
             p = self.world.get(s.entity_id)
             hud = capture_hud(p)

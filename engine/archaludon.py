@@ -306,7 +306,7 @@ class ArchaludonMixin:
                     continue
                 self._arch_hit(p, mv, rank, e, rain)
         self.fx_events.append({"kind": "beam", "a": (origin.x, origin.y), "b": (end.x, end.y),
-                               "c": (mid.x, mid.y), "mtype": "Electric", "fx": "electroshot",
+                               "c": (mid.x, mid.y), "mtype": "Electric", "fx": "electroshot", "side": p.team,
                                "radius": mv.radius})
         self.fx_events.append({"kind": "shake", "dur": SHAKE_DUR, "fx": "shake"})
         self.fx_events.append({"eid": p.id, "anim": "Shoot"})

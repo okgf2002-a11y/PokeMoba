@@ -172,6 +172,70 @@ def fx_visible(match, team: int, ev: dict) -> bool:
     return False
 
 
+def _visible_point(vis, team: int, a, b):
+    """Primo punto visibile andando da `a` verso `b` (None se non ce n'e')."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    n = max(1, int((dx * dx + dy * dy) ** 0.5 / CLIP_STEP) + 1)
+    for i in range(n + 1):
+        x, y = a[0] + dx * i / n, a[1] + dy * i / n
+        if vis.is_tile_visible(team, int(x), int(y)):
+            return (x, y)
+    return None
+
+
+def _is_point(p) -> bool:
+    return (isinstance(p, (tuple, list)) and len(p) >= 2
+            and all(isinstance(x, (int, float)) for x in p[:2]))
+
+
+def _own_event(match, team: int, ev: dict) -> bool:
+    if ev.get("side") is not None:
+        return ev["side"] == team
+    for k in ("eid", "src", "who"):
+        oid = ev.get(k)
+        if isinstance(oid, int) and not isinstance(oid, bool):
+            e = match.world.get(oid)
+            if e is not None:
+                return getattr(e, "team", None) == team
+    return False
+
+
+def fx_redact(match, team: int, ev: dict) -> dict:
+    """Toglie dall'evento i punti che la squadra non vede. Basta un punto in vista
+    per mandare l'evento (fx_visible), ma gli altri direbbero dove si trova chi
+    l'ha lanciato: un segmento si accorcia fino al bordo della nebbia, gli altri
+    punti nascosti si spostano su uno visibile. Le proprie mosse restano intere."""
+    if _own_event(match, team, ev):
+        return ev
+    vis = match.vision
+
+    def seen(p):
+        return vis.is_tile_visible(team, int(p[0]), int(p[1]))
+
+    keys = [k for k in FX_POINT_KEYS if _is_point(ev.get(k))]
+    pts = [p for p in ev.get("pts") or () if _is_point(p)]
+    if all(seen(ev[k]) for k in keys) and all(seen(p) for p in pts):
+        return ev
+    out = dict(ev)
+    if "a" in keys and "b" in keys:
+        a, b = ev["a"], ev["b"]
+        na = _visible_point(vis, team, a, b)
+        if na is not None:
+            out["a"], out["b"] = na, _visible_point(vis, team, b, a) or na
+    safe = [out[k] for k in keys if seen(out[k])] + [p for p in pts if seen(p)]
+    for k in keys:
+        if not seen(out[k]):
+            if safe:
+                out[k] = safe[0]
+            else:
+                del out[k]
+    if ev.get("pts") is not None:
+        out["pts"] = [p for p in pts if seen(p)]
+    return out
+
+
+CLIP_STEP = 0.25   # tile tra un campione e l'altro del taglio al bordo della nebbia
+
 # Eventi che il client DEVE vedere (attacco base: caricamento, colpo, a vuoto; posa di
 # lancio delle mosse, che conferma quella prevista al tasto):
 # il canale degli FX non rispedisce, e un colpo perso e' un colpo "invisibile"
