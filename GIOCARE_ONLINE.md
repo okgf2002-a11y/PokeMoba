@@ -103,6 +103,21 @@ In giocatore singolo non c'è draft: il Pokémon lo scegli prima della partita.
 
 ---
 
+## 6. Verifica della partita (anti-cheat)
+
+A fine partita il gioco degli amici **rifà da solo tutta la partita** con il
+registro mandato dall'host e la confronta con quello che aveva visto dal vivo.
+In alto compare l'esito:
+
+- **Partita verificata**: danni, oro, ricariche, tiri casuali e comandi tornano.
+- **VERIFICA FALLITA**: qualcosa non torna (host modificato, oppure un errore
+  del gioco: fate uno screenshot del messaggio, col minuto indicato).
+- **Partita non verificabile**: host e amico hanno versioni o sistemi diversi.
+
+L'host non deve chiudere il gioco appena finisce la partita: il registro ci
+mette qualche secondo ad arrivare. La verifica **non** può scoprire un host che
+si limita a guardare tutta la mappa, né chi usa script.
+
 ### Per i curiosi: come funziona
 
 La connessione è **WebRTC** (la stessa tecnologia delle videochiamate): i PC si

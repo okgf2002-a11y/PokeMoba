@@ -24,7 +24,7 @@ _heal_in_mult per ogni cura che passa di lì.
 """
 from __future__ import annotations
 
-import random
+from engine import rng as random
 
 from .entities import Minion, Pokemon, Wild
 from .grid import TILE_JUNGLE_WALL, TILE_WALL

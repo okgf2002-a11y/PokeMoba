@@ -10,7 +10,7 @@ per disegnare.
 from __future__ import annotations
 
 import math
-import random
+from engine import rng as random
 
 from .entities import Minion, Pokemon, Spirit, Structure, Wild
 from .grid import TILE_BUSH, TILE_FLOOR, TILE_LANE, TILE_RIVER

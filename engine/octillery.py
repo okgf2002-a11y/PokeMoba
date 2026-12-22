@@ -28,7 +28,7 @@ Octillery: il primo attacco base o la prima Q dopo un cambio fa +30%.
 from __future__ import annotations
 
 import math
-import random
+from engine import rng as random
 
 from .entities import Minion, Pokemon, Structure, Wild
 from .hitshapes import in_cone

@@ -397,6 +397,27 @@ class OnlineMatchScene(NetMatchScene):
                                                      self._score_portrait)
         elif self.session.phase in (C.ENDED, C.LOST):
             self._draw_end(surface)
+        self._draw_verification(surface, font)
+
+    def _draw_verification(self, surface, font):
+        """A fine partita: esito del replay che controlla l'host (net/replay.py)."""
+        v = self.session.verification()
+        if v is None:
+            return
+        col = {"ok": (150, 225, 140), "mismatch": (245, 120, 100)}.get(v[0], (225, 215, 170))
+        lines = [font.render(t, True, col) for t in _wrap(v[1], 90)[:3]]
+        w = max(t.get_width() for t in lines) + 28
+        h = sum(t.get_height() + 2 for t in lines) + 12
+        panel = pygame.Rect(0, 0, w, h)
+        panel.midtop = (surface.get_width() // 2, 8)
+        bg = pygame.Surface(panel.size, pygame.SRCALPHA)
+        bg.fill((14, 16, 22, 235))
+        surface.blit(bg, panel)
+        pygame.draw.rect(surface, col, panel, 2)
+        y = panel.y + 7
+        for t in lines:
+            surface.blit(t, (panel.centerx - t.get_width() // 2, y))
+            y += t.get_height() + 2
 
     def _score_rows(self):
         score = (self.session.visual or {}).get("score")

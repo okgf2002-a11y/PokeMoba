@@ -24,11 +24,13 @@ delta sull'ultimo snapshot confermato.
 from __future__ import annotations
 
 import collections
+import secrets
 import time
 
 import config
 
 from . import protocol as P
+from . import replay
 from . import validation as V
 from .stats import ClockSync, LossMeter, Rate
 from .transport import CLOSED, CONNECTED, FAILED
@@ -90,6 +92,12 @@ class ClientSession:
         self.keyframes = 0
         self.missing_base = 0
         self.bad_packets = 0
+        # Verifica dell'host a fine partita (net/replay.py).
+        self.evidence = replay.Evidence()
+        self.evidence.nonce = secrets.token_bytes(16)
+        self.verifier = None
+        self.verify_replay = True            # False per l'host (si fida di se')
+        self._replay_parts: dict = {}
 
     @property
     def client_id(self):                 # compatibilità con NetMatchScene
@@ -174,8 +182,20 @@ class ClientSession:
         elif t == P.R_WELCOME:
             w = P.dec_welcome(data)
             self.slot, self.max_slots = w["slot"], w["max_slots"]
+            self.evidence.slot = self.slot
             if self.phase == CONNECTING:
                 self.phase = LOBBY
+        elif t == P.R_SEED:
+            if self.evidence.commit is None:        # la prima vale: non si cambia dopo
+                seed = P.dec_seed(data)
+                self.evidence.commit, self.evidence.late = seed["commit"], seed["late"]
+                self.transport.send_reliable(P.enc_nonce(self.evidence.nonce))
+        elif t == P.R_CHECK:
+            tick, digest = P.dec_check(data)
+            if len(self.evidence.checks) < replay.MAX_TICKS // replay.CHECK_EVERY:
+                self.evidence.checks.setdefault(tick, digest)
+        elif t == P.R_REPLAY:
+            self._on_replay(data)
         elif t == P.R_LOBBY:
             self.lobby = P.dec_lobby(data)
         elif t == P.R_DRAFT:
@@ -193,6 +213,8 @@ class ClientSession:
             for p in info["players"]:
                 p["client_id"] = p["slot"]
             self.start_info = info
+            self.evidence.map_path = info["map"]
+            self.evidence.players = [dict(p) for p in info["players"]]
             self.frames.clear()
             self.latest = None
             self.visual = {}
@@ -217,6 +239,7 @@ class ClientSession:
             self.team_msgs.append(m)
         elif t == P.R_END:
             self.end_info = P.dec_end(data)
+            self.evidence.winner = self.end_info["winner"]
             self.phase = ENDED
         elif t == P.R_PONG:
             p = P.dec_pong(data)
@@ -230,6 +253,27 @@ class ClientSession:
             self._lose("L'host ha chiuso la partita.")
         else:
             self.bad_packets += 1
+
+    def _on_replay(self, data) -> None:
+        index, total, part = P.dec_replay(data)
+        if not self.verify_replay or self.verifier is not None or self.end_info is None:
+            return
+        self._replay_parts[index] = part
+        if len(self._replay_parts) == total:
+            packed = b"".join(self._replay_parts.get(i, b"") for i in range(total))
+            self._replay_parts = {}
+            self.verifier = replay.Verifier(packed, self.evidence)
+
+    def verification(self) -> tuple | None:
+        """(esito, testo) per la schermata finale; None se non c'e' niente da dire."""
+        if self.verifier is None:
+            return None
+        if self.verifier.result is None:
+            return ("running", f"Verifica della partita... {int(self.verifier.progress * 100)}%")
+        state, why = self.verifier.result
+        head = {replay.OK: "Partita verificata", replay.MISMATCH: "VERIFICA FALLITA",
+                replay.UNVERIFIABLE: "Partita non verificabile"}[state]
+        return (state, f"{head}: {why}")
 
     def _name_of(self, slot) -> str:
         for p in (self.lobby or {}).get("players", []):
@@ -272,6 +316,7 @@ class ClientSession:
         while len(self.frames) > FRAME_HISTORY:
             self.frames.popitem(last=False)
         self.latest = frame
+        self.evidence.sample(frame.tick, frame.ents)
         self._ack_dirty = True
         self.loss.on_seq(seq)
         self.snap_bytes.add(len(data))
@@ -326,6 +371,7 @@ class ClientSession:
         self._seq = P.seq_next(self._seq)
         c = {"seq": self._seq, "kind": kind, **f}
         self.unacked.append(c)
+        self.evidence.sent.setdefault(("c", self._seq), []).append((kind, f))
         while len(self.unacked) > 64:
             self.unacked.popleft()
         if self.on_command is not None:
@@ -353,6 +399,7 @@ class ClientSession:
     # --- invio: azioni critiche (canale reliable) ----------------------------------------------
     def _act(self, kind, **f) -> None:
         self._act_seq = P.seq_next(self._act_seq)
+        self.evidence.sent.setdefault(("a", self._act_seq), []).append((kind, f))
         self.transport.send_reliable(P.enc_action(self._act_seq, kind, **f))
 
     def send_rank(self, slot): self._act(P.ACT_RANK, slot=slot)

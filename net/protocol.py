@@ -29,7 +29,7 @@ from __future__ import annotations
 import math
 import struct
 
-PROTO_VERSION = 14      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
+PROTO_VERSION = 15      # 2: avatar; 3: draft (R_DRAFT/R_PICK); 4: stato visivo (R_VIS); 5: Smite
                         # 6: ping e chat rapida di squadra (R_TEAM), resa (ACT_SURRENDER)
                         # 7: custodi della tana alta (neutrali e minion nuovi, Chiave Regi),
                         #    via dallo snapshot lo stato della tana di Arceus
@@ -74,6 +74,10 @@ R_DRAFT = 0x4D          # host -> client: stato del draft (ordine, scelte, turno
 R_PICK = 0x4E           # client -> host: Pokémon in anteprima o confermato nel draft
 R_VIS = 0x4F            # host -> client: STATO VISIVO (stati sulle unità, effetti che
                         # durano, pilastri, spiriti, ricariche): vedi net/visual.py
+R_SEED = 0x51           # host -> client: impronta del segreto del seme (net/replay.py)
+R_NONCE = 0x52          # client -> host: il suo contributo al seme
+R_CHECK = 0x53          # host -> client: impronta dello stato a un certo tick
+R_REPLAY = 0x54         # host -> client: registro della partita, a pezzi
 R_TEAM = 0x50           # entrambi i versi: ping sulla mappa o frase di chat rapida, SOLO alla
                         # propria squadra (slot, tipo, codice, x, y)
 
@@ -1126,6 +1130,54 @@ def dec_hello(data) -> dict:
     if version != PROTO_VERSION:             # versione vecchia: il resto può non tornare
         return {"version": version, "name": "", "avatar": 0}
     return {"version": version, "name": r.s(), "avatar": r.u16()}
+
+
+def _enc_blob(kind, data: bytes) -> bytes:
+    return Writer().u8(kind).bytes() + data
+
+
+def enc_seed(commit: bytes, late: bool) -> bytes:
+    return _enc_blob(R_SEED, bytes([bool(late)]) + commit)
+
+
+def dec_seed(data) -> dict:
+    if len(data) != 34:
+        raise ProtocolError("seme non valido")
+    return {"late": bool(data[1]), "commit": bytes(data[2:])}
+
+
+def enc_nonce(nonce: bytes) -> bytes:
+    return _enc_blob(R_NONCE, nonce)
+
+
+def dec_nonce(data) -> bytes:
+    if len(data) != 17:
+        raise ProtocolError("contributo al seme non valido")
+    return bytes(data[1:])
+
+
+def enc_check(tick: int, digest: bytes) -> bytes:
+    return Writer().u8(R_CHECK).u32(tick).bytes() + digest
+
+
+def dec_check(data) -> tuple:
+    r = Reader(data); r.u8()
+    tick = r.u32()
+    if len(data) != 21:
+        raise ProtocolError("impronta non valida")
+    return tick, bytes(data[5:])
+
+
+def enc_replay(index: int, total: int, chunk: bytes) -> bytes:
+    return Writer().u8(R_REPLAY).u16(index).u16(total).bytes() + chunk
+
+
+def dec_replay(data) -> tuple:
+    r = Reader(data); r.u8()
+    index, total = r.u16(), r.u16()
+    if not 0 <= index < total <= 1024:
+        raise ProtocolError("pezzo di replay non valido")
+    return index, total, bytes(data[5:])
 
 
 def enc_welcome(slot, max_slots) -> bytes:

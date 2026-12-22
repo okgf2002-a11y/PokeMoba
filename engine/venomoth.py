@@ -22,7 +22,7 @@ Tempesta di Polveri si annullerebbero da soli al primo tick).
 from __future__ import annotations
 
 import math
-import random
+from engine import rng as random
 
 from .entities import Minion, Pokemon, Structure, Wild
 from .hitshapes import in_cone

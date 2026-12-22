@@ -22,7 +22,7 @@ Passive (si sommano con l'evoluzione):
 from __future__ import annotations
 
 import math
-import random
+from engine import rng as random
 
 from .entities import Minion, Pokemon, Structure, Wild
 from .grid import TILE_LANE

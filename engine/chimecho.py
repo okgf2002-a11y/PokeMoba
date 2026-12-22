@@ -311,7 +311,7 @@ class ChimechoMixin:
         end = origin + dirv * length
         self.fx_events.append({"kind": "projectile", "a": (origin.x, origin.y),
                                "b": (end.x, end.y), "mtype": mv.type, "fx": mv.fx or "chimeecho",
-                               "w": w, "stacks": p.chime_q_stacks, "mega": is_mega(p)})
+                               "w": w, "side": p.team, "stacks": p.chime_q_stacks, "mega": is_mega(p)})
 
     def _chime_cleanse_one(self, a) -> None:
         """Rintocco Dolce: toglie UNO stato alterato (il più grave)."""

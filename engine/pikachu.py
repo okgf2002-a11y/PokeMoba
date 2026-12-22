@@ -32,7 +32,7 @@ Elettropalla tenuta da Pikachu: +50% Attacco e Att. Sp. totali.
 """
 from __future__ import annotations
 
-import random
+from engine import rng as random
 
 from .entities import Minion, Pokemon, Structure, Wild
 from .grid import TILE_RIVER
@@ -456,7 +456,7 @@ class PikachuMixin:
                     self._pika_hit(p, b["mv"], b["rank"], e)
             end = o + d * b["len"]
             self.fx_events.append({"kind": "projectile", "a": (o.x, o.y), "b": (end.x, end.y),
-                                   "mtype": "Electric", "fx": "pikabeam", "w": b["w"]})
+                                   "mtype": "Electric", "fx": "pikabeam", "w": b["w"], "side": p.team})
         self.pika_beams = keep
 
     # --- R di Raichu: Scarica / Megavolt ------------------------------------------------------

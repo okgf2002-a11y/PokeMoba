@@ -38,6 +38,8 @@ import collections
 import json
 import logging
 import queue
+import random
+import secrets
 import threading
 import time
 from pathlib import Path
@@ -45,6 +47,7 @@ from pathlib import Path
 import config
 
 from . import protocol as P
+from . import replay
 from . import validation as V
 from .client import ClientSession
 from .draft import DONE_TIME, Draft
@@ -67,7 +70,6 @@ KEY_RESEND = 1.0               # s: keyframe non confermato -> se ne manda un al
 VIS_HISTORY = 64               # stati visivi inviati e non ancora superati da una conferma
 VIS_RESEND = 0.05               # s: stato visivo non confermato -> si ripete
 VIS_FULL_RESEND = 1.0          # s: stato visivo intero non confermato -> se ne manda un altro
-LANES = ["top", "mid", "bot"]
 
 # Stato di uno slot, mostrato in lobby.
 S_EMPTY = "new"
@@ -153,12 +155,16 @@ class HostSession:
         self._fx_rid = 0
         self._running = False
         self._thread = None
-        self._defs = {}
         self._next_tick = 0.0
         self._last_snap_tick = 0
         self._last_step_wall = 0.0
         self._load_deadline = 0.0
         self._ended_sent = False
+        # Seme del caso e registro per la verifica a fine partita (net/replay.py).
+        self._secret = secrets.token_bytes(32)
+        self._nonces: dict = {}       # slot -> contributo del client al seme
+        self.recorder = None
+        self._checks: list = []       # (tick, impronta) ancora da mandare
         self.draft = None             # net/draft.Draft durante la fase "draft"
         self._draft_done_at = None
         from engine.items import ItemCatalog
@@ -168,6 +174,7 @@ class HostSession:
             s0 = self.slots[0]
             s0.transport, s0.status = a, S_LOCAL
             self.local = ClientSession(b, V.clean_text(host_name, 24) or "Host", host_avatar)
+            self.local.verify_replay = False
         self._publish()
 
     # ==================================================================================
@@ -291,6 +298,8 @@ class HostSession:
         steps = 0
         while now >= self._next_tick and steps < 8:
             self.sim.step()
+            if self.sim.tick_count % replay.CHECK_EVERY == 0:
+                self._checks.append((self.sim.tick_count, replay.state_digest(self.sim)))
             self._last_step_wall = now
             if self.match.fx_events:
                 self._fx.extend(self.match.fx_events)
@@ -305,11 +314,32 @@ class HostSession:
         if steps and self.sim.tick_count - self._last_snap_tick >= SNAP_EVERY:
             self._last_snap_tick = self.sim.tick_count
             self._send_snapshots(now)
+        for tick, digest in self._checks:
+            self._broadcast(P.enc_check(tick, digest))
+        self._checks.clear()
         if self.match.winner is not None and not self._ended_sent:
             self._ended_sent = True
             self.phase = "ended"
             self._send_snapshots(now)
             self._broadcast(P.enc_end(self.match.winner, P.END_VICTORY))
+            self._send_replay()
+
+    def _send_replay(self, slot=None):
+        parts = replay.chunks(self.recorder.pack(self.sim.tick_count))
+        for i, part in enumerate(parts):
+            data = P.enc_replay(i, len(parts), part)
+            if slot is None:
+                self._broadcast(data)
+            else:
+                self._send(slot, data)
+
+    def _host_action(self, code, p):
+        """Intervento dell'host su un Pokemon (rete caduta, bot sostituto, rientro):
+        si applica e si registra, perche' il replay deve rifarlo."""
+        if p is None:
+            return
+        replay.HOST_ACTIONS[code](p)
+        self.recorder.action(self.sim.tick_count, code, p.id)
 
     def _standins(self, now):
         """Chi resta fuori per STANDIN_DELAY secondi viene guidato da un bot
@@ -320,8 +350,7 @@ class HostSession:
                 continue
             p = self.world.get(eid)
             if p is not None and not p.is_bot:
-                p.is_bot = True
-                p.bot_standin = True
+                self._host_action("s", p)
 
     def host_clock(self, now=None) -> float:
         """Orologio della partita (s) continuo: tick * dt + frazione del tick in corso."""
@@ -469,7 +498,7 @@ class HostSession:
                     self._drop(s, "non risponde")
                 elif quiet > STALL_STOP and s.loaded and not s.halted:
                     s.halted = True                  # buco di rete lungo: resta dov'è
-                    self._halt(self.world.get(s.entity_id) if self.world else None)
+                    self._host_action("h", self.world.get(s.entity_id) if self.world else None)
                 elif quiet <= STALL_AFTER:
                     s.halted = False
 
@@ -492,24 +521,11 @@ class HostSession:
                 self._broadcast(P.enc_event(P.EV_DISCONNECT, s.index, name))
             return
         s.status, s.error = S_DISCONNECTED, reason
-        self._halt(self.world.get(s.entity_id))
+        self._host_action("h", self.world.get(s.entity_id))
         self.disconnected.add(s.entity_id)
         self._dc_since[s.entity_id] = time.monotonic()
         self._broadcast(P.enc_event(P.EV_DISCONNECT, s.index, s.name))
         self._broadcast_lobby()
-
-    @staticmethod
-    def _halt(p):
-        """Il Pokémon di chi non risponde resta dov'è: niente ritorno in base
-        (sarebbe una fuga dai gank), niente ultimo ordine portato avanti da solo."""
-        if p is None:
-            return
-        p.order = "stop"
-        p.order_target_id = None
-        p.order_point = None
-        p.target_id = None
-        p.pending_cast = None
-        p.stop()
 
     def _strike(self, s):
         self.rejected_total += 1
@@ -581,6 +597,10 @@ class HostSession:
             if s.entity_id:
                 s.loaded = True
                 s.reset_vis()            # comincia da uno stato visivo intero
+        elif t == P.R_NONCE:
+            nonce = P.dec_nonce(data)
+            if self.recorder is None:          # a partita iniziata il seme e' gia' fatto
+                self._nonces.setdefault(s.index, nonce)
         elif t == P.R_ACTION:
             self._on_action(s, P.dec_action(data))
         elif t == P.R_CHAT:
@@ -612,6 +632,7 @@ class HostSession:
         s.joined = True
         s.reset_net()
         self._send(s, P.enc_welcome(s.index, self.max_players))
+        self._send(s, P.enc_seed(replay.commitment(self._secret), self.recorder is not None))
         if self.phase == "lobby":
             t0 = sum(1 for x in self._players() if x.team == 0 and x is not s)
             t1 = sum(1 for x in self._players() if x.team == 1 and x is not s)
@@ -627,16 +648,14 @@ class HostSession:
             self._dc_since.pop(s.entity_id, None)
             p = self.world.get(s.entity_id) if self.world is not None else None
             if p is not None and getattr(p, "bot_standin", False):
-                p.is_bot = False
-                p.bot_standin = False
-                p.order, p.target_id, p.pending_cast = "stop", None, None
-                p.stop()
+                self._host_action("r", p)
             self._send(s, P.enc_start(config.MAPS[self.map_index][1], s.entity_id,
                                       self._players_info()))
             self._broadcast(P.enc_event(P.EV_RECONNECT, s.index, s.name))
             self._broadcast_lobby()
             if self.phase == "ended" and self.match is not None:
                 self._send(s, P.enc_end(self.match.winner, P.END_VICTORY))
+                self._send_replay(s)
         else:
             self._send(s, P.enc_end(None, P.END_KICKED, "La partita è già iniziata."))
             self._drop(s, "partita già iniziata")
@@ -824,28 +843,26 @@ class HostSession:
 
     def _start_match(self, now):
         """Fine del draft: si costruisce la partita coi Pokémon scelti (umani e bot)."""
-        from engine.content import load_map
-        from engine.match import Match
-        from engine.world import World
-        from sim.simulation import Simulation
-        map_data = load_map(str(ROOT / config.MAPS[self.map_index][1]))
-        self.world = World(map_data.grid)
-        self.match = Match(self.world, map_data)
+        units, humans = [], []
         for e in sorted(self.draft.entries, key=lambda e: (e["team"], e["pos"])):
-            lane = LANES[e["pos"] % 3]
             s = self.slots[e["slot"]] if e["slot"] is not None else None
-            if s is not None and s.joined:
+            human = s is not None and s.joined
+            if human:
                 s.team, s.pokemon = e["team"], e["poke"]
-                p = self._spawn(map_data, e["team"], lane, e["poke"], False)
-                s.entity_id = p.id
-                from engine.florges import COLORS as _FCOL
-                p.flower_color = _FCOL[min(len(_FCOL) - 1, getattr(s, "flower_color", 0))]
-            else:
-                self._spawn(map_data, e["team"], lane, e["poke"], True)
-        self.match.assign_junglers()
-        self.match.vision.update(self.world, 0)
-        self.match.vision.update(self.world, 1)
-        self.sim = Simulation(self.world, config.TICK_DT, match=self.match)
+            units.append({"team": e["team"], "pos": e["pos"], "poke": e["poke"], "human": human,
+                          "color": getattr(s, "flower_color", 0) if human else 0})
+            humans.append(s if human else None)
+        setup = {"map": self.map_index, "units": units}
+        nonces = {s.index: self._nonces[s.index] for s in humans
+                  if s is not None and s.index in self._nonces}
+        gen = random.Random(replay.match_seed(self._secret, nonces))
+        self.world, self.match, self.sim, ids = replay.build_match(setup, gen)
+        for s, eid in zip(humans, ids):
+            if s is not None:
+                s.entity_id = eid
+        self.recorder = replay.Recorder(setup, self._secret, nonces,
+                                        {s.entity_id: s.index for s in humans if s is not None})
+        self.sim.record = self.recorder.commands
         info = self._players_info()
         for s in self._players():
             if s.entity_id:
@@ -860,30 +877,6 @@ class HostSession:
                  "pokemon": s.pokemon, "name": s.name, "avatar": s.avatar}
                 for s in self.slots if s.entity_id]
 
-    def _get_def(self, idx):
-        if idx not in self._defs:
-            from engine.content import load_pokemon_def
-            self._defs[idx] = load_pokemon_def(str(ROOT / config.ROSTER[idx]))
-        return self._defs[idx]
-
-    def _spawn(self, map_data, team, lane, poke_idx, is_bot):
-        from engine.vec import Vec2
-        offset = {"top": Vec2(-1.2, 0.0), "mid": Vec2(0.0, 0.0), "bot": Vec2(0.0, 1.2)}
-        pdef = self._get_def(poke_idx)
-        pos = Vec2(*map_data.spawns[f"team{team}"]) + Vec2(0.5, 0.5) + offset[lane]
-        p = self.world.spawn_pokemon(pos=pos, team=team, dex=pdef.dex, name=pdef.name,
-                                     color=config.TEAM_COLORS[team], speed=pdef.base_speed,
-                                     is_bot=is_bot, assigned_lane=lane, types=pdef.types,
-                                     base_stats=pdef.base_stats, growth=pdef.growth,
-                                     moves=pdef.moves, evolutions=pdef.evolutions,
-                                     role=pdef.role, passive=pdef.passive,
-                                     attack_range=pdef.attack_range,
-                                     attack_cooldown=pdef.attack_cooldown,
-                                     attack_fx=pdef.attack_fx,
-                                     rec_items=pdef.recommended_items)
-        p.radius = pdef.radius
-        return p
-
     # --- snapshot -----------------------------------------------------------------------------------
     def _base_for(self, s, now):
         """Base del delta: l'ultimo snapshot CONFERMATO dal client. Se non c'è (inizio,
@@ -897,7 +890,8 @@ class HostSession:
 
     def _send_snapshots(self, now):
         from .snapshot import (FX_RESEND, capture_global, capture_hud, capture_me,
-                               capture_team, fx_must_arrive, fx_visible)
+                               capture_team, fx_must_arrive, fx_redact,
+                               fx_visible)
         from .visual import capture_own_visual, capture_team_visual
         tick = self.sim.tick_count
         glob = capture_global(self.match)
@@ -927,7 +921,8 @@ class HostSession:
                 shared = teams[s.team] = (
                     capture_team(self.match, s.team, self.disconnected),
                     P.vis_items(capture_team_visual(self.match, s.team)),
-                    P.enc_fx(tick, [e for e in fx if fx_visible(self.match, s.team, e)]))
+                    P.enc_fx(tick, [fx_redact(self.match, s.team, e) for e in fx
+                                    if fx_visible(self.match, s.team, e)]))
             ents, team_vis, fx_pkts = shared
             p = self.world.get(s.entity_id)
             hud = capture_hud(p)

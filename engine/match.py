@@ -14,7 +14,7 @@ Prestazioni:
 from __future__ import annotations
 
 import math
-import random
+from engine import rng as random
 from pathlib import Path
 
 import config
@@ -3892,7 +3892,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             if burst > 0.0:   # Fuocobomba lenta: scia di fuoco visibile mentre viaggia
                 self.fx_events.append({"kind": "projectile", "a": (prev.x, prev.y),
                                        "b": (pr["pos"].x, pr["pos"].y),
-                                       "mtype": pr["mtype"], "fx": pr["mv"].fx})
+                                       "mtype": pr["mtype"], "fx": pr["mv"].fx, "side": pr["team"]})
             if hit is None and free < step:
                 if burst > 0.0:   # Fuocobomba: esplode anche contro un muro
                     self._projectile_burst(pr)
@@ -3931,7 +3931,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                     self._hit(caster, pr["mv"], pr["rank"], e)
         # Esplosione: anello generico colorato per tipo (fx di viaggio escluso).
         self.fx_events.append({"kind": "area", "c": (c.x, c.y),
-                               "radius": br, "mtype": pr["mtype"], "fx": pr["mv"].fx})
+                               "radius": br, "mtype": pr["mtype"], "fx": pr["mv"].fx, "side": pr["team"]})
 
     def _cast_projectile(self, p, mv, rank, origin, dirv):
         best, best_proj = None, 0.0
