@@ -41,8 +41,8 @@ ASSET = "PokeMoba.exe"
 # del repo, mai mostrata ne' salvata). ATTENZIONE: gli exe
 # pubblicati con la chiave impostata rifiutano le Release non firmate.
 UPDATE_PUBKEY = "db61360c46f3c55824e68701c6680c293ebde6ae6473518a327e9f40c8844c92"
-SERIES = "5.0"               # 5.0.0 = PokéVictoria (prima PokéMoba)
-SERIES_BASE = 19             # build 19 = 5.0.0 (serie 3.4: build 15 = 3.4.0 ... build 18 = 3.4.2)
+SERIES = "4.0"               # 4.0.0 = PokéVictoria (prima PokéMoba)
+SERIES_BASE = 19             # build 19 = 4.0.0 (serie 3.4: build 15 = 3.4.0 ... build 18 = 3.4.2)
 REBUILDS = ()                # build in piu' della stessa versione (vedi sopra)
 HOTFIXES = ()                # build d'emergenza "SERIE.N.K" (es. 16 = 3.4.0.1)
 

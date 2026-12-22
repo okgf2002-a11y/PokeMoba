@@ -29,12 +29,12 @@ def _serie(monkeypatch, rebuilds=(), hotfixes=()):
         monkeypatch.setattr(version, k, v)
 
 
-def test_serie_50_parte_da_zero():
-    # 5.0.0 = build 19: piu' alta dell'ultima della serie 3.4 (3.4.2 = 18),
+def test_serie_40_parte_da_zero():
+    # 4.0.0 = build 19: piu' alta dell'ultima della serie 3.4 (3.4.2 = 18),
     # cosi' gli exe installati la vedono come aggiornamento.
-    assert version.SERIES == "5.0"
-    assert version.name_of(19) == version.release_name_of(19) == "5.0.0"
-    assert R.build_of("5.0.0") == 19 and R.build_of("5.0.1") == 20
+    assert version.SERIES == "4.0"
+    assert version.name_of(19) == version.release_name_of(19) == "4.0.0"
+    assert R.build_of("4.0.0") == 19 and R.build_of("4.0.1") == 20
 
 
 def test_il_file_degli_aggiornamenti_non_cambia_nome():
