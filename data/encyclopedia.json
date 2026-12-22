@@ -250,6 +250,14 @@
         "puliziamaniacale": {"name": "Pulizia Maniacale (tutta la linea)", "text": "Ogni 5 colpi a segno su Pokemon nemici (attacchi base o singoli colpi delle mosse) ottiene +15% di velocita' di movimento per 2 secondi e la ricarica di E scende di 1 secondo."},
         "abillegame": {"name": "Pulizia Maniacale + Abillegame (Cinccino)", "text": "Pulizia Maniacale come Minccino. Abillegame: la Q colpisce 5 volte invece di 3."}
       }
+    },
+    "glimmet": {
+      "summary": "Maga di controllo della zona da mid, tipo Roccia/Veleno, danno speciale. Glimmet diventa Glimmora al livello 8. Semina cristalli a terra (raggio 1 tile, 20 secondi, massimo 4 con Glimmet e 6 con Glimmora) che avvelenano e rallentano chi ci passa, poi li fa detonare a catena.",
+      "tips": ["Un cristallo si arma dopo mezzo secondo: seminalo dove il nemico deve passare, non sotto i suoi piedi.", "Una detonazione accende i tuoi cristalli entro 3 tile dopo 0,2 secondi: basta colpire il primo con la Q.", "Nella stessa catena ogni esplosione dopo la prima sullo stesso bersaglio fa il 30% del danno: 6 cristalli valgono 2,5 esplosioni, non 6.", "I gradi di W aumentano il danno delle detonazioni.", "Acciaio e Levitazione ignorano il contatto, ma non le detonazioni.", "Scacciabruma e Colpo di Scopa tolgono i cristalli senza farli detonare: non seminarli tutti insieme."],
+      "passives": {
+        "mantossina": {"name": "Mantossina (tutta la linea)", "text": "Quando subisce danno fisico da un Pokemon nemico lascia un cristallo ai piedi di chi l'ha colpita. Ricarica 5 secondi, 3 con Glimmora."},
+        "fiorituraminerale": {"name": "Mantossina + Fioritura Minerale (Glimmora)", "text": "Mantossina con ricarica di 3 secondi. Fioritura Minerale: +5% di Difesa e Dif. Sp. per ogni proprio cristallo entro 5 tile, fino a +20%."}
+      }
     }
   },
   "moves": {
@@ -361,6 +369,17 @@
     "minccino:cinccino_scivolata": "Pelo Oleoso che attraversa i nemici e applica a ognuno, una volta, gli effetti on-hit degli oggetti (efficacia 50%).",
     "minccino:cinccino_codafrenetica": "Per 6 secondi +25% di velocita' d'attacco e ogni attacco base colpisce una seconda volta, con il 40% del danno ed efficacia on-hit del 50%.",
     "minccino:cinccino_grandipulizie": "Rotea la coda per 2 secondi muovendosi al 70% della velocita': 5 colpi a ogni nemico entro 3 tile, con efficacia on-hit del 25%. Nel frattempo non attacca e non usa altre mosse; se viene immobilizzato si interrompe.",
+    "glimmet:glimmora_scheggia": "Scheggia di cristallo che vola per 8 tile e colpisce il primo nemico. Il primo dei tuoi cristalli che tocca detona: danno Roccia entro 2 tile, e dopo 0,2 secondi detonano anche i tuoi cristalli entro 3 tile.",
+    "glimmet:glimmora_gemmoforza": "Come Scheggia, ma attraversa i nemici e fa detonare tutti i tuoi cristalli sul percorso (contano come una sola catena). Danno +20%.",
+    "glimmet:glimmora_acidobomba": "Come Scheggia, ma di tipo Veleno: chi viene colpito perde il 20% della Dif. Sp. per 4 secondi. La riduzione vale anche sui Pokemon Acciaio, che pero' non subiscono il danno.",
+    "glimmet:glimmora_seminatossica": "Pianta un cristallo entro 7 tile. 2 cariche, 8 secondi ciascuna. Chi ci passa sopra e' avvelenato per 2 secondi e rallentato del 15%. I gradi di questa mossa aumentano il danno di tutte le detonazioni.",
+    "glimmet:glimmora_grappolo": "Come Semina Tossica, ma ogni carica pianta 2 cristalli vicini: colpirne uno li fa detonare entrambi.",
+    "glimmet:glimmora_radiceprofonda": "Come Semina Tossica, ma tutti i tuoi nuovi cristalli durano 35 secondi e rallentano del 30%.",
+    "glimmet:glimmora_agodifesa": "Per 0,75 secondi non subisce danni ma resta ferma (stordimenti e altri controlli passano comunque). Chi la colpisce in corpo a corpo e' avvelenato e respinto di 2 tile.",
+    "glimmet:glimmora_rotazionetossica": "Come Agodifesa, e alla fine respinge di 2 tile tutti i nemici entro 3 tile e si toglie rallentamenti, paralisi, stordimenti e congelamento.",
+    "glimmet:glimmora_scambiominerale": "Come Agodifesa. Riattivandola entro 3 secondi dal lancio si teletrasporta sul tuo cristallo piu' vicino al cursore, entro 8 tile, e lo consuma senza farlo detonare.",
+    "glimmet:glimmora_raggiometeora": "Si ferma e carica per 1,25 secondi (i nemici vedono la traiettoria), guadagnando +20% di Att. Sp. per 5 secondi, poi spara un raggio di 14 tile che attraversa nemici e muri e fa detonare ogni tuo cristallo toccato. Se la carica viene interrotta torna meta' della ricarica.",
+    "glimmet:glimmora_giardinodicristallo": "Fa crescere 8 cristalli in cerchio (raggio 4 tile) entro 8 tile, oltre al limite normale. Dopo 3 secondi detonano tutti insieme e stordiscono per 1 secondo i nemici entro 2 tile da un cristallo: chi resta proprio al centro del cerchio non viene toccato.",
     "trapinch:flygon_sandpit": "Piazza una fossa di sabbia (raggio 1 tile) entro 5 tile: si arma dopo 1 secondo (0,5 dal livello 4) e dura 45 secondi. Nei cespugli e' invisibile ai nemici. Quando un Pokemon nemico ci entra si attiva per 2 secondi: chi e' dentro e' rallentato del 40% e trascinato verso il centro, poi la fossa sparisce. Massimo 3 fosse con Trapinch, 2 con Vibrava: oltre il limite sparisce la piu' vecchia. I minion non la attivano.",
     "trapinch:flygon_earthpower": "Sceglie un punto entro 7 tile: dopo mezzo secondo il terreno erutta (raggio 1 tile), con danno Terra speciale e rallentamento del 30% per 1,5 secondi. Non colpisce i Pokemon di tipo Volante.",
     "trapinch:flygon_bite": "Morso ravvicinato su un solo nemico. Contro un nemico dentro una fossa attiva fa danno doppio e lo stordisce per 0,75 secondi.",

@@ -591,6 +591,15 @@ class Pokemon(Unit):
     cinc_frenzy: tuple = (0.4, 0.5, 0.25)   # danno, coefficiente on-hit, vel. d'attacco
     cinc_spin_until: float = -1.0      # Grandi Pulizie: rotea la coda
     cinc_spin_mult: float = 0.7
+    # Linea Glimmet (engine/glimmora.py).
+    glim_debris_ready_at: float = -1.0  # Mantossina: prossimo cristallo ai piedi di chi colpisce
+    glim_bloom: int = 0                # Fioritura Minerale: propri cristalli vicini (0-4), +5% l'uno
+    glim_guard_until: float = -1.0     # Agodifesa: ferma, niente danni fino a qui
+    glim_swap_until: float = -1.0      # Scambio Minerale: E riattivabile fino a qui
+    glim_swap_ready: float = -1.0      #   (quando torna la ricarica vera della E)
+    glim_beam_until: float = -1.0      # Raggiometeora in carica
+    glim_spa_until: float = -1.0       #   +20% Att. Sp. fino a qui
+    glim_spa_mult: float = 1.2
     # Oggetti dell'aggiornamento 3.1 (engine/item_effects.py).
     evio_mult: float = 1.0             # Evolcondensa: x1,25 Dif./Dif. Sp. se non completamente evoluto
     prism_until: float = -1.0          # Squama Bella ricevuta: +vel. d'attacco e +danno agli attacchi base
@@ -687,7 +696,8 @@ class Pokemon(Unit):
         d *= self.evio_mult             # Evolcondensa
         return max(0.0, d * self.scy_def_mult   # Troppoforte, Spaccaroccia, campo di schegge
                    * self.kommo_def_mult    # Codice del Guerriero, Scaglie Risonanti, Anima
-                   * self.tickle_mult)      # Solletico subito
+                   * self.tickle_mult       # Solletico subito
+                   * (1.0 + 0.05 * self.glim_bloom))   # Fioritura Minerale (Glimmora)
 
     def eff_sp_defense(self) -> float:
         d = (self.stats.sp_defense + self._bonus("sp_defense") + self._soul()
@@ -708,7 +718,8 @@ class Pokemon(Unit):
             d *= 1.3                    # Propulsione Quark (Ferrosacco)
         d *= self.evio_mult             # Evolcondensa
         return max(0.0, d * self.scy_spdef_mult   # campo di schegge (Kleavor)
-                   * self.kommo_spdef_mult)   # Codice del Guerriero (Duello), Anima Rimbombante
+                   * self.kommo_spdef_mult   # Codice del Guerriero (Duello), Anima Rimbombante
+                   * (1.0 + 0.05 * self.glim_bloom))   # Fioritura Minerale (Glimmora)
     # Ordine corrente impartito dal giocatore (o dal controllo): guida l'IA.
     #   "idle" | "move" | "attack" | "attackmove" | "stop" (stop = tieni la posizione)
     order: str = "idle"

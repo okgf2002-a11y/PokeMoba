@@ -353,7 +353,8 @@ class CinccinoMixin:
             setattr(self, name, new)
         old = self.scy_fields
         self.scy_fields = [z for z in old if mine(z) or ult(z) or not self._in_field(z, c, r)]
-        return before - after + len(old) - len(self.scy_fields)
+        gems = self._glim_sweep(p.team, c, r)   # cristalli (linea Glimmet): via senza detonare
+        return before - after + len(old) - len(self.scy_fields) + gems
 
     # --- E: Pelo Oleoso / Doppia Lucidata / Scivolata -----------------------------
     def _cast_cincdash(self, p, mv, rank, origin, tgt, dirv):

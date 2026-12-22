@@ -95,11 +95,12 @@ class CorviknightMixin:
         for a in self.world.pokemons():
             if a.team == foe and a.alive and a.pos.dist(c) <= r:
                 a.smoke_until = -1.0
+        gems = self._glim_sweep(foe, c, r)   # cristalli (linea Glimmet): via senza detonare
         after = (len(self.area_effects) + len(self.item_clouds)
                  + len(self.smackdown_zones) + len(self.world.pillars))
         self.fx_events.append({"kind": "area", "c": (c.x, c.y), "radius": r,
                                "mtype": mv.type, "o": (origin.x, origin.y),
-                               "cleared": before - after})
+                               "cleared": before - after + gems})
 
     # --- E: Ventoincoda / Trespolo --------------------------------------------
     def _cast_tailwind(self, p, mv, rank, origin, tgt, dirv):

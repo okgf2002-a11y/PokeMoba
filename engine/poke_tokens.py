@@ -111,6 +111,7 @@ LINES: dict[int, tuple[int, str]] = {
     782: (29, "Jangmo-o"),
     328: (30, "Trapinch"),
     572: (31, "Minccino"),
+    969: (32, "Glimmet"),
 }
 
 # --- Forme: dex della forma -> (indice fisso, nome, dex della linea) ----------
@@ -208,6 +209,8 @@ FORMS: dict[int, tuple[int, str, int]] = {
     330:  (90, "Flygon", 328),
     572:  (91, "Minccino", 572),
     573:  (92, "Cinccino", 572),
+    969:  (93, "Glimmet", 969),
+    970:  (94, "Glimmora", 969),
 }
 
 SHEDINJA_DEX = 292                    # p.form == "shedinja" non cambia p.dex

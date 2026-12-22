@@ -135,6 +135,8 @@ CHUNSOFT = sprite originali di Pokémon Mystery Dungeon (Spike Chunsoft).
 | 935 | Charcadet | Emmuffin |
 | 936 | Armarouge | Soulja |
 | 937 | Ceruledge | baronessfaron |
+| 969 | Glimmet | G〜 |
+| 970 | Glimmora | G〜 |
 | 991 | Iron_Bundle | JFain |
 | 26 | Raichu di Alola | baronessfaron |
 | 1018 | Archaludon | Soulja |

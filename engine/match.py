@@ -41,6 +41,7 @@ from .surrender import SurrenderMixin
 from .high_den import HighDenMixin, is_regi
 from .seals import SealsMixin
 from .flygon import flygon_levitates
+from .glimmora import GLIM_PASSIVES
 from .lines import LINE_MIXINS, bot_cast_names, hook_names
 from .bot_params import DEFAULT_BOT_PARAMS, BotParams
 from .smite import SmiteMixin, smite_damage
@@ -211,6 +212,9 @@ CAST_ANIMS = {"projectile": "Shoot", "bubble": "Shoot",
             "cincslap": "Swing", "cincseed": "Double", "cinctickle": "Charge",
             "cincbroom": "Swing", "cincdash": "Hop", "cincfrenzy": "Charge",
             "cincspin": "Rotate",
+            "glimshard": "Shoot", "glimgem": "Shoot", "glimseed": "Charge",
+            "glimguard": "Rotate", "glimswap": "Rotate", "glimbeam": "Charge",
+            "glimgarden": "Charge",
             "pikabolt": "Shock", "pikawave": "Shock", "pikathunder": "Charge",
             "pikatail": "Attack", "pikadash": "Attack", "pikavolt": "Attack",
             "pikabeam": "Charge", "pikadischarge": "Shock", "pikazap": "Shoot",
@@ -1395,6 +1399,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             return
         if self._cinc_dodge(attacker, target):   # Pelo Oleoso (linea Minccino)
             return
+        if self._glim_guard_aa(attacker, target):   # Agodifesa (linea Glimmet)
+            return
         dmg = self._basic_damage(attacker, target)
         self._deal_damage(attacker, target, dmg)
         self._vamp(attacker, dmg, physical=True)
@@ -1428,6 +1434,9 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
         if attacker.passive_id in DELI_PASSIVES:
             # Pacco in Arrivo / Propulsione Quark: palle di neve e getti, danno speciale.
             return self._deli_aa_power(attacker) * self._seal_power(attacker), True
+        if attacker.passive_id in GLIM_PASSIVES:
+            # Linea Glimmet: schegge di cristallo, danno speciale.
+            return self._glim_aa_power(attacker) * self._seal_power(attacker), True
         power = attacker.eff_attack()
         if attacker.rampage_until > self.time:
             power *= 1.4   # Oltraggio: attacchi base più forti
@@ -1557,6 +1566,9 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             return
         if isinstance(target, Wild) and target.resetting:
             return   # campo che torna alla tana: invulnerabile
+        if (isinstance(target, Pokemon) and target.glim_guard_until > self.time
+                and attacker is not None and getattr(attacker, "team", target.team) != target.team):
+            return   # Agodifesa (linea Glimmet): nessun danno nemico, nemmeno nel tempo
         amount *= self._honey_wild_mult(attacker, target)   # Miele: +30% ai neutrali
         amount *= self._item_dmg_mult(attacker, target)   # Mielino, Occhialineri, Elettropalla
         amount *= self._sneasel_wild_mult(attacker, target)   # Scalaroccia: +30% ai neutrali
@@ -4123,7 +4135,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
             return False
         fx = mv.effects
         power = mv.power_at(rank)
-        if power > 0 or mv.d.get("pure_ratio"):   # "pure_ratio": solo % dell'Attacco
+        guarded = self._glim_guard_move(caster, target, mv)   # Agodifesa: niente danno
+        if not guarded and (power > 0 or mv.d.get("pure_ratio")):   # "pure_ratio": solo % dell'Attacco
             # Danno abilita' = (base + ratio × stat offensiva). Le speciali usano
             # l'AP (eff_sp_attack) e poi il moltiplicatore SpA (ability_mult); le
             # fisiche usano l'AD. Sopra: STAB ×1,15, efficacia dei tipi compressa
@@ -4147,6 +4160,7 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                     raw *= caster.ability_mult * self._calm_mult(caster)   # Calmamente
                     raw *= self._spa_down_mult(caster)   # Dragobolide: Att. Sp. ridotta
                     raw *= self._pika_spa_mult(caster)   # Elettropalla di Pikachu, Parafulmine
+                    raw *= self._glim_spa_mult(caster)   # Raggiometeora: +20% Att. Sp.
             eff = (self.types.moba_multiplier(mv.type, target.types)
                    if isinstance(target, Pokemon) else 1.0)
             eff = self._moth_eff(caster, eff)   # Lentifume' (Venomoth): mai poco efficace
@@ -4206,6 +4220,8 @@ class Match(*LINE_MIXINS, BasicAttackMixin, SmiteMixin, WardsMixin, ItemEffectsM
                                      can_crit=bool(mv.d.get("can_crit")),   # Aerasoio
                                      vs_defense=bool(mv.d.get("vs_defense")))   # Psicoshock
             self._deal_damage(caster, target, dmg, dmg_type=mv.type, ignore_shield=guard)
+            if not magic:
+                self._glim_on_physical(caster, target)   # Mantossina (linea Glimmet)
             self._vamp(caster, dmg, physical=not magic)
             self._item_after_move_hit(caster, mv, target, eff)   # Assorbisfera, Vulnerassicurazione
             if "heal_self_ratio" in fx and isinstance(caster, Pokemon):  # Mangiasogni

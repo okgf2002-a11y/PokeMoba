@@ -32,6 +32,7 @@ BUILDS = ((3, 0), (15, 0), (15, 1))   # (livello, scelta dei potenziamenti)
 CONDITIONAL = {
     "florges_mistyterrain": "Campo Nebbioso: area di supporto, niente danno diretto",
     "florges_solarbeam": "Solarraggio parte dai fiori piantati (test_florges)",
+    "glimmora_giardinodicristallo": "Giardino: chi sta al centro del cerchio non è toccato (test_glimmora)",
     "incineroar_ropes": "Corsa alle Corde: il danno è lo schianto contro un muro (test_incineroar)",
     "incineroar_doublebounce": "come sopra",
     "incineroar_momentum": "come sopra",

@@ -43,6 +43,7 @@ LANES = {
     "Jangmo-o": ("top", "bottom"),
     "Trapinch": ("mid", "support"),   # ruolo di lane da definire nei test
     "Minccino": ("top",),
+    "Glimmet": ("mid",),
     "Snivy": ("top", "mid"),
     "Charcadet": ("top", "mid", "bottom"),
     "Rookidee": ("top", "support"),

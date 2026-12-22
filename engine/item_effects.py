@@ -157,7 +157,7 @@ HEAT_FIRE = 1.10           # Rocciacalda: mosse Fuoco del possessore +10%
 # Forme di mossa che colpiscono un solo bersaglio (Sabbia Soffice: -20%; le altre -10%).
 SINGLE_TARGET_SHAPES = {"projectile", "dash", "blink", "chain", "curse", "dashback",
                         "deligift", "bolt", "leap", "throwback", "pikabolt", "pikazap",
-                        "kommouppercut", "kommodrain", "kommorush", "flygonbite", "cincslap", "cincseed"}
+                        "kommouppercut", "kommodrain", "kommorush", "flygonbite", "cincslap", "cincseed", "glimshard"}
 
 ITEM_COOLDOWNS = {"weakness_policy": WP_CD, "red_card": REDCARD_CD, "focus_sash": SASH_CD,
                   "mental_herb": MENTAL_CD, "smoke_ball": SMOKE_CD, "eject_button": EJECT_CD,

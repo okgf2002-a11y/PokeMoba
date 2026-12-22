@@ -257,6 +257,8 @@ class BasicAttackMixin:
             return
         if self._cinc_dodge(u, tgt):        # Pelo Oleoso (linea Minccino): schivato
             return
+        if self._glim_guard_aa(u, tgt):     # Agodifesa (linea Glimmet): bloccato
+            return
         self._last_crit = False         # solo visivo: numero del danno più grande
         if snap["claws"]:
             dmg = self._aa_ghost_damage(u, tgt, power=snap["power"])
@@ -277,6 +279,8 @@ class BasicAttackMixin:
                                "dmg": int(round(dmg)), "crit": self._last_crit,
                                "mtype": ("Ghost" if snap["claws"] else snap.get("ammo")
                                          or (u.types[0] if u.types else "Normal"))})
+        if not snap["magic"]:
+            self._glim_on_physical(u, tgt)   # Mantossina (linea Glimmet)
         if not u.alive:
             return   # il proiettile colpisce lo stesso, ma niente effetti su chi è caduto
         self._vamp(u, dmg, physical=True)

@@ -19,7 +19,7 @@ import pygame
 
 import config
 
-from . import (arch_fx, char_fx, charcadet_fx, cinc_fx, corvi_fx, deli_fx, den_fx, eevee_fx, gastly_fx, hatt_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, noivern_fx,
+from . import (arch_fx, char_fx, charcadet_fx, cinc_fx, corvi_fx, deli_fx, den_fx, eevee_fx, gastly_fx, glim_fx, hatt_fx, kommo_fx, flygon_fx, mag_fx, mien_fx, noivern_fx,
                chime_fx, flor_fx, moth_fx, octi_fx, pika_fx, poli_fx, scy_fx, sneasel_fx, spirit_fx, swine_fx, totodile_fx, ursa_fx)
 from .fx import SHOT_LIFT, type_color
 from .roggen_fx import draw_avalanche, draw_sandstorm
@@ -217,6 +217,13 @@ def draw_world_effects(surface, camera, world, m, team, vision, now, player_id,
             tgt = world.get(getattr(p, "cinc_weak_tgt", -1))
             if tgt is not None and getattr(tgt, "alive", False) and enemy_seen(tgt):
                 cinc_fx.draw_weak_mark(surface, camera, tgt, p.cinc_weak_n, now)
+    # Linea Glimmet: schegge in volo e Raggiometeora in carica (la carica la vedono
+    # tutti). I cristalli stanno a terra, sotto le unità (renderer).
+    for s in getattr(m, "glim_shots", ()):
+        if seen(s["pos"], s["team"]):
+            glim_fx.draw_shot(surface, camera, s, now)
+    for b in getattr(m, "glim_beams", ()):
+        glim_fx.draw_beam_charge(surface, camera, b, now)
     # Linea Delibird: Punte, pacchi in volo, Pacco a Sorpresa, Consegna Speciale.
     for sp in getattr(m, "deli_spikes", ()):
         if seen(sp["c"], sp["team"]):

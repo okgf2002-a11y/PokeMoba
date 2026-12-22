@@ -20,7 +20,7 @@ from engine.wards import SWEEP_RADIUS
 from engine.entities import Core, Pillar, Pokemon, Structure, Unit, Ward
 from engine.grid import (TILE_BUSH, TILE_FLOOR, TILE_JUNGLE_WALL, TILE_LANE,
                          TILE_PUDDLE, TILE_RIVER, TILE_WALL)
-from . import char_fx, chime_fx, cinc_fx, deli_fx, flygon_fx, kommo_fx, pika_fx, spirit_fx
+from . import char_fx, chime_fx, cinc_fx, deli_fx, flygon_fx, glim_fx, kommo_fx, pika_fx, spirit_fx
 from . import (arch_fx, camp_buff_fx, recall_fx, eevee_fx, hatt_fx, mag_fx, mien_fx, noivern_fx,
                flor_fx, incin_fx, moth_fx, octi_fx, scy_fx, swine_fx,
                sneasel_fx, ursa_fx)
@@ -737,6 +737,8 @@ class Renderer:
             return   # linea Trapinch
         if cinc_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move):
             return   # linea Minccino
+        if glim_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move):
+            return   # linea Glimmet
         if chime_fx.draw_aim(surface, S, ts, ox, oy, nx, ny, dist, move, self._aim_lane, mega):
             return   # linea Chingling
         lane = self._aim_lane
@@ -991,6 +993,9 @@ class Renderer:
                 return vision is None or vision.is_tile_visible(player_team, int(c.x), int(c.y))
             flygon_fx.draw_ground(surface, camera, psrc(), now, player_team, tile_seen,
                                   (x0 - 5, y0 - 5, x1 + 5, y1 + 5), world.grid)
+            # Cristalli della linea Glimmet: a terra, visibili a tutti anche nella nebbia.
+            glim_fx.draw_ground(surface, camera, psrc(), now, player_team,
+                                (x0 - 3, y0 - 3, x1 + 3, y1 + 3))
         # Pilastri di roccia temporanei (Rocciotomba): ordinati in profondità con
         # le unità, così chi passa dietro viene coperto e chi sta davanti no.
         for pl in getattr(world, "pillars", ()):
