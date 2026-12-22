@@ -23,7 +23,7 @@ Hook chiamati dal Match:
 """
 from __future__ import annotations
 
-import random
+from engine import rng as random
 
 from .entities import Minion, Pokemon, Structure, Wild
 from .moves import Move

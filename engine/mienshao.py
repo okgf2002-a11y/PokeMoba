@@ -20,7 +20,7 @@ Stato generico: oggetti disattivati (itemlock_until, letto da _fx_items).
 from __future__ import annotations
 
 import copy
-import random
+from engine import rng as random
 
 from .entities import Minion, Pokemon, Structure, Wild
 from .vec import Vec2

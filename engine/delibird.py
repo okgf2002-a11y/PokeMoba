@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import json
 import math
-import random
+from engine import rng as random
 
 from .flygon import flygon_levitates
 from .entities import Minion, Pokemon, Structure, Wild

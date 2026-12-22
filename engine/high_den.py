@@ -21,7 +21,7 @@ Il piccolo Unown evocato invece non è un'unità (nessuno può colpirlo): sta in
 """
 from __future__ import annotations
 
-import random
+from engine import rng as random
 
 import config
 from .entities import Pokemon, Structure

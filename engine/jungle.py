@@ -21,7 +21,7 @@ Stati giungla (il meteo trasforma il terreno):
 """
 from __future__ import annotations
 
-import random
+from engine import rng as random
 
 import config
 from .entities import Pokemon, Structure, Wild

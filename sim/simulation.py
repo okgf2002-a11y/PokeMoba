@@ -5,6 +5,7 @@ usa direttamente il client.
 """
 from __future__ import annotations
 
+from engine import rng as engine_rng
 from engine.pathfinding import plan_move
 from engine.vec import Vec2
 from engine.world import World
@@ -28,6 +29,8 @@ class Simulation:
         self.match = match          # engine.match.Match, opzionale (None = demo libera)
         self.tick_count = 0
         self._pending: list[Command] = []
+        self.rng = None             # random.Random della partita (None = globale)
+        self.record = None          # f(tick, comandi): registro del replay
 
     def queue_command(self, cmd: Command) -> None:
         """Accoda un comando da applicare all'inizio del prossimo tick."""
@@ -35,6 +38,12 @@ class Simulation:
 
     def step(self) -> None:
         """Esegue un singolo tick di simulazione."""
+        if self.record is not None and self._pending:
+            self.record(self.tick_count, self._pending)
+        with engine_rng.use(self.rng):
+            self._step()
+
+    def _step(self) -> None:
         for cmd in self._pending:
             self._apply(cmd)
         self._pending.clear()

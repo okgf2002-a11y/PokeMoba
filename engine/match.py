@@ -14,7 +14,7 @@ Prestazioni:
 from __future__ import annotations
 
 import math
-import random
+from engine import rng as random
 from pathlib import Path
 
 import config

@@ -15,7 +15,7 @@ Assi delle scelte (indice del potenziamento nel JSON):
 from __future__ import annotations
 
 import math
-import random
+from engine import rng as random
 
 from .entities import Minion, Pokemon, Structure, Wild
 from .vec import Vec2

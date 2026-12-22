@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import copy
 import math
-import random
+from engine import rng as random
 
 from .entities import Minion, Pokemon, Structure
 from .hitshapes import in_cone, line_clear, line_hit

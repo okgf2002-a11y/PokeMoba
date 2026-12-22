@@ -32,7 +32,7 @@ Elettropalla tenuta da Pikachu: +50% Attacco e Att. Sp. totali.
 """
 from __future__ import annotations
 
-import random
+from engine import rng as random
 
 from .entities import Minion, Pokemon, Structure, Wild
 from .grid import TILE_RIVER

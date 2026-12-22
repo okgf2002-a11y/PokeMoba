@@ -23,7 +23,7 @@ Passiva Giardino (tutte e tre le forme):
 from __future__ import annotations
 
 import math
-import random
+from engine import rng as random
 
 from .entities import Minion, Pokemon, Wild
 from .vec import Vec2
